@@ -180,10 +180,10 @@
                 <div>
                     <p class="text-gray-600 font-bold text-sm mb-1">إجمالي المساهمات المعتمدة</p>
                     <div class="flex items-baseline gap-1.5">
-                        <span id="statTotalApproved" class="text-2xl sm:text-3xl font-black text-[#132a1c]">211,246</span>
+                        <span id="statTotalApproved" class="text-2xl sm:text-3xl font-black text-[#132a1c]">0</span>
                         <span class="text-gray-500 font-bold text-sm">د.ل</span>
                     </div>
-                    <p class="text-[#10b981] font-bold text-xs mt-1.5">عدد المساهمات: <span id="statApprovedCount">3</span></p>
+                    <p class="text-[#10b981] font-bold text-xs mt-1.5">عدد المساهمات: <span id="statApprovedCount">0</span></p>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-[#d1fae5] text-[#059669] flex items-center justify-center font-black text-2xl shrink-0">
                     +
@@ -210,7 +210,7 @@
                 <div>
                     <p class="text-gray-200 font-bold text-sm mb-1">الرصيد المتاح حالياً بالصندوق</p>
                     <div class="flex items-baseline gap-1.5">
-                        <span id="statAvailableBalance" class="text-2xl sm:text-3xl font-black text-white">211,246</span>
+                        <span id="statAvailableBalance" class="text-2xl sm:text-3xl font-black text-white">0</span>
                         <span class="text-[#f59e0b] font-bold text-sm">د.ل</span>
                     </div>
                     <p class="text-emerald-200/80 font-semibold text-xs mt-1.5">آخر تحديث: <span id="lastUpdateTime">--:--:--</span></p>
@@ -227,11 +227,11 @@
                 <div class="flex items-center justify-between mb-2">
                     <p class="text-gray-600 font-bold text-sm">نسبة تغطية الحالات</p>
                     <span class="bg-[#d1fae5] text-[#065f46] font-extrabold text-xs px-3 py-1 rounded-full">
-                        <span id="statCasesCount">4</span> حالات
+                        <span id="statCasesCount">0</span> حالات
                     </span>
                 </div>
                 <div class="text-base sm:text-lg font-black text-[#132a1c] mb-2" dir="ltr">
-                    <span id="statCoverageText">0% (0 من 1,340,000 د.ل)</span>
+                    <span id="statCoverageText">0% (0 من 0 د.ل)</span>
                 </div>
                 <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden mb-1.5">
                     <div id="statCoverageBar" class="h-full bg-[#10b981] rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -618,20 +618,13 @@
                 <input type="hidden" id="disburseCaseId">
                 <div>
                     <label class="block text-sm font-extrabold text-[#132a1c] mb-1">
-                        القيمة المراد صرفها من الصندوق (د.ل) <span class="text-red-500">*</span>
+                        ملاحظة الصرف (اختياري)
                     </label>
-                    <input type="number" id="disburseAmountInput" required min="1" placeholder="أدخل القيمة المطلوب صرفها"
-                        class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-sm font-bold focus:outline-none focus:border-[#e11d48]">
+                    <input type="text" id="disburseNoteInput" placeholder="مثال: دفعة أولى للعلاج..."
+                        class="w-full rounded-2xl border border-gray-300 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#e11d48]">
                 </div>
-                <div>
-                    <label class="block text-sm font-extrabold text-[#132a1c] mb-1">
-                        بيان الصرف / ملاحظة (اختياري)
-                    </label>
-                    <input type="text" id="disburseNoteInput" placeholder="مثال: دفعة علاج / دفعة دية من الصندوق"
-                        class="w-full rounded-2xl border border-gray-300 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-[#e11d48]">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <button type="submit" class="bg-[#e11d48] hover:bg-[#be123c] text-white font-extrabold py-3 px-4 rounded-2xl shadow transition text-sm">
+                <div class="grid grid-cols-3 gap-2.5 pt-2">
+                    <button type="submit" class="col-span-2 bg-[#e11d48] hover:bg-[#be123c] text-white font-extrabold py-3 px-4 rounded-2xl shadow transition text-sm">
                         تأكيد الصرف
                     </button>
                     <button type="button" onclick="closeModal('disburseModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-4 rounded-2xl transition text-sm">
@@ -642,53 +635,92 @@
         </div>
     </div>
 
-    <!-- نافذة تعديل سبب الرفض (وضع الإدارة) -->
+    <!-- نافذة تعديل تعليق سبب الرفض (وضع الإدارة) -->
     <div id="editCommentModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl modal-animate">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-lg font-black text-[#132a1c]">تعديل تعليق سبب الرفض</h3>
+                <h3 class="text-xl font-black text-[#114b29]">تعديل تعليق سبب الرفض</h3>
                 <button onclick="closeModal('editCommentModal')" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
             </div>
             <form onsubmit="saveEditedComment(event)" class="space-y-4">
                 <input type="hidden" id="editCommentCaseId">
                 <input type="hidden" id="editCommentIndex">
-                <textarea id="editCommentText" required rows="3" class="w-full rounded-2xl border border-gray-300 p-3.5 text-sm font-semibold"></textarea>
+                <div>
+                    <label class="block text-sm font-extrabold text-[#132a1c] mb-1">نص التعليق</label>
+                    <textarea id="editCommentText" required rows="3" class="w-full rounded-2xl border border-gray-300 p-3 text-sm font-bold"></textarea>
+                </div>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="submit" class="bg-[#114b29] text-white font-extrabold py-2.5 rounded-2xl text-sm">حفظ التعديل</button>
-                    <button type="button" onclick="closeModal('editCommentModal')" class="bg-gray-100 text-gray-700 font-bold py-2.5 rounded-2xl text-sm">إلغاء</button>
+                    <button type="submit" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold py-3 rounded-2xl text-sm">حفظ التعديل</button>
+                    <button type="button" onclick="closeModal('editCommentModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 rounded-2xl text-sm">إلغاء</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- نافذة تعديل سجل مساهمة معتمدة (وضع الإدارة) -->
+    <!-- نافذة تعديل سجل مساهمة معتمدة (وضع الإدارة - مطابقة لخانات المساهم مع معاينة الإيصال للمشرف) -->
     <div id="editLedgerModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl modal-animate">
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="text-lg font-black text-[#132a1c]">تعديل بيانات السجل</h3>
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl modal-animate max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xl font-black text-[#114b29]">تعديل بيانات المساهمة (وضع الإدارة)</h3>
                 <button onclick="closeModal('editLedgerModal')" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
             </div>
-            <form onsubmit="saveEditedLedger(event)" class="space-y-3">
+            <div class="bg-[#d1fae5] border border-[#6ee7b7] text-[#065f46] text-xs font-extrabold px-3.5 py-2 rounded-xl mb-3">
+                صلاحية المشرف: تعديل غير مقيد في كل الأوقات مع الاطلاع على صورة الإيصال.
+            </div>
+            <form onsubmit="saveEditedLedger(event)" class="space-y-3.5">
                 <input type="hidden" id="editLedgerId">
                 <div>
-                    <label class="block text-xs font-extrabold mb-1">الاسم / البيان</label>
-                    <input type="text" id="editLedgerName" required class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold">
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">اسم المساهم / المتبرع <span class="text-red-500">*</span></label>
+                    <input type="text" id="editLedgerName" required class="w-full rounded-2xl border border-gray-300 px-3.5 py-2.5 text-sm font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-extrabold mb-1">الفخذ / الفرع</label>
-                    <input type="text" id="editLedgerBranch" required class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold">
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">الفخذ / الفرع <span class="text-red-500">*</span></label>
+                    <select id="editLedgerBranch" required class="w-full rounded-2xl border border-gray-300 px-3.5 py-2.5 text-sm font-bold bg-white">
+                        <option value="الهمايلة">الهمايلة</option>
+                        <option value="أولاد سلام">أولاد سلام</option>
+                        <option value="أولاد امحمد">أولاد امحمد</option>
+                        <option value="أولاد شرادة">أولاد شرادة</option>
+                        <option value="أولاد طالب">أولاد طالب</option>
+                        <option value="متبرع من خارج القبيلة">متبرع من خارج القبيلة</option>
+                        <option value="لحمة الهمايلة">لحمة الهمايلة</option>
+                        <option value="إدارة الصندوق">إدارة الصندوق</option>
+                    </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-extrabold mb-1">المبلغ (د.ل)</label>
-                    <input type="number" id="editLedgerAmount" required min="1" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold">
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">المبلغ (د.ل) <span class="text-red-500">*</span></label>
+                    <input type="number" id="editLedgerAmount" required min="1" step="any" class="w-full rounded-2xl border border-gray-300 px-3.5 py-2.5 text-sm font-bold">
                 </div>
                 <div>
-                    <label class="block text-xs font-extrabold mb-1">الملاحظة / الوصف</label>
-                    <input type="text" id="editLedgerNote" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-semibold">
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">وجهة التبرع <span class="text-red-500">*</span></label>
+                    <select id="editLedgerTarget" required class="w-full rounded-2xl border border-gray-300 px-3.5 py-2.5 text-sm font-bold bg-white"></select>
                 </div>
-                <div class="grid grid-cols-2 gap-2 pt-2">
-                    <button type="submit" class="bg-[#114b29] text-white font-extrabold py-2.5 rounded-2xl text-sm">حفظ</button>
-                    <button type="button" onclick="closeModal('editLedgerModal')" class="bg-gray-100 text-gray-700 font-bold py-2.5 rounded-2xl text-sm">إلغاء</button>
+                <div>
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">طريقة الدفع <span class="text-red-500">*</span></label>
+                    <select id="editLedgerPaymentMethod" required onchange="handleEditLedgerPaymentChange()" class="w-full rounded-2xl border border-gray-300 px-3.5 py-2.5 text-sm font-bold bg-white">
+                        <option value="المصرف (تحويل مصرفي)">المصرف (تحويل مصرفي)</option>
+                        <option value="النقال (تحويل رصيد)">النقال (تحويل رصيد)</option>
+                        <option value="صرف مباشر">صرف مباشر</option>
+                    </select>
+                </div>
+                <!-- معاينة صورة الإيصال للمشرف فقط -->
+                <div id="editLedgerBankField" class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-3 space-y-2">
+                    <label class="block text-xs font-extrabold text-[#114b29]">صورة إيصال التحويل المصرفي (للاطلاع للمشرف فقط)</label>
+                    <p id="editLedgerReceiptName" class="text-[11px] font-bold text-gray-600"></p>
+                    <div id="editLedgerReceiptPreviewBox" class="hidden rounded-xl overflow-hidden border border-emerald-200 bg-white p-1.5">
+                        <img id="editLedgerReceiptImg" src="" alt="صورة إيصال المصرف" class="w-full max-h-56 object-contain rounded-lg mx-auto">
+                    </div>
+                </div>
+                <div id="editLedgerMobileField" class="hidden bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-3">
+                    <label class="block text-xs font-extrabold text-[#78350f] mb-1">رقم الهاتف المرسل منه الرصيد</label>
+                    <input type="tel" id="editLedgerPhone" maxlength="10" inputmode="numeric" oninput="sanitizeLibyanPhone(this)" placeholder="09XXXXXXXX" dir="ltr" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-right">
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">ملاحظة (اختياري)</label>
+                    <input type="text" id="editLedgerNote" class="w-full rounded-2xl border border-gray-300 px-3.5 py-2.5 text-sm font-semibold">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="submit" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold py-3 rounded-2xl text-sm shadow">حفظ التعديلات</button>
+                    <button type="button" onclick="closeModal('editLedgerModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 rounded-2xl text-sm">إلغاء</button>
                 </div>
             </form>
         </div>
@@ -1195,23 +1227,20 @@
                         const dateParts = String(d.date || '').split('•');
                         const dateStr = dateParts[0] ? dateParts[0].trim() : '';
                         const timeStr = dateParts[1] ? dateParts[1].trim() : '';
+                        const surplusTag = Number(d.surplusTransferred || 0) > 0
+                            ? `<span class="text-[#92400e] bg-[#fffbeb] border border-[#fcd34d] px-2 py-0.5 rounded-md">فائض ${formatNumber(d.surplusTransferred)} د.ل حُوّل للصندوق</span>`
+                            : '';
                         return `
-                        <div class="bg-white rounded-xl p-3 border border-emerald-100 space-y-1.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="font-bold text-[#132a1c] text-base sm:text-lg">${escapeHtml(d.name)}</span>
-                                    <span class="inline-block bg-[#d1fae5] text-[#065f46] font-bold text-xs px-2.5 py-0.5 rounded-full">${escapeHtml(d.branch)}</span>
-                                </div>
-                                <span class="font-black text-[#0d7a47] text-base sm:text-lg">${formatNumber(d.amount)} د.ل</span>
+                        <div class="bg-white rounded-xl px-3 py-2.5 border border-emerald-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-[#132a1c]">${escapeHtml(d.name)}</span>
+                                <span class="text-gray-400">•</span>
+                                <span class="bg-[#d1fae5] text-[#065f46] font-bold text-xs px-2 py-0.5 rounded-full">${escapeHtml(d.branch)}</span>
+                                <span class="text-gray-400">•</span>
+                                <span class="font-black text-[#0d7a47]">${formatNumber(d.amount)} د.ل</span>
+                                ${surplusTag ? `<span class="text-gray-400">•</span>${surplusTag}` : ''}
                             </div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-100 text-xs font-bold">
-                                ${Number(d.surplusTransferred || 0) > 0 ? `
-                                    <span class="bg-[#fffbeb] border border-[#fcd34d] text-[#92400e] px-2.5 py-0.5 rounded-lg">
-                                        ✦ فائض (${formatNumber(d.surplusTransferred)} د.ل) حُوّل مباشرة لرصيد الصندوق
-                                    </span>
-                                ` : '<span class="text-gray-400">مساهمة مباشرة للحالة</span>'}
-                                <span class="text-gray-500 font-mono" dir="ltr">${escapeHtml(dateStr)}${timeStr ? ' | ' + escapeHtml(timeStr) : ''}</span>
-                            </div>
+                            <span class="text-gray-500 font-mono text-xs font-bold shrink-0" dir="ltr">${escapeHtml(dateStr)}${timeStr ? ' • ' + escapeHtml(timeStr) : ''}</span>
                         </div>
                     `}).join('');
 
@@ -1220,27 +1249,26 @@
                         const dateStr = dateParts[0] ? dateParts[0].trim() : '';
                         const timeStr = dateParts[1] ? dateParts[1].trim() : '';
                         return `
-                        <div class="bg-[#fff1f2] rounded-xl p-3 border border-rose-100 space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-[#9f1239] text-sm sm:text-base">صرف من خزانة الصندوق</span>
-                                <span class="font-black text-[#e11d48] text-base sm:text-lg">${formatNumber(d.amount)} د.ل</span>
+                        <div class="bg-[#fff1f2] rounded-xl px-3 py-2.5 border border-rose-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-[#9f1239]">صرف من الصندوق</span>
+                                <span class="text-gray-400">•</span>
+                                <span class="font-black text-[#e11d48]">${formatNumber(d.amount)} د.ل</span>
                             </div>
-                            <div class="flex items-center justify-between text-xs font-bold text-gray-500 pt-1 border-t border-rose-100/70">
-                                <span>${escapeHtml(d.note)}</span>
-                                <span class="font-mono" dir="ltr">${escapeHtml(dateStr)}${timeStr ? ' | ' + escapeHtml(timeStr) : ''}</span>
-                            </div>
+                            <span class="text-gray-500 font-mono text-xs font-bold shrink-0" dir="ltr">${escapeHtml(dateStr)}${timeStr ? ' • ' + escapeHtml(timeStr) : ''}</span>
                         </div>
                     `}).join('');
 
-                    const scrollClass = totalCaseEntries > 5 ? 'max-h-96 overflow-y-auto pl-1' : '';
+                    // تفعيل التمرير فقط عند تجاوز 5 مساهمين في الحالة
+                    const scrollClass = caseDonors.length > 5 ? 'max-h-72 overflow-y-auto pl-1' : '';
 
                     donorsListHTML = `
-                        <div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                        <div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-3.5 space-y-2">
                             <div class="flex items-center justify-between">
-                                <p class="text-sm sm:text-base font-bold text-[#114b29]">المساهمون في هذه الحالة (${caseDonors.length}):</p>
+                                <p class="text-sm font-bold text-[#114b29]">المساهمون في هذه الحالة (${caseDonors.length}):</p>
                                 <span class="text-xs font-bold text-[#0d7a47]">موثق ومعتمد</span>
                             </div>
-                            <div class="space-y-2 ${scrollClass}">${donorItems}${disburseItems}</div>
+                            <div class="space-y-1.5 ${scrollClass}">${donorItems}${disburseItems}</div>
                         </div>
                     `;
                 }
@@ -1688,19 +1716,29 @@
 
             bankField.classList.add('hidden');
             mobileField.classList.add('hidden');
-            if (receiptInput) receiptInput.required = false;
-            if (phoneInput) phoneInput.required = false;
+            receiptInput.required = false;
+            phoneInput.required = false;
 
             if (method === 'المصرف (تحويل مصرفي)') {
                 bankField.classList.remove('hidden');
-                if (receiptInput) receiptInput.required = true;
+                receiptInput.required = true;
             } else if (method === 'النقال (تحويل رصيد)') {
                 mobileField.classList.remove('hidden');
-                if (phoneInput) phoneInput.required = true;
+                phoneInput.required = true;
             }
         }
 
-        function handleDonationSubmit(e) {
+        function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                if (!file) return resolve('');
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result || '');
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleDonationSubmit(e) {
             e.preventDefault();
             const name = document.getElementById('donorName').value.trim();
             const branch = document.getElementById('donorBranch').value;
@@ -1708,70 +1746,76 @@
             const targetVal = document.getElementById('donationTarget').value;
             const paymentMethod = document.getElementById('paymentMethod').value;
             const note = document.getElementById('donationNote').value.trim();
-            const phone = document.getElementById('senderPhone').value.trim();
-            const fileInput = document.getElementById('receiptFile');
+            const senderPhone = document.getElementById('senderPhone').value.trim();
+            const receiptFileInput = document.getElementById('receiptFile');
 
-            if (paymentMethod === 'النقال (تحويل رصيد)' && !isValidLibyanPhone(phone)) {
-                showToast('رقم الهاتف غير صحيح: يجب أن يتكون من 10 أرقام ويبدأ بـ 09.', 'error');
-                document.getElementById('senderPhone').focus();
+            if (!name || amount <= 0 || !paymentMethod) {
+                showToast('يرجى تعبئة جميع الحقول المطلوبة بشكل صحيح.', 'error');
                 return;
+            }
+
+            if (paymentMethod === 'النقال (تحويل رصيد)' && !isValidLibyanPhone(senderPhone)) {
+                showToast('رقم هاتف النقال يجب أن يتكون من 10 أرقام ويبدأ بـ 09.', 'error');
+                return;
+            }
+
+            let receiptDataUrl = '';
+            let receiptFileName = '';
+            if (paymentMethod === 'المصرف (تحويل مصرفي)') {
+                const file = receiptFileInput.files[0];
+                if (!file) {
+                    showToast('يرجى إرفاق صورة إيصال التحويل المصرفي.', 'error');
+                    return;
+                }
+                receiptFileName = file.name;
+                receiptDataUrl = await readFileAsDataURL(file);
             }
 
             let caseId = '';
             let caseTitle = '';
-            let badgeType = 'مساهمة عامة';
-
             if (targetVal !== 'general') {
                 const targetCase = appState.cases.find(c => c.id === targetVal);
                 if (targetCase) {
                     caseId = targetCase.id;
                     caseTitle = targetCase.title;
-                    badgeType = 'مساهمة حالة';
                 }
             }
 
-            const receiptName = (fileInput.files && fileInput.files[0]) ? fileInput.files[0].name : '';
-            const sharedId = 'contrib-' + Date.now();
-
-            const pendingItem = {
-                id: sharedId,
+            const contribId = 'contrib-' + Date.now();
+            const newContribution = {
+                id: contribId,
                 name,
                 branch,
                 amount,
                 caseId,
                 caseTitle,
-                badgeType,
                 paymentMethod,
-                phone: paymentMethod === 'النقال (تحويل رصيد)' ? phone : '',
-                receiptName,
+                phone: paymentMethod === 'النقال (تحويل رصيد)' ? senderPhone : '',
+                receiptName: receiptFileName,
+                receiptDataUrl,
                 note: note || (caseTitle ? `دعم حالة: ${caseTitle}` : 'مساهمة عامة في الصندوق'),
                 date: getCurrentFormattedDate(),
-                editCount: 0
+                editCount: 0,
+                isEditedResubmission: false
             };
 
-            appState.pendingContributions.unshift(pendingItem);
-            myContributionIds.unshift(sharedId);
+            appState.pendingContributions.unshift(newContribution);
+            myContributionIds.push(contribId);
             saveState();
             saveMyContributionIds();
-            renderPendingContributions();
 
-            // إعادة تعيين النموذج
             document.getElementById('donationForm').reset();
             handlePaymentMethodChange();
+            renderAll();
 
-            // تعبئة وعرض نافذة إشعار إرسال البيانات للتحقق
             const detailsBox = document.getElementById('submissionSuccessDetails');
-            if (detailsBox) {
-                detailsBox.innerHTML = `
-                    <div class="flex justify-between"><span class="text-gray-500">اسم المساهم:</span><span class="font-black text-[#114b29]">${escapeHtml(pendingItem.name)}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">الفخذ / الفرع:</span><span>${escapeHtml(pendingItem.branch)}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">المبلغ المرسل:</span><span class="font-black text-[#0d7a47]">${formatNumber(pendingItem.amount)} د.ل</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">الوجهة:</span><span>${escapeHtml(pendingItem.caseTitle || 'مساهمة عامة للصندوق')}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-500">طريقة الدفع:</span><span>${escapeHtml(pendingItem.paymentMethod)}</span></div>
-                `;
-            }
+            detailsBox.innerHTML = `
+                <p>المساهم: <span class="text-[#114b29]">${escapeHtml(name)}</span> (${escapeHtml(branch)})</p>
+                <p>المبلغ: <span class="text-[#0d7a47]">${formatNumber(amount)} د.ل</span></p>
+                <p>الوجهة: <span>${caseTitle ? 'حالة: ' + escapeHtml(caseTitle) : 'مساهمة عامة لصندوق التكافل'}</span></p>
+                <p>طريقة الدفع: <span>${escapeHtml(paymentMethod)}</span></p>
+            `;
             openModal('submissionSuccessModal');
-            showToast('تم إرسال البيانات للتحقق بنجاح!', 'success');
         }
 
         function renderPendingContributions() {
@@ -1785,32 +1829,35 @@
             }
 
             list.innerHTML = appState.pendingContributions.map(item => `
-                <div class="bg-[#fffbeb] border ${item.isEditedResubmission ? 'border-[#f59e0b] ring-2 ring-amber-400/20' : 'border-[#fde68a]'} rounded-2xl p-4 space-y-2.5">
+                <div class="bg-[#fffbeb] border-2 border-[#fcd34d] rounded-2xl p-4 space-y-3">
                     ${item.isEditedResubmission ? `
-                        <div class="flex items-center justify-between bg-[#fef3c7] border border-[#fcd34d] text-[#92400e] px-3 py-1 rounded-xl text-xs font-extrabold">
-                            <span>↻ مساهمة معدّلة • بانتظار إعادة الاعتماد</span>
-                            <span>التعديل رقم ${item.editCount} من ${MAX_DONOR_EDITS}</span>
+                        <div class="inline-flex items-center gap-1.5 bg-[#f97316] text-white font-extrabold text-xs px-3 py-1 rounded-full">
+                            <span>↻ مساهمة معدّلة • بانتظار إعادة الاعتماد (تعديل ${item.editCount}/2)</span>
                         </div>
                     ` : ''}
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                            <h4 class="font-black text-base text-[#132a1c]">${escapeHtml(item.name)}</h4>
-                            <p class="text-xs font-bold text-gray-600">${escapeHtml(item.branch)} • ${escapeHtml(item.paymentMethod)}</p>
-                            ${item.phone ? `<p class="text-xs font-bold text-[#92400e] mt-0.5">الهاتف المرسل: <span dir="ltr">${escapeHtml(item.phone)}</span></p>` : ''}
-                            ${item.receiptName ? `<p class="text-xs font-bold text-[#065f46] mt-0.5">إيصال مرفق: ${escapeHtml(item.receiptName)}</p>` : ''}
-                            ${item.caseTitle ? `<p class="text-xs font-extrabold text-[#114b29] mt-0.5">الحالة: ${escapeHtml(item.caseTitle)}</p>` : ''}
-                            <p class="text-xs text-gray-500 mt-0.5">${escapeHtml(item.note)}</p>
+                            <h4 class="font-black text-base text-[#132a1c]">${escapeHtml(item.name)} <span class="text-xs font-bold text-[#92400e] bg-[#fef3c7] px-2.5 py-0.5 rounded-full">${escapeHtml(item.branch)}</span></h4>
+                            <p class="text-xs font-bold text-gray-600 mt-1">الوجهة: <span class="text-[#114b29]">${item.caseTitle ? 'حالة: ' + escapeHtml(item.caseTitle) : 'مساهمة عامة للصندوق'}</span></p>
+                            <p class="text-xs font-bold text-gray-600">الدفع: ${escapeHtml(item.paymentMethod)} ${item.phone ? '• هاتف: ' + escapeHtml(item.phone) : ''}</p>
+                            ${item.note ? `<p class="text-xs text-gray-500 mt-0.5">ملاحظة: ${escapeHtml(item.note)}</p>` : ''}
                         </div>
                         <div class="text-left">
-                            <span class="text-lg font-black text-[#0d7a47]">${formatNumber(item.amount)} د.ل</span>
-                            <p class="text-[11px] text-gray-400">${item.date}</p>
+                            <span class="block text-lg font-black text-[#0d7a47]">${formatNumber(item.amount)} د.ل</span>
+                            <span class="text-[11px] font-bold text-gray-400" dir="ltr">${escapeHtml(item.date)}</span>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button onclick="approvePending('${item.id}')" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold text-xs py-2.5 rounded-xl transition">
+                    ${item.receiptDataUrl ? `
+                        <div class="bg-white rounded-xl p-2 border border-amber-200">
+                            <p class="text-[11px] font-bold text-gray-500 mb-1">صورة إيصال التحويل المصرفي:</p>
+                            <img src="${item.receiptDataUrl}" alt="إيصال التحويل" class="max-h-48 rounded-lg mx-auto object-contain">
+                        </div>
+                    ` : ''}
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button onclick="approveContribution('${item.id}')" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-xs">
                             ✓ اعتماد وإضافة للرصيد
                         </button>
-                        <button onclick="rejectPending('${item.id}')" class="bg-[#ffe4e6] hover:bg-[#fecdd3] text-[#be123c] font-extrabold text-xs py-2.5 rounded-xl transition">
+                        <button onclick="rejectPendingContribution('${item.id}')" class="bg-[#e11d48] hover:bg-[#be123c] text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-xs">
                             ✕ رفض وحذف
                         </button>
                     </div>
@@ -1818,150 +1865,98 @@
             `).join('');
         }
 
-        function approvePending(pendingId) {
-            const idx = appState.pendingContributions.findIndex(p => p.id === pendingId);
+        function approveContribution(contribId) {
+            const idx = appState.pendingContributions.findIndex(c => c.id === contribId);
             if (idx === -1) return;
             const item = appState.pendingContributions[idx];
 
-            // إذا كانت مساهمة لحالة معينة: حساب المتبقي وتحويل أي فائض إلى خزانة الصندوق العامة
+            let appliedToCaseAmount = Number(item.amount);
+            let surplusToFundAmount = 0;
+
             if (item.caseId) {
                 const targetCase = appState.cases.find(c => c.id === item.caseId);
                 if (targetCase) {
                     const remainingForCase = Math.max(0, Number(targetCase.targetAmount) - Number(targetCase.collectedAmount));
-                    const amountForCase = Math.min(Number(item.amount), remainingForCase);
-                    const surplusAmount = Math.max(0, Number(item.amount) - amountForCase);
-
-                    if (amountForCase > 0) {
-                        appState.approvedTransactions.unshift({
-                            id: item.id,
-                            parentContributionId: item.id,
-                            name: item.name,
-                            branch: item.branch,
-                            phone: item.phone,
-                            paymentMethod: item.paymentMethod,
-                            receiptName: item.receiptName || '',
-                            caseId: targetCase.id,
-                            caseTitle: targetCase.title,
-                            note: surplusAmount > 0
-                                ? `تم سداد المتبقي للحالة (${formatNumber(amountForCase)} د.ل) وتحويل الفائض (${formatNumber(surplusAmount)} د.ل) لرصيد الصندوق`
-                                : item.note,
-                            surplusTransferred: surplusAmount,
-                            badgeType: 'مساهمة حالة',
-                            amount: amountForCase,
-                            date: item.date,
-                            editCount: Number(item.editCount || 0),
-                            isDisbursement: false
-                        });
+                    if (appliedToCaseAmount > remainingForCase) {
+                        surplusToFundAmount = appliedToCaseAmount - remainingForCase;
+                        appliedToCaseAmount = remainingForCase;
                     }
+                }
+            }
 
-                    if (surplusAmount > 0) {
-                        appState.approvedTransactions.unshift({
-                            id: item.id + '-surplus',
-                            parentContributionId: item.id,
-                            name: item.name,
-                            branch: item.branch,
-                            phone: item.phone,
-                            paymentMethod: item.paymentMethod,
-                            receiptName: item.receiptName || '',
-                            caseId: '',
-                            caseTitle: '',
-                            note: `فائض محوّل مباشرة لصندوق التكافل من مساهمة حالة (${targetCase.title}) — أصل المساهمة ${formatNumber(item.amount)} د.ل`,
-                            badgeType: 'مساهمة عامة',
-                            amount: surplusAmount,
-                            date: item.date,
-                            editCount: Number(item.editCount || 0),
-                            isDisbursement: false
-                        });
-                    }
-                } else {
-                    // في حال حُذفت الحالة قبل الاعتماد، تُحوّل كاملة لخزانة الصندوق
+            if (item.caseId && appliedToCaseAmount > 0) {
+                appState.approvedTransactions.unshift({
+                    id: item.id,
+                    name: item.name,
+                    branch: item.branch,
+                    phone: item.phone || '',
+                    paymentMethod: item.paymentMethod,
+                    receiptName: item.receiptName || '',
+                    receiptDataUrl: item.receiptDataUrl || '',
+                    caseId: item.caseId,
+                    caseTitle: item.caseTitle,
+                    note: item.note,
+                    badgeType: 'مساهمة حالة',
+                    amount: appliedToCaseAmount,
+                    surplusTransferred: surplusToFundAmount,
+                    date: item.date,
+                    isDisbursement: false,
+                    editCount: item.editCount || 0
+                });
+
+                if (surplusToFundAmount > 0) {
                     appState.approvedTransactions.unshift({
-                        id: item.id,
-                        parentContributionId: item.id,
+                        id: 'surplus-' + item.id,
                         name: item.name,
                         branch: item.branch,
-                        phone: item.phone,
+                        phone: item.phone || '',
                         paymentMethod: item.paymentMethod,
                         receiptName: item.receiptName || '',
+                        receiptDataUrl: item.receiptDataUrl || '',
                         caseId: '',
                         caseTitle: '',
-                        note: item.note,
+                        note: `فائض مساهمة حالة (${item.caseTitle}) حُوّل تلقائياً لخزانة الصندوق`,
                         badgeType: 'مساهمة عامة',
-                        amount: item.amount,
+                        amount: surplusToFundAmount,
                         date: item.date,
-                        editCount: Number(item.editCount || 0),
-                        isDisbursement: false
+                        isDisbursement: false,
+                        editCount: 2
                     });
                 }
             } else {
                 appState.approvedTransactions.unshift({
                     id: item.id,
-                    parentContributionId: item.id,
                     name: item.name,
                     branch: item.branch,
-                    phone: item.phone,
+                    phone: item.phone || '',
                     paymentMethod: item.paymentMethod,
                     receiptName: item.receiptName || '',
+                    receiptDataUrl: item.receiptDataUrl || '',
                     caseId: '',
                     caseTitle: '',
-                    note: item.note,
+                    note: item.note || 'مساهمة عامة في الصندوق',
                     badgeType: 'مساهمة عامة',
-                    amount: item.amount,
+                    amount: Number(item.amount),
                     date: item.date,
-                    editCount: Number(item.editCount || 0),
-                    isDisbursement: false
+                    isDisbursement: false,
+                    editCount: item.editCount || 0
                 });
             }
 
             appState.pendingContributions.splice(idx, 1);
             saveState();
             renderAll();
-            showToast(`تم اعتماد مساهمة (${item.name}) وإضافتها للرصيد والسجل العام.`, 'success');
+            showToast('تم اعتماد المساهمة وإضافتها للرصيد والسجل العام بنجاح.', 'success');
         }
 
-        function rejectPending(pendingId) {
-            appState.pendingContributions = appState.pendingContributions.filter(p => p.id !== pendingId);
+        function rejectPendingContribution(contribId) {
+            appState.pendingContributions = appState.pendingContributions.filter(c => c.id !== contribId);
             saveState();
             renderPendingContributions();
-            showToast('تم رفض المساهمة المعلقة وحذفها.', 'warning');
+            showToast('تم رفض المساهمة وحذفها من قائمة الانتظار.', 'warning');
         }
 
-        // ==================== إدارة وتعديل مساهمات المستخدم (عبر زر سجل المساهمات فقط - بحد أقصى مرتين) ====================
-        const MAX_DONOR_EDITS = 2;
-
-        function maskPhone(phone) {
-            if (!phone || phone.length < 6) return phone;
-            return phone.slice(0, 6) + '***';
-        }
-
-        function getGlowingStarBadge(amount, isCenteredTop = false) {
-            if (Number(amount || 0) <= 10000) return '';
-            const layoutClass = isCenteredTop
-                ? 'px-4 py-1 text-xs shadow-sm'
-                : 'px-2 py-0.5 text-[11px] shadow-xs';
-            return `
-                <span title="مساهم متميز (أكثر من 10,000 د.ل)" class="glowing-star inline-flex items-center gap-1.5 bg-gradient-to-l from-[#fef3c7] via-[#fde68a] to-[#fef3c7] border border-[#f59e0b] text-[#92400e] rounded-full font-black ${layoutClass}">
-                    <svg class="w-4 h-4 text-[#f59e0b] fill-current shrink-0" viewBox="0 0 24 24">
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                    </svg>
-                    <span>مساهم متميز</span>
-                </span>
-            `;
-        }
-
-        function findMyContributionRecord(contribId) {
-            const pending = appState.pendingContributions.find(p => p.id === contribId);
-            if (pending) return { status: 'pending', item: pending };
-
-            const approvedMatches = appState.approvedTransactions.filter(tx => !tx.isDisbursement && (tx.parentContributionId === contribId || tx.id === contribId));
-            if (approvedMatches.length > 0) {
-                const mainTx = approvedMatches.find(tx => tx.id === contribId) || approvedMatches[0];
-                const totalAmount = approvedMatches.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
-                return { status: 'approved', item: mainTx, totalAmount, allParts: approvedMatches };
-            }
-            return null;
-        }
-
+        // ==================== تعديل المساهمة من قِبل المساهم (بحد أقصى مرتين) ====================
         function handleEditMyPaymentChange() {
             const method = document.getElementById('editMyPaymentMethod').value;
             const bankField = document.getElementById('editMyBankField');
@@ -1980,41 +1975,26 @@
             }
         }
 
-        function openEditMyContributionModal(contribId) {
-            if (!myContributionIds.includes(contribId)) {
-                showToast('عذراً، تعديل المساهمة متاح للمساهم صاحب العملية فقط.', 'error');
-                return;
-            }
-            const record = findMyContributionRecord(contribId);
-            if (!record) return;
-
-            const item = record.item;
-            const editsUsed = Number(item.editCount || 0);
-            const editsRemaining = Math.max(0, MAX_DONOR_EDITS - editsUsed);
-
-            if (editsRemaining <= 0) {
-                showToast('لقد استنفدت الحد الأقصى لتعديل هذه المساهمة (مرتين فقط).', 'error');
+        function openEditMyContributionModal(txId) {
+            const item = appState.approvedTransactions.find(tx => tx.id === txId);
+            if (!item) return;
+            const usedEdits = Number(item.editCount || 0);
+            if (usedEdits >= 2) {
+                showToast('لقد استنفدت الحد الأقصى للتعديل (مرتان فقط).', 'error');
                 return;
             }
 
-            const displayAmount = record.status === 'approved' ? record.totalAmount : item.amount;
-
-            document.getElementById('editMyId').value = contribId;
+            const remainingEdits = 2 - usedEdits;
+            document.getElementById('editMyRemainingNotice').textContent = `متبقي لك ${remainingEdits} من 2 تعديل متاح. عند حفظ التعديل ستُعاد المساهمة للإدارة لاعتمادها مجدداً.`;
+            document.getElementById('editMyId').value = item.id;
             document.getElementById('editMyName').value = item.name;
             document.getElementById('editMyBranch').value = item.branch;
-            document.getElementById('editMyAmount').value = displayAmount;
-            document.getElementById('editMyPaymentMethod').value = item.paymentMethod;
+            document.getElementById('editMyAmount').value = Number(item.amount) + Number(item.surplusTransferred || 0);
+            document.getElementById('editMyPaymentMethod').value = item.paymentMethod || 'المصرف (تحويل مصرفي)';
             document.getElementById('editMyPhone').value = item.phone || '';
             document.getElementById('editMyNote').value = item.note || '';
+            document.getElementById('editMyCurrentReceipt').textContent = item.receiptName ? `الإيصال الحالي: ${item.receiptName}` : 'لا يوجد إيصال مرفق مسبقاً';
             document.getElementById('editMyReceiptFile').value = '';
-            document.getElementById('editMyCurrentReceipt').textContent = item.receiptName
-                ? `الإيصال الحالي: ${item.receiptName}`
-                : 'لا يوجد إيصال مرفق حالياً (يمكنك اختيار صورة جديدة)';
-
-            const noticeEl = document.getElementById('editMyRemainingNotice');
-            if (noticeEl) {
-                noticeEl.textContent = `تنبيه: التعديل متاح لمرتين فقط. الفرص المتبقية لهذه المساهمة: ${editsRemaining} من ${MAX_DONOR_EDITS}.`;
-            }
 
             const targetSelect = document.getElementById('editMyTarget');
             targetSelect.innerHTML = `<option value="general">مساهمة عامة لصندوق التكافل الاجتماعي</option>`;
@@ -2033,215 +2013,266 @@
             openModal('editMyContributionModal');
         }
 
-        function saveMyContributionEdit(e) {
+        async function saveMyContributionEdit(e) {
             e.preventDefault();
-            const contribId = document.getElementById('editMyId').value;
-            if (!myContributionIds.includes(contribId)) return;
+            const txId = document.getElementById('editMyId').value;
+            const idx = appState.approvedTransactions.findIndex(tx => tx.id === txId);
+            if (idx === -1) return;
 
-            const record = findMyContributionRecord(contribId);
-            if (!record) return;
-
-            const currentEdits = Number(record.item.editCount || 0);
-            if (currentEdits >= MAX_DONOR_EDITS) {
-                closeModal('editMyContributionModal');
-                showToast('لقد استنفدت الحد الأقصى لتعديل هذه المساهمة (مرتين فقط).', 'error');
+            const oldItem = appState.approvedTransactions[idx];
+            const newEditCount = Number(oldItem.editCount || 0) + 1;
+            if (newEditCount > 2) {
+                showToast('تم بلوغ الحد الأقصى للتعديل.', 'error');
                 return;
             }
-            const nextEditCount = currentEdits + 1;
 
             const name = document.getElementById('editMyName').value.trim();
             const branch = document.getElementById('editMyBranch').value;
             const amount = Number(document.getElementById('editMyAmount').value);
             const targetVal = document.getElementById('editMyTarget').value;
             const paymentMethod = document.getElementById('editMyPaymentMethod').value;
-            const phone = paymentMethod === 'النقال (تحويل رصيد)' ? document.getElementById('editMyPhone').value.trim() : '';
+            const phone = document.getElementById('editMyPhone').value.trim();
             const note = document.getElementById('editMyNote').value.trim();
+            const receiptFile = document.getElementById('editMyReceiptFile').files[0];
 
             if (paymentMethod === 'النقال (تحويل رصيد)' && !isValidLibyanPhone(phone)) {
-                showToast('رقم الهاتف غير صحيح: يجب أن يتكون من 10 أرقام ويبدأ بـ 09.', 'error');
-                document.getElementById('editMyPhone').focus();
+                showToast('رقم هاتف النقال يجب أن يتكون من 10 أرقام ويبدأ بـ 09.', 'error');
                 return;
             }
-            const fileInput = document.getElementById('editMyReceiptFile');
-            const newReceiptName = (fileInput.files && fileInput.files[0]) ? fileInput.files[0].name : record.item.receiptName;
+
+            let receiptDataUrl = oldItem.receiptDataUrl || '';
+            let receiptName = oldItem.receiptName || '';
+            if (receiptFile) {
+                receiptName = receiptFile.name;
+                receiptDataUrl = await readFileAsDataURL(receiptFile);
+            }
 
             let caseId = '';
             let caseTitle = '';
             if (targetVal !== 'general') {
-                const targetCase = appState.cases.find(c => c.id === targetVal);
-                if (targetCase) {
-                    caseId = targetCase.id;
-                    caseTitle = targetCase.title;
+                const c = appState.cases.find(item => item.id === targetVal);
+                if (c) {
+                    caseId = c.id;
+                    caseTitle = c.title;
                 }
             }
 
-            if (record.status === 'pending') {
-                const item = record.item;
-                item.name = name;
-                item.branch = branch;
-                item.amount = amount;
-                item.caseId = caseId;
-                item.caseTitle = caseTitle;
-                item.badgeType = caseId ? 'مساهمة حالة' : 'مساهمة عامة';
-                item.paymentMethod = paymentMethod;
-                item.phone = phone;
-                item.receiptName = newReceiptName || '';
-                item.note = note || (caseTitle ? `دعم حالة: ${caseTitle}` : 'مساهمة عامة في الصندوق');
-                item.editCount = nextEditCount;
-                item.isEditedResubmission = true;
-            } else {
-                const originalDate = record.item.date;
-                // سحب المساهمة المعتمدة (وأي جزء فائض مرتبط بها) من السجل العام والرصيد لإعادة تدويرها للمراجعة
-                appState.approvedTransactions = appState.approvedTransactions.filter(
-                    tx => !(tx.parentContributionId === contribId || tx.id === contribId)
-                );
-                recalculateCasesCollected();
+            // سحب المساهمة (وأي فائض مرتبط بها) من السجل المعتمد وإعادتها للمراجعة والاعتماد
+            appState.approvedTransactions = appState.approvedTransactions.filter(tx => tx.id !== txId && tx.id !== 'surplus-' + txId);
 
-                // إرجاع المساهمة المعدّلة إلى قائمة انتظار الإدارة لاعتمادها من جديد
-                appState.pendingContributions.unshift({
-                    id: contribId,
-                    name,
-                    branch,
-                    amount,
-                    caseId,
-                    caseTitle,
-                    badgeType: caseId ? 'مساهمة حالة' : 'مساهمة عامة',
-                    paymentMethod,
-                    phone,
-                    receiptName: newReceiptName || '',
-                    note: note || (caseTitle ? `دعم حالة: ${caseTitle}` : 'مساهمة عامة في الصندوق'),
-                    date: originalDate,
-                    editCount: nextEditCount,
-                    isEditedResubmission: true
-                });
-            }
+            appState.pendingContributions.unshift({
+                id: txId,
+                name,
+                branch,
+                amount,
+                caseId,
+                caseTitle,
+                paymentMethod,
+                phone: paymentMethod === 'النقال (تحويل رصيد)' ? phone : '',
+                receiptName,
+                receiptDataUrl,
+                note: note || (caseTitle ? `دعم حالة: ${caseTitle}` : 'مساهمة عامة في الصندوق'),
+                date: getCurrentFormattedDate(),
+                editCount: newEditCount,
+                isEditedResubmission: true
+            });
 
             saveState();
             closeModal('editMyContributionModal');
             renderAll();
-            const remainingAfter = MAX_DONOR_EDITS - nextEditCount;
-            showToast(
-                remainingAfter > 0
-                    ? `تم حفظ التعديل وإرسال المساهمة للإدارة لإعادة اعتمادها (متبقي لك تعديل واحد فقط).`
-                    : `تم حفظ التعديل الأخير وإرسال المساهمة للإدارة لإعادة اعتمادها (استنفدت المرتين المسموح بهما).`,
-                'warning'
-            );
+            showToast('تم حفظ التعديلات وإعادة إرسال المساهمة للإدارة لاعتمادها مجدداً.', 'warning');
         }
 
-        // ==================== سجل المساهمات والعمليات المعتمدة ====================
+        // ==================== تعديل سجل المساهمات (وضع الإدارة فقط) ====================
+        function handleEditLedgerPaymentChange() {
+            const method = document.getElementById('editLedgerPaymentMethod').value;
+            const bankField = document.getElementById('editLedgerBankField');
+            const mobileField = document.getElementById('editLedgerMobileField');
+
+            bankField.classList.add('hidden');
+            mobileField.classList.add('hidden');
+
+            if (method === 'المصرف (تحويل مصرفي)') {
+                bankField.classList.remove('hidden');
+            } else if (method === 'النقال (تحويل رصيد)') {
+                mobileField.classList.remove('hidden');
+            }
+        }
+
+        function openEditLedgerModal(txId) {
+            const tx = appState.approvedTransactions.find(item => item.id === txId);
+            if (!tx) return;
+
+            document.getElementById('editLedgerId').value = tx.id;
+            document.getElementById('editLedgerName').value = tx.name;
+            document.getElementById('editLedgerBranch').value = tx.branch;
+            document.getElementById('editLedgerAmount').value = tx.amount;
+            document.getElementById('editLedgerPaymentMethod').value = tx.paymentMethod || 'المصرف (تحويل مصرفي)';
+            document.getElementById('editLedgerPhone').value = tx.phone || '';
+            document.getElementById('editLedgerNote').value = tx.note || '';
+
+            const targetSelect = document.getElementById('editLedgerTarget');
+            targetSelect.innerHTML = `<option value="general">مساهمة عامة لصندوق التكافل الاجتماعي</option>`;
+            appState.cases.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `حالة: ${c.title} (${c.category})`;
+                targetSelect.appendChild(opt);
+            });
+            targetSelect.value = tx.caseId || 'general';
+
+            const receiptNameEl = document.getElementById('editLedgerReceiptName');
+            const previewBox = document.getElementById('editLedgerReceiptPreviewBox');
+            const receiptImg = document.getElementById('editLedgerReceiptImg');
+
+            if (tx.receiptDataUrl) {
+                receiptNameEl.textContent = `اسم الملف: ${tx.receiptName || 'إيصال مصرفي مرفق'}`;
+                receiptImg.src = tx.receiptDataUrl;
+                previewBox.classList.remove('hidden');
+            } else {
+                receiptNameEl.textContent = 'لا توجد صورة إيصال مرفقة لهذه العملية.';
+                receiptImg.src = '';
+                previewBox.classList.add('hidden');
+            }
+
+            handleEditLedgerPaymentChange();
+            openModal('editLedgerModal');
+        }
+
+        function saveEditedLedger(e) {
+            e.preventDefault();
+            const txId = document.getElementById('editLedgerId').value;
+            const tx = appState.approvedTransactions.find(item => item.id === txId);
+            if (!tx) return;
+
+            const name = document.getElementById('editLedgerName').value.trim();
+            const branch = document.getElementById('editLedgerBranch').value;
+            const amount = Number(document.getElementById('editLedgerAmount').value);
+            const targetVal = document.getElementById('editLedgerTarget').value;
+            const paymentMethod = document.getElementById('editLedgerPaymentMethod').value;
+            const phone = document.getElementById('editLedgerPhone').value.trim();
+            const note = document.getElementById('editLedgerNote').value.trim();
+
+            tx.name = name;
+            tx.branch = branch;
+            tx.amount = amount;
+            tx.paymentMethod = paymentMethod;
+            tx.phone = paymentMethod === 'النقال (تحويل رصيد)' ? phone : '';
+            tx.note = note;
+
+            if (!tx.isDisbursement) {
+                if (targetVal !== 'general') {
+                    const c = appState.cases.find(item => item.id === targetVal);
+                    if (c) {
+                        tx.caseId = c.id;
+                        tx.caseTitle = c.title;
+                        tx.badgeType = 'مساهمة حالة';
+                    }
+                } else {
+                    tx.caseId = '';
+                    tx.caseTitle = '';
+                    tx.badgeType = 'مساهمة عامة';
+                }
+            }
+
+            saveState();
+            closeModal('editLedgerModal');
+            renderAll();
+            showToast('تم تحديث بيانات السجل والرصيد بنجاح.', 'success');
+        }
+
         function renderLedger() {
-            const search = document.getElementById('ledgerSearch').value.trim().toLowerCase();
-            const filter = document.getElementById('ledgerFilter').value;
             const list = document.getElementById('ledgerList');
+            const searchQuery = document.getElementById('ledgerSearch').value.trim().toLowerCase();
+            const filterType = document.getElementById('ledgerFilter').value;
 
             const filtered = appState.approvedTransactions.filter(tx => {
-                const matchesFilter = filter === 'all' || tx.badgeType === filter;
-                const haystack = `${tx.name} ${tx.branch} ${tx.caseTitle || ''} ${tx.note || ''}`.toLowerCase();
-                const matchesSearch = !search || haystack.includes(search);
-                return matchesFilter && matchesSearch;
+                const matchesType = filterType === 'all' || tx.badgeType === filterType;
+                const haystack = `${tx.name} ${tx.branch} ${tx.caseTitle || ''} ${tx.note} ${tx.paymentMethod}`.toLowerCase();
+                const matchesSearch = !searchQuery || haystack.includes(searchQuery);
+                return matchesType && matchesSearch;
             });
 
             if (filtered.length === 0) {
-                list.innerHTML = `<p class="text-center text-gray-400 text-sm py-6">لا توجد عمليات مطابقة للبحث.</p>`;
+                list.innerHTML = `<div class="text-center text-gray-400 text-sm py-8 bg-gray-50 rounded-2xl border border-dashed border-gray-200">لا توجد عمليات مطابقة لبحثك حالياً.</div>`;
                 return;
             }
 
             list.innerHTML = filtered.map(tx => {
                 let badgeClass = 'bg-[#d1fae5] text-[#065f46] border border-[#a7f3d0]';
-                let cardStyleClass = 'bg-gradient-to-l from-[#f0fdf4]/70 to-white border-2 border-[#10b981]/30 hover:border-[#10b981]';
+                let cardBorderClass = 'border-2 border-[#10b981]/30 bg-gradient-to-l from-[#f0fdf4]/70 to-white';
                 let sideStripeClass = 'bg-[#10b981]';
+                let amountColorClass = 'text-[#0d7a47]';
 
                 if (tx.badgeType === 'مساهمة حالة') {
                     badgeClass = 'bg-[#fef3c7] text-[#92400e] border border-[#fde68a]';
-                    cardStyleClass = 'bg-gradient-to-l from-[#fffbeb]/70 to-white border-2 border-[#f59e0b]/35 hover:border-[#f59e0b]';
+                    cardBorderClass = 'border-2 border-[#f59e0b]/40 bg-gradient-to-l from-[#fffbeb]/70 to-white';
                     sideStripeClass = 'bg-[#f59e0b]';
-                } else if (tx.isDisbursement) {
+                } else if (tx.isDisbursement || tx.badgeType === 'عملية صرف') {
                     badgeClass = 'bg-[#ffe4e6] text-[#be123c] border border-[#fecdd3]';
-                    cardStyleClass = 'bg-gradient-to-l from-[#fff1f2]/70 to-white border-2 border-[#e11d48]/30 hover:border-[#e11d48]';
+                    cardBorderClass = 'border-2 border-[#e11d48]/35 bg-gradient-to-l from-[#fff1f2]/70 to-white';
                     sideStripeClass = 'bg-[#e11d48]';
+                    amountColorClass = 'text-[#e11d48]';
                 }
 
-                const amountColor = tx.isDisbursement ? 'text-[#e11d48]' : 'text-[#0d7a47]';
+                const isTopDonor = !tx.isDisbursement && Number(tx.amount) > 10000;
+                const isMine = !tx.isDisbursement && myContributionIds.includes(tx.id);
+                const usedEdits = Number(tx.editCount || 0);
+                const remainingEdits = Math.max(0, 2 - usedEdits);
 
-                // فصل التاريخ والتوقيت بشكل مستقل
-                const dateParts = String(tx.date || '').split('•');
-                const dateOnly = dateParts[0] ? dateParts[0].trim() : '';
-                const timeOnly = dateParts[1] ? dateParts[1].trim() : '';
+                const topDonorBanner = isTopDonor ? `
+                    <div class="flex justify-center mb-2.5">
+                        <div class="glowing-star inline-flex items-center gap-1.5 bg-gradient-to-l from-[#fef3c7] via-[#fde68a] to-[#fef3c7] border border-[#f59e0b] text-[#92400e] font-black text-xs px-4 py-1 rounded-full">
+                            <svg class="w-4 h-4 text-[#f59e0b] fill-current" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                            <span>مساهم متميز</span>
+                        </div>
+                    </div>
+                ` : '';
 
-                // التحقق مما إذا كانت العملية تخص المساهم الحالي على هذا المتصفح
-                const ownerContribId = tx.parentContributionId || tx.id;
-                const isMyTx = !tx.isDisbursement && myContributionIds.includes(ownerContribId);
-                const editsUsed = Number(tx.editCount || 0);
-                const editsRemaining = Math.max(0, MAX_DONOR_EDITS - editsUsed);
-
-                let donorLedgerEditControl = '';
-                if (isMyTx) {
-                    if (editsRemaining > 0) {
-                        donorLedgerEditControl = `<button onclick="openEditMyContributionModal('${ownerContribId}')" class="bg-[#114b29] hover:bg-[#0b361d] text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition shadow-2xs">✎ تعديل مساهمتي (${editsRemaining}/${MAX_DONOR_EDITS})</button>`;
-                    } else {
-                        donorLedgerEditControl = `<span class="bg-gray-100 text-gray-500 border border-gray-200 text-[11px] font-bold px-2.5 py-1 rounded-xl">تم استنفاد التعديل (${MAX_DONOR_EDITS}/${MAX_DONOR_EDITS})</span>`;
-                    }
-                }
+                const surplusNotice = Number(tx.surplusTransferred || 0) > 0 ? `
+                    <p class="text-xs font-extrabold text-[#92400e] bg-[#fffbeb] border border-[#fde68a] rounded-xl px-3 py-1.5 mt-1.5 inline-block">
+                        ✦ فائض مساهمته (${formatNumber(tx.surplusTransferred)} د.ل) تم تحويله مباشرة إلى خزانة صندوق التكافل
+                    </p>
+                ` : '';
 
                 return `
-                    <div class="relative rounded-2xl p-4 sm:px-5 sm:py-4 shadow-sm hover:shadow-md transition-all duration-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-center overflow-hidden ${cardStyleClass}">
-                        <!-- شريط لوني جانبي لتمييز البطاقة -->
+                    <div class="relative overflow-hidden rounded-2xl p-4 pr-5 shadow-xs transition-all ${cardBorderClass}">
                         <div class="absolute right-0 top-0 bottom-0 w-1.5 ${sideStripeClass}"></div>
-
-                        <!-- شريط مساهم متميز في أعلى منتصف البطاقة فوق الاسم -->
-                        ${(!tx.isDisbursement && Number(tx.amount || 0) > 10000) ? `
-                        <div class="md:col-span-12 flex justify-center items-center pb-1.5 border-b border-amber-200/60">
-                            ${getGlowingStarBadge(tx.amount, true)}
-                        </div>
-                        ` : ''}
-
-                        <!-- العمود 1: المساهم والتفاصيل -->
-                        <div class="md:col-span-5 space-y-1.5 min-w-0 pr-1.5">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h4 class="font-bold text-lg sm:text-xl text-[#132a1c] break-words">${escapeHtml(tx.name)}</h4>
-                                <span class="bg-white border border-gray-200 text-gray-700 font-bold text-xs px-2.5 py-0.5 rounded-full shadow-2xs">${escapeHtml(tx.branch)}</span>
+                        ${topDonorBanner}
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                            <div class="md:col-span-5 space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-black text-base sm:text-lg text-[#132a1c]">${escapeHtml(tx.name)}</span>
+                                    <span class="bg-white border border-gray-200 text-gray-700 font-bold text-xs px-2.5 py-0.5 rounded-full">${escapeHtml(tx.branch)}</span>
+                                </div>
+                                ${tx.caseTitle ? `<p class="text-xs font-extrabold text-[#114b29]">الحالة: ${escapeHtml(tx.caseTitle)}</p>` : ''}
+                                <p class="text-gray-600 detail-text font-normal">${escapeHtml(tx.note || '')}</p>
+                                ${surplusNotice}
                             </div>
-                            ${tx.phone ? `<p class="text-sm font-bold text-gray-600">الهاتف: <span dir="ltr" class="font-mono">${escapeHtml(maskPhone(tx.phone))}</span></p>` : ''}
-                            <p class="text-sm font-bold text-[#114b29]">طريقة الدفع: ${escapeHtml(tx.paymentMethod)}</p>
-                            ${tx.caseTitle ? `<p class="text-sm font-bold text-[#0d7a47] bg-white/80 inline-block px-2.5 py-0.5 rounded-lg border border-emerald-100 break-words">الحالة: ${escapeHtml(tx.caseTitle)}</p>` : ''}
-                            <p class="detail-text text-gray-800 break-words">${escapeHtml(tx.note)}</p>
-                            ${Number(tx.surplusTransferred || 0) > 0 ? `
-                                <p class="text-sm font-bold text-[#92400e] bg-[#fffbeb] border border-[#fde68a] rounded-xl px-3 py-1.5">
-                                    ✦ تنبيه التحويل: تم تحويل فائض بقيمة (${formatNumber(tx.surplusTransferred)} د.ل) مباشرة لخزانة صندوق التكافل.
-                                </p>
-                            ` : ''}
 
-                            ${(donorLedgerEditControl || isAdminMode) ? `
-                            <div class="flex flex-wrap items-center gap-2 pt-2">
-                                ${donorLedgerEditControl}
-                                ${isAdminMode ? `
-                                    <button onclick="openEditLedgerModal('${tx.id}')" class="bg-[#fef3c7] hover:bg-[#fde68a] border border-[#fcd34d] text-[#92400e] text-xs font-extrabold px-3 py-1.5 rounded-xl transition">تعديل (إدارة)</button>
-                                    <button onclick="deleteLedgerItem('${tx.id}')" class="bg-[#ffe4e6] hover:bg-[#fecdd3] border border-[#fda4af] text-[#be123c] text-xs font-extrabold px-3 py-1.5 rounded-xl transition">حذف</button>
-                                ` : ''}
+                            <div class="md:col-span-2 flex md:justify-center">
+                                <span class="${badgeClass} font-extrabold text-xs px-3.5 py-1 rounded-full">${escapeHtml(tx.badgeType)}</span>
                             </div>
-                            ` : ''}
-                        </div>
 
-                        <!-- العمود 2: النوع -->
-                        <div class="md:col-span-2 flex items-center justify-between md:justify-center border-t md:border-t-0 pt-2.5 md:pt-0 border-gray-200/60 pr-1.5 md:pr-0">
-                            <span class="md:hidden text-xs font-bold text-gray-500">النوع:</span>
-                            <span class="${badgeClass} font-extrabold text-xs px-3.5 py-1 rounded-full whitespace-nowrap shadow-2xs">${escapeHtml(tx.badgeType)}</span>
-                        </div>
-
-                        <!-- العمود 3: المبلغ -->
-                        <div class="md:col-span-2 flex items-center justify-between md:justify-center border-t md:border-t-0 pt-2.5 md:pt-0 border-gray-200/60 pr-1.5 md:pr-0">
-                            <span class="md:hidden text-xs font-bold text-gray-500">المبلغ:</span>
-                            <div class="bg-white border border-gray-200/80 px-3 py-1 rounded-xl shadow-2xs">
-                                <p class="${amountColor} font-black text-base sm:text-lg whitespace-nowrap">${tx.isDisbursement ? '-' : ''}${formatNumber(tx.amount)} د.ل</p>
+                            <div class="md:col-span-2 flex md:justify-center">
+                                <span class="font-black text-lg sm:text-xl ${amountColorClass}">${tx.isDisbursement ? '-' : '+'}${formatNumber(tx.amount)} د.ل</span>
                             </div>
-                        </div>
 
-                        <!-- العمود 4: التاريخ والتوقيت منفصلان -->
-                        <div class="md:col-span-3 flex items-center justify-between md:flex-col md:items-end md:justify-center gap-1.5 border-t md:border-t-0 pt-2.5 md:pt-0 border-gray-200/60 pr-1.5 md:pr-0">
-                            <span class="md:hidden text-xs font-bold text-gray-500">التاريخ والتوقيت:</span>
-                            <div class="flex items-center md:flex-col md:items-end gap-2 md:gap-1.5">
-                                <span class="bg-white border border-gray-200 text-gray-700 font-bold text-[11px] px-2.5 py-0.5 rounded-lg shadow-2xs" dir="ltr">${escapeHtml(dateOnly)}</span>
-                                ${timeOnly ? `<span class="bg-[#fffbeb] text-[#92400e] border border-[#fde68a] font-bold text-[11px] px-2.5 py-0.5 rounded-lg shadow-2xs" dir="ltr">${escapeHtml(timeOnly)}</span>` : ''}
+                            <div class="md:col-span-3 flex flex-col md:items-end gap-2">
+                                <span class="text-xs font-bold text-gray-500 font-mono" dir="ltr">${escapeHtml(tx.date)}</span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${isMine && !isAdminMode ? (
+                                        remainingEdits > 0
+                                            ? `<button onclick="openEditMyContributionModal('${tx.id}')" class="bg-[#fef3c7] hover:bg-[#fde68a] text-[#92400e] border border-[#fcd34d] font-extrabold text-xs px-3 py-1.5 rounded-xl transition">✎ تعديل مساهمتي (${remainingEdits}/2)</button>`
+                                            : `<span class="text-[11px] font-bold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-lg">تم استنفاد التعديل (2/2)</span>`
+                                    ) : ''}
+                                    ${isAdminMode ? `
+                                        <button onclick="openEditLedgerModal('${tx.id}')" class="bg-[#fef3c7] hover:bg-[#fde68a] text-[#92400e] font-extrabold text-xs px-3 py-1.5 rounded-xl transition">تعديل</button>
+                                        <button onclick="deleteLedgerItem('${tx.id}')" class="bg-[#ffe4e6] hover:bg-[#fecdd3] text-[#be123c] font-extrabold text-xs px-3 py-1.5 rounded-xl transition">حذف</button>
+                                    ` : ''}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2249,35 +2280,8 @@
             }).join('');
         }
 
-        function openEditLedgerModal(txId) {
-            const tx = appState.approvedTransactions.find(item => item.id === txId);
-            if (!tx) return;
-            document.getElementById('editLedgerId').value = tx.id;
-            document.getElementById('editLedgerName').value = tx.name;
-            document.getElementById('editLedgerBranch').value = tx.branch;
-            document.getElementById('editLedgerAmount').value = tx.amount;
-            document.getElementById('editLedgerNote').value = tx.note;
-            openModal('editLedgerModal');
-        }
-
-        function saveEditedLedger(e) {
-            e.preventDefault();
-            const id = document.getElementById('editLedgerId').value;
-            const tx = appState.approvedTransactions.find(item => item.id === id);
-            if (!tx) return;
-            tx.name = document.getElementById('editLedgerName').value.trim();
-            tx.branch = document.getElementById('editLedgerBranch').value.trim();
-            tx.amount = Number(document.getElementById('editLedgerAmount').value);
-            tx.note = document.getElementById('editLedgerNote').value.trim();
-
-            saveState();
-            closeModal('editLedgerModal');
-            renderAll();
-            showToast('تم تحديث السجل والرصيد بنجاح.', 'success');
-        }
-
         function deleteLedgerItem(txId) {
-            appState.approvedTransactions = appState.approvedTransactions.filter(tx => tx.id !== txId);
+            appState.approvedTransactions = appState.approvedTransactions.filter(tx => tx.id !== txId && tx.id !== 'surplus-' + txId);
             saveState();
             renderAll();
             showToast('تم حذف السجل وتحديث الإحصائيات.', 'warning');
@@ -2293,7 +2297,6 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // ==================== التهيئة والتحديث الشامل ====================
         function renderAll() {
             renderStats();
             renderCases();
@@ -2308,7 +2311,6 @@
         } else {
             renderAll();
         }
-        setInterval(updateTimestamp, 30000);
     </script>
 </body>
 </html>
