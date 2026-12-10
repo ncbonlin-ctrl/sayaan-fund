@@ -611,11 +611,23 @@
                 <h3 class="text-xl font-black text-[#9f1239]">صرف من رصيد الصندوق للحالة</h3>
                 <button onclick="closeModal('disburseModal')" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
             </div>
-            <div id="disburseSummaryBox" class="bg-[#fff1f2] border border-[#fecdd3] rounded-2xl p-3.5 text-xs sm:text-sm font-bold text-[#881337] mb-4 leading-relaxed text-center">
+            <div id="disburseSummaryBox" class="bg-[#fff1f2] border border-[#fecdd3] rounded-2xl p-3.5 text-xs sm:text-sm font-bold text-[#881337] mb-4 leading-relaxed space-y-1.5">
                 <!-- يُملأ تلقائياً -->
             </div>
             <form onsubmit="submitDisbursement(event)" class="space-y-4">
                 <input type="hidden" id="disburseCaseId">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-extrabold text-[#132a1c]">
+                            المبلغ المراد صرفه (د.ل) <span class="text-red-500">*</span>
+                        </label>
+                        <button type="button" onclick="fillMaxDisburseAmount()" class="text-xs font-extrabold text-[#114b29] hover:text-[#0d7a47] bg-[#d1fae5] px-2.5 py-0.5 rounded-lg transition">
+                            صرف الحد الأقصى المتاح
+                        </button>
+                    </div>
+                    <input type="number" id="disburseAmountInput" required min="1" step="any" placeholder="أدخل قيمة الصرف بالدينار الليبي"
+                        class="w-full rounded-2xl border border-gray-300 px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-[#e11d48]">
+                </div>
                 <div>
                     <label class="block text-sm font-extrabold text-[#132a1c] mb-1">
                         ملاحظة الصرف (اختياري)
@@ -1627,15 +1639,44 @@
             if (!c) return;
             const metrics = calculateMetrics();
             const remaining = Math.max(0, c.targetAmount - c.collectedAmount);
+            const maxAllowed = Math.min(remaining, metrics.availableBalance);
 
             document.getElementById('disburseCaseId').value = c.id;
-            document.getElementById('disburseAmountInput').value = '';
+            const amountInput = document.getElementById('disburseAmountInput');
+            amountInput.value = maxAllowed > 0 ? maxAllowed : '';
+            amountInput.max = maxAllowed;
+            amountInput.dataset.maxAllowed = maxAllowed;
             document.getElementById('disburseNoteInput').value = '';
             document.getElementById('disburseSummaryBox').innerHTML = `
-                الحالة: <span class="font-black">${escapeHtml(c.title)}</span> • العجز المتبقي: <span class="font-black">${formatNumber(remaining)} د.ل</span> •<br>
-                الرصيد المتاح بالصندوق: <span class="font-black text-[#114b29]">${formatNumber(metrics.availableBalance)} د.ل</span>
+                <div class="flex justify-between items-center border-b border-rose-200 pb-1.5">
+                    <span>الحالة المستفيدة:</span>
+                    <span class="font-black text-[#132a1c]">${escapeHtml(c.title)}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span>القيمة الإجمالية للحالة:</span>
+                    <span class="font-black text-[#132a1c]">${formatNumber(c.targetAmount)} د.ل</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span>المتبقي لإكمال الحالة:</span>
+                    <span class="font-black text-[#be123c]">${formatNumber(remaining)} د.ل</span>
+                </div>
+                <div class="flex justify-between items-center pt-1.5 border-t border-rose-200">
+                    <span>الرصيد المتاح بالصندوق:</span>
+                    <span class="font-black text-[#114b29]">${formatNumber(metrics.availableBalance)} د.ل</span>
+                </div>
             `;
             openModal('disburseModal');
+        }
+
+        function fillMaxDisburseAmount() {
+            const amountInput = document.getElementById('disburseAmountInput');
+            if (!amountInput) return;
+            const maxAllowed = Number(amountInput.dataset.maxAllowed || 0);
+            if (maxAllowed <= 0) {
+                showToast('لا يوجد رصيد متاح للصرف حالياً.', 'warning');
+                return;
+            }
+            amountInput.value = maxAllowed;
         }
 
         function submitDisbursement(e) {
@@ -1645,13 +1686,23 @@
             const note = document.getElementById('disburseNoteInput').value.trim() || 'صرف من رصيد الصندوق للحالة';
 
             const metrics = calculateMetrics();
-            if (amount <= 0 || amount > metrics.availableBalance) {
+            const targetCase = appState.cases.find(c => c.id === caseId);
+            if (!targetCase) return;
+
+            const remaining = Math.max(0, targetCase.targetAmount - targetCase.collectedAmount);
+
+            if (amount <= 0) {
+                showToast('يرجى إدخال قيمة صحيحة للصرف أكبر من الصفر.', 'error');
+                return;
+            }
+            if (amount > metrics.availableBalance) {
                 showToast('المبلغ المطلوب صرفه يتجاوز الرصيد المتاح حالياً بالصندوق!', 'error');
                 return;
             }
-
-            const targetCase = appState.cases.find(c => c.id === caseId);
-            if (!targetCase) return;
+            if (amount > remaining) {
+                showToast(`المبلغ المطلوب صرفه يتجاوز المبلغ المتبقي للحالة (${formatNumber(remaining)} د.ل)!`, 'error');
+                return;
+            }
 
             targetCase.collectedAmount = Number(targetCase.collectedAmount) + amount;
             if (targetCase.collectedAmount >= targetCase.targetAmount) {
