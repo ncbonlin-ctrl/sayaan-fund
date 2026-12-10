@@ -1187,45 +1187,60 @@
                 // جلب المتبرعين المعتمدين لهذه الحالة
                 const caseDonors = appState.approvedTransactions.filter(tx => tx.caseId === c.id && !tx.isDisbursement);
                 const caseDisbursements = appState.approvedTransactions.filter(tx => tx.caseId === c.id && tx.isDisbursement);
+                const totalCaseEntries = caseDonors.length + caseDisbursements.length;
 
                 let donorsListHTML = '';
-                if (caseDonors.length > 0 || caseDisbursements.length > 0) {
-                    const donorItems = caseDonors.map(d => `
-                        <div class="bg-white rounded-xl p-3.5 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <span class="font-bold text-[#132a1c] text-lg">${escapeHtml(d.name)}</span>
-                                <span class="inline-block bg-[#d1fae5] text-[#065f46] font-bold text-xs px-2.5 py-0.5 rounded-full mr-1.5">${escapeHtml(d.branch)}</span>
-                                ${d.note ? `<p class="text-gray-600 detail-text mt-1">${escapeHtml(d.note)}</p>` : ''}
+                if (totalCaseEntries > 0) {
+                    const donorItems = caseDonors.map(d => {
+                        const dateParts = String(d.date || '').split('•');
+                        const dateStr = dateParts[0] ? dateParts[0].trim() : '';
+                        const timeStr = dateParts[1] ? dateParts[1].trim() : '';
+                        return `
+                        <div class="bg-white rounded-xl p-3 border border-emerald-100 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-bold text-[#132a1c] text-base sm:text-lg">${escapeHtml(d.name)}</span>
+                                    <span class="inline-block bg-[#d1fae5] text-[#065f46] font-bold text-xs px-2.5 py-0.5 rounded-full">${escapeHtml(d.branch)}</span>
+                                </div>
+                                <span class="font-black text-[#0d7a47] text-base sm:text-lg">${formatNumber(d.amount)} د.ل</span>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-100 text-xs font-bold">
                                 ${Number(d.surplusTransferred || 0) > 0 ? `
-                                    <div class="mt-2 inline-flex items-center gap-1.5 bg-[#fffbeb] border border-[#fcd34d] text-[#92400e] font-bold text-sm px-3 py-1 rounded-xl">
-                                        <span>✦ فائض مساهمته (${formatNumber(d.surplusTransferred)} د.ل) تم تحويله مباشرة إلى خزانة صندوق التكافل</span>
-                                    </div>
-                                ` : ''}
-                            </div>
-                            <div class="sm:text-left shrink-0">
-                                <span class="font-bold text-[#0d7a47] text-lg">${formatNumber(d.amount)} د.ل</span>
-                                <p class="text-xs text-gray-500 font-bold mt-0.5" dir="ltr">${escapeHtml(d.date)}</p>
+                                    <span class="bg-[#fffbeb] border border-[#fcd34d] text-[#92400e] px-2.5 py-0.5 rounded-lg">
+                                        ✦ فائض (${formatNumber(d.surplusTransferred)} د.ل) حُوّل مباشرة لرصيد الصندوق
+                                    </span>
+                                ` : '<span class="text-gray-400">مساهمة مباشرة للحالة</span>'}
+                                <span class="text-gray-500 font-mono" dir="ltr">${escapeHtml(dateStr)}${timeStr ? ' | ' + escapeHtml(timeStr) : ''}</span>
                             </div>
                         </div>
-                    `).join('');
+                    `}).join('');
 
-                    const disburseItems = caseDisbursements.map(d => `
-                        <div class="bg-[#fff1f2] rounded-xl p-3 border border-rose-100 flex items-center justify-between">
-                            <span class="font-bold text-[#9f1239] detail-text">صرف من خزانة الصندوق (${escapeHtml(d.note)})</span>
-                            <div class="text-left">
-                                <span class="font-bold text-[#e11d48] text-lg">${formatNumber(d.amount)} د.ل</span>
-                                <p class="text-xs text-gray-500 font-bold" dir="ltr">${escapeHtml(d.date)}</p>
+                    const disburseItems = caseDisbursements.map(d => {
+                        const dateParts = String(d.date || '').split('•');
+                        const dateStr = dateParts[0] ? dateParts[0].trim() : '';
+                        const timeStr = dateParts[1] ? dateParts[1].trim() : '';
+                        return `
+                        <div class="bg-[#fff1f2] rounded-xl p-3 border border-rose-100 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-[#9f1239] text-sm sm:text-base">صرف من خزانة الصندوق</span>
+                                <span class="font-black text-[#e11d48] text-base sm:text-lg">${formatNumber(d.amount)} د.ل</span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs font-bold text-gray-500 pt-1 border-t border-rose-100/70">
+                                <span>${escapeHtml(d.note)}</span>
+                                <span class="font-mono" dir="ltr">${escapeHtml(dateStr)}${timeStr ? ' | ' + escapeHtml(timeStr) : ''}</span>
                             </div>
                         </div>
-                    `).join('');
+                    `}).join('');
+
+                    const scrollClass = totalCaseEntries > 5 ? 'max-h-96 overflow-y-auto pl-1' : '';
 
                     donorsListHTML = `
-                        <div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-4 space-y-2.5">
+                        <div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
                             <div class="flex items-center justify-between">
-                                <p class="text-base font-bold text-[#114b29]">المساهمون في هذه الحالة (${caseDonors.length}):</p>
+                                <p class="text-sm sm:text-base font-bold text-[#114b29]">المساهمون في هذه الحالة (${caseDonors.length}):</p>
                                 <span class="text-xs font-bold text-[#0d7a47]">موثق ومعتمد</span>
                             </div>
-                            <div class="space-y-2.5 max-h-72 overflow-y-auto">${donorItems}${disburseItems}</div>
+                            <div class="space-y-2 ${scrollClass}">${donorItems}${disburseItems}</div>
                         </div>
                     `;
                 }
@@ -1828,7 +1843,7 @@
                             caseId: targetCase.id,
                             caseTitle: targetCase.title,
                             note: surplusAmount > 0
-                                ? `${item.note} — تم تغطية المتبقي للحالة (${formatNumber(amountForCase)} د.ل) وتحويل الفائض (${formatNumber(surplusAmount)} د.ل) لصندوق التكافل`
+                                ? `تم سداد المتبقي للحالة (${formatNumber(amountForCase)} د.ل) وتحويل الفائض (${formatNumber(surplusAmount)} د.ل) لرصيد الصندوق`
                                 : item.note,
                             surplusTransferred: surplusAmount,
                             badgeType: 'مساهمة حالة',
