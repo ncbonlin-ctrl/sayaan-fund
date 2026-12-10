@@ -790,6 +790,37 @@
         </div>
     </div>
 
+    <!-- نافذة عرض وتنزيل الإيصال المصرفي (للمساهم صاحب العملية وللمشرف فقط) -->
+    <div id="receiptViewerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl border-2 border-[#114b29] modal-animate">
+            <div class="h-2 w-full bg-gradient-to-l from-[#114b29] via-[#10b981] to-[#f59e0b]"></div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <div>
+                        <span class="bg-[#d1fae5] text-[#065f46] font-extrabold text-[11px] px-3 py-0.5 rounded-full">مستند موثق • خاص بالمساهم والمشرف</span>
+                        <h3 class="text-lg sm:text-xl font-black text-[#114b29] mt-1">معاينة إيصال التحويل المصرفي</h3>
+                    </div>
+                    <button onclick="closeModal('receiptViewerModal')" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
+                </div>
+
+                <div id="receiptViewerMeta" class="bg-[#f8faf9] border border-gray-200 rounded-2xl p-3 text-xs font-bold text-[#132a1c] space-y-1"></div>
+
+                <div class="bg-gray-50 border-2 border-dashed border-emerald-200 rounded-2xl p-3 flex items-center justify-center min-h-[220px] max-h-[55vh] overflow-auto">
+                    <img id="receiptViewerImg" src="" alt="صورة إيصال التحويل المصرفي" class="max-w-full max-h-[50vh] object-contain rounded-xl shadow-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button type="button" onclick="downloadCurrentReceipt()" class="bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold py-3 px-4 rounded-2xl shadow transition text-xs sm:text-sm flex items-center justify-center gap-2">
+                        <span>⬇ تنزيل الإيصال للهاتف</span>
+                    </button>
+                    <button type="button" onclick="closeModal('receiptViewerModal')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-4 rounded-2xl transition text-xs sm:text-sm">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة تسجيل الدخول إلى وضع الإدارة -->
     <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl modal-animate">
@@ -1039,49 +1070,97 @@
             saveDeviceVotes();
             saveMyContributionIds();
             renderAll();
-            showToast('تمت إعادة ضبط كافة البيانات إلى الحالة الافتراضية بنجاح.', 'success');
+            showToast('تمت إعادة ضبط البيانات الافتراضية بنجاح.', 'success');
         }
 
-        // ==================== أدوات مساعدة ====================
         function formatNumber(num) {
             return Number(num || 0).toLocaleString('en-US');
         }
 
         function getCurrentFormattedDate() {
             const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
             let hours = now.getHours();
             const minutes = String(now.getMinutes()).padStart(2, '0');
             const ampm = hours >= 12 ? 'م' : 'ص';
             hours = hours % 12 || 12;
-            return `${year}/${month}/${day} • ${hours}:${minutes} ${ampm}`;
+            return `${yyyy}/${mm}/${dd} • ${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
         }
 
         function updateTimestamp() {
-            const now = new Date();
-            let hours = now.getHours();
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
-            const ampm = hours >= 12 ? 'م' : 'ص';
-            hours = hours % 12 || 12;
             const el = document.getElementById('lastUpdateTime');
-            if (el) el.textContent = `${hours}:${minutes}:${seconds} ${ampm}`;
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const colors = {
+                success: 'bg-[#114b29] text-white border-[#10b981]',
+                warning: 'bg-[#fef3c7] text-[#92400e] border-[#f59e0b]',
+                error: 'bg-[#ffe4e6] text-[#be123c] border-[#e11d48]'
+            };
             const toast = document.createElement('div');
-            const bgClass = type === 'error' ? 'bg-[#e11d48] text-white' : (type === 'warning' ? 'bg-[#f59e0b] text-[#112a18]' : 'bg-[#114b29] text-white border border-[#f59e0b]');
-            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl font-bold text-xs sm:text-sm text-center pointer-events-auto transition-all duration-300 transform translate-y-0`;
+            toast.className = `pointer-events-auto border-2 ${colors[type] || colors.success} rounded-2xl px-4 py-3 shadow-xl font-bold text-xs sm:text-sm text-center modal-animate`;
             toast.textContent = message;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
             }, 3200);
+        }
+
+        function maskPhoneForVisitor(phone) {
+            const digits = String(phone || '').replace(/\D/g, '');
+            if (!digits) return '';
+            const lastThree = digits.slice(-3);
+            return `*******${lastThree}`;
+        }
+
+        let currentViewingReceipt = { dataUrl: '', fileName: 'receipt.png' };
+
+        function openReceiptViewer(txId) {
+            const item = appState.approvedTransactions.find(tx => tx.id === txId)
+                || appState.pendingContributions.find(tx => tx.id === txId);
+            if (!item || !item.receiptDataUrl) {
+                showToast('لا توجد صورة إيصال مرفقة لهذه المساهمة.', 'warning');
+                return;
+            }
+
+            const baseId = String(item.id || '').replace(/^surplus-/, '');
+            const isOwner = myContributionIds.includes(item.id) || myContributionIds.includes(baseId);
+            if (!isAdminMode && !isOwner) {
+                showToast('عذراً، عرض الإيصال متاح لصاحب المساهمة وللمشرف فقط.', 'error');
+                return;
+            }
+
+            currentViewingReceipt = {
+                dataUrl: item.receiptDataUrl,
+                fileName: item.receiptName || `ايصال_${item.name.replace(/\s+/g, '_')}.png`
+            };
+
+            document.getElementById('receiptViewerMeta').innerHTML = `
+                <p>المساهم: <span class="text-[#114b29]">${escapeHtml(item.name)}</span> (${escapeHtml(item.branch)})</p>
+                <p>المبلغ: <span class="text-[#0d7a47]">${formatNumber(item.amount)} د.ل</span> • التاريخ: <span dir="ltr">${escapeHtml(item.date)}</span></p>
+            `;
+            document.getElementById('receiptViewerImg').src = item.receiptDataUrl;
+            openModal('receiptViewerModal');
+        }
+
+        function downloadCurrentReceipt() {
+            if (!currentViewingReceipt.dataUrl) return;
+            const link = document.createElement('a');
+            link.href = currentViewingReceipt.dataUrl;
+            link.download = currentViewingReceipt.fileName || 'receipt.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('جاري تنزيل صورة الإيصال على جهازك...', 'success');
         }
 
         function copyText(text, label) {
@@ -1848,9 +1927,14 @@
                         </div>
                     </div>
                     ${item.receiptDataUrl ? `
-                        <div class="bg-white rounded-xl p-2 border border-amber-200">
-                            <p class="text-[11px] font-bold text-gray-500 mb-1">صورة إيصال التحويل المصرفي:</p>
-                            <img src="${item.receiptDataUrl}" alt="إيصال التحويل" class="max-h-48 rounded-lg mx-auto object-contain">
+                        <div class="bg-white rounded-xl p-2.5 border border-amber-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <p class="text-[11px] font-bold text-gray-600">صورة إيصال التحويل المصرفي:</p>
+                                <button type="button" onclick="openReceiptViewer('${item.id}')" class="bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-[11px] px-3 py-1 rounded-lg transition">
+                                    عرض وتنزيل الإيصال
+                                </button>
+                            </div>
+                            <img src="${item.receiptDataUrl}" alt="إيصال التحويل" onclick="openReceiptViewer('${item.id}')" class="max-h-48 rounded-lg mx-auto object-contain cursor-pointer">
                         </div>
                     ` : ''}
                     <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -2216,18 +2300,28 @@
                 }
 
                 const isTopDonor = !tx.isDisbursement && Number(tx.amount) > 10000;
-                const isMine = !tx.isDisbursement && myContributionIds.includes(tx.id);
+                const baseTxId = String(tx.id || '').replace(/^surplus-/, '');
+                const isMine = !tx.isDisbursement && (myContributionIds.includes(tx.id) || myContributionIds.includes(baseTxId));
+                const canSeePrivateDetails = isAdminMode || isMine;
+                const hasReceipt = Boolean(tx.receiptDataUrl);
                 const usedEdits = Number(tx.editCount || 0);
                 const remainingEdits = Math.max(0, 2 - usedEdits);
 
+                // رقم الهاتف: يظهر كاملاً للمشرف وللمساهم صاحب العملية، ويُخفى أول 5 أرقام عن الزوار
+                let phoneDisplayHTML = '';
+                if (!tx.isDisbursement && tx.paymentMethod === 'النقال (تحويل رصيد)' && tx.phone) {
+                    const shownPhone = canSeePrivateDetails ? tx.phone : maskPhoneForVisitor(tx.phone);
+                    phoneDisplayHTML = `<p class="text-xs font-bold text-gray-600">الدفع عبر النقال: <span class="font-mono text-[#132a1c]" dir="ltr">${escapeHtml(shownPhone)}</span></p>`;
+                }
+
                 const topDonorBanner = isTopDonor ? `
-                    <div class="flex justify-center mb-2.5">
-                        <div class="glowing-star inline-flex items-center gap-1.5 bg-gradient-to-l from-[#fef3c7] via-[#fde68a] to-[#fef3c7] border border-[#f59e0b] text-[#92400e] font-black text-xs px-4 py-1 rounded-full">
+                    <div class="flex justify-center mb-3">
+                        <span class="glowing-star inline-flex items-center gap-1.5 bg-gradient-to-l from-[#fef3c7] via-[#fde68a] to-[#fef3c7] border border-[#f59e0b] text-[#92400e] font-black text-xs px-4 py-1 rounded-full">
                             <svg class="w-4 h-4 text-[#f59e0b] fill-current" viewBox="0 0 24 24">
                                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                             </svg>
                             <span>مساهم متميز</span>
-                        </div>
+                        </span>
                     </div>
                 ` : '';
 
@@ -2248,6 +2342,7 @@
                                     <span class="bg-white border border-gray-200 text-gray-700 font-bold text-xs px-2.5 py-0.5 rounded-full">${escapeHtml(tx.branch)}</span>
                                 </div>
                                 ${tx.caseTitle ? `<p class="text-xs font-extrabold text-[#114b29]">الحالة: ${escapeHtml(tx.caseTitle)}</p>` : ''}
+                                ${phoneDisplayHTML}
                                 <p class="text-gray-600 detail-text font-normal">${escapeHtml(tx.note || '')}</p>
                                 ${surplusNotice}
                             </div>
@@ -2262,8 +2357,13 @@
 
                             <div class="md:col-span-3 flex flex-col md:items-end gap-2">
                                 <span class="text-xs font-bold text-gray-500 font-mono" dir="ltr">${escapeHtml(tx.date)}</span>
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    ${isMine && !isAdminMode ? (
+                                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                    ${canSeePrivateDetails && hasReceipt ? `
+                                        <button type="button" onclick="openReceiptViewer('${tx.id}')" class="bg-[#d1fae5] hover:bg-[#a7f3d0] text-[#065f46] border border-[#6ee7b7] font-extrabold text-xs px-3 py-1.5 rounded-xl transition">
+                                            🧾 عرض الإيصال
+                                        </button>
+                                    ` : ''}
+                                    ${isMine && !isAdminMode && !String(tx.id).startsWith('surplus-') ? (
                                         remainingEdits > 0
                                             ? `<button onclick="openEditMyContributionModal('${tx.id}')" class="bg-[#fef3c7] hover:bg-[#fde68a] text-[#92400e] border border-[#fcd34d] font-extrabold text-xs px-3 py-1.5 rounded-xl transition">✎ تعديل مساهمتي (${remainingEdits}/2)</button>`
                                             : `<span class="text-[11px] font-bold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-lg">تم استنفاد التعديل (2/2)</span>`
