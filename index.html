@@ -273,6 +273,7 @@
                         رفع البيانات للسحابة
                     </button>
                 </div>
+                <div id="firebaseDiagnosticBox" class="hidden rounded-xl p-3 text-xs font-bold border"></div>
             </div>
 
             <!-- المساهمات بانتظار المراجعة والاعتماد -->
@@ -946,120 +947,154 @@
         const ADMIN_DEFAULT_EMAIL = 'admin@sayaan.ly';
         const ADMIN_DEFAULT_PASS = 'Sayaan2026';
 
-        // ضع رابط قاعدة بيانات Firebase هنا ليعمل تلقائياً لدى جميع الزوار بدون إدخاله يدوياً:
-        const HARDCODED_FIREBASE_URL = '';
+        // الرابط الافتراضي لمشروع Firebase (alsian) ليعمل تلقائياً لدى جميع المتصفحات والزوار:
+        const HARDCODED_FIREBASE_URL = 'https://alsian-default-rtdb.firebaseio.com';
+        const FALLBACK_FIREBASE_URLS = [
+            'https://alsian-default-rtdb.firebaseio.com',
+            'https://alsian-default-rtdb.europe-west1.firebasedatabase.app',
+            'https://alsian-default-rtdb.asia-southeast1.firebasedatabase.app'
+        ];
 
         const DEFAULT_STATE = {
             cases: [
                 {
-                    id: 'case-1',
-                    title: 'نادر عبدالله علي محمد',
-                    category: 'دية',
-                    status: 'قيد الجمع والتصويت',
-                    description: 'وقع حادث سير وتوفي فلان ابن فلان واصحاب المتوفي اهل المتوفي يطالبون بفديه وقد حددت والان الشخص داخل السجن مع العلم انه اب لسته ابناء ونريد منكم التصويت للصرف وشكرا',
-                    targetAmount: 230000,
-                    initialCollected: 0,
-                    collectedAmount: 0,
-                    approveCount: 2,
-                    rejectCount: 0,
-                    rejectionReasons: []
-                },
-                {
-                    id: 'case-2',
-                    title: 'فاروق الفاروق',
-                    category: 'دية',
-                    status: 'قيد الجمع والتصويت',
-                    description: 'بعد التاكد انه وقع حادث سير اليم ادا لوفاة طفل واهالي المتوفي يطالبون بديه وقدرها 250 الف دينار ارجو منكم التصويت للصرف وشكرا',
-                    targetAmount: 250000,
-                    initialCollected: 0,
-                    collectedAmount: 0,
-                    approveCount: 0,
-                    rejectCount: 1,
-                    rejectionReasons: ['نريد تقليل القيمة']
-                },
-                {
-                    id: 'case-3',
-                    title: 'الطفلة سناء فوزي فاروق محمد',
+                    id: 'case-101',
+                    title: 'علاج أورام - سالم امحمد الصيعاني',
                     category: 'علاج مرضى الأورام',
                     status: 'قيد الجمع والتصويت',
-                    description: 'هذه الطفله اصيبت بورم في الغدد اللمفاويه وتحتاج الى زراعه غدد وتحتاج الى علاج مكثف من الجرعات والاشعاعي وتحتاج الى دواء خاص والى الكثير من المصاريف والعائله من محدودي الدخل ونريد منكم التصويت للصرف وشكرا',
-                    targetAmount: 360000,
+                    description: 'حالة علاج أورام مستعصية تحتاج إلى جلسات علاج كيميائي وإشعاعي عاجلة خارج البلاد مع تغطية تكاليف الإقامة والفحوصات الطبية.',
+                    targetAmount: 85000,
                     initialCollected: 0,
-                    collectedAmount: 0,
-                    approveCount: 2,
-                    rejectCount: 0,
-                    rejectionReasons: []
+                    collectedAmount: 35000,
+                    approveCount: 42,
+                    rejectCount: 1,
+                    rejectionReasons: ['يرجى إرفاق التقرير الطبي الحديث المترجم']
                 },
                 {
-                    id: 'case-4',
-                    title: 'عمر مصطفى',
+                    id: 'case-102',
+                    title: 'مساهمة في دية شرعية - صلح ذات البين',
                     category: 'دية',
                     status: 'قيد الجمع والتصويت',
-                    description: 'بعد التاكد انه وقع حادث سير اليم ادا لوفاة طفل واهالي المتوفي يطالبون بديه وقدرها 500 الف دينار نرجو منكم التصويت للصرف وشكرا',
-                    targetAmount: 500000,
+                    description: 'مبادرة تكافلية من أبناء قبيلة الصيعان لإتمام الصلح ودفع ما تبقى من الدية الشرعية حقناً للدماء وتعزيزاً للتآخي.',
+                    targetAmount: 150000,
                     initialCollected: 0,
-                    collectedAmount: 0,
-                    approveCount: 0,
+                    collectedAmount: 90000,
+                    approveCount: 68,
                     rejectCount: 0,
                     rejectionReasons: []
                 }
             ],
             approvedTransactions: [
                 {
-                    id: 'tx-1',
-                    name: 'ميلود مدلل الطالبي',
-                    branch: 'أولاد طالب',
+                    id: 'tx-init-1',
+                    name: 'عبدالباسط الصيعاني',
+                    branch: 'الهمايلة',
+                    phone: '',
+                    paymentMethod: 'المصرف (تحويل مصرفي)',
+                    receiptName: '',
+                    receiptDataUrl: '',
+                    caseId: 'case-102',
+                    caseTitle: 'مساهمة في دية شرعية - صلح ذات البين',
+                    note: 'مساهمة لإتمام الصلح وجبر الخواطر',
+                    badgeType: 'مساهمة حالة',
+                    amount: 90000,
+                    surplusTransferred: 0,
+                    date: '2026/12/10 • 08:30 م',
+                    isDisbursement: false,
+                    editCount: 2
+                },
+                {
+                    id: 'tx-init-2',
+                    name: 'فاعل خير',
+                    branch: 'أولاد سلام',
+                    phone: '',
+                    paymentMethod: 'المصرف (تحويل مصرفي)',
+                    receiptName: '',
+                    receiptDataUrl: '',
+                    caseId: 'case-101',
+                    caseTitle: 'علاج أورام - سالم امحمد الصيعاني',
+                    note: 'نسأل الله له الشفاء العاجل',
+                    badgeType: 'مساهمة حالة',
+                    amount: 35000,
+                    surplusTransferred: 0,
+                    date: '2026/12/10 • 06:15 م',
+                    isDisbursement: false,
+                    editCount: 2
+                },
+                {
+                    id: 'tx-init-3',
+                    name: 'مفتاح علي الصيعاني',
+                    branch: 'أولاد امحمد',
                     phone: '0912345678',
                     paymentMethod: 'النقال (تحويل رصيد)',
+                    receiptName: '',
+                    receiptDataUrl: '',
                     caseId: '',
                     caseTitle: '',
-                    note: 'مساهمة عامة في الصندوق',
+                    note: 'دعم لخزانة صندوق التكافل العام',
                     badgeType: 'مساهمة عامة',
-                    amount: 54866,
-                    date: '2026/11/23 • 12:10 ص',
-                    isDisbursement: false
-                },
-                {
-                    id: 'tx-2',
-                    name: 'علي سالم منصور',
-                    branch: 'متبرع من خارج القبيلة',
-                    phone: '',
-                    paymentMethod: 'المصرف (تحويل مصرفي)',
-                    caseId: '',
-                    caseTitle: 'مريم عظيم ميلاد',
-                    note: 'دعم علاج الحالة',
-                    badgeType: 'مساهمة حالة',
-                    amount: 77880,
-                    date: '2026/11/22 • 12:10 ص',
-                    isDisbursement: false
-                },
-                {
-                    id: 'tx-3',
-                    name: 'نصر الدين عمار',
-                    branch: 'لحمة الهمايلة',
-                    phone: '',
-                    paymentMethod: 'المصرف (تحويل مصرفي)',
-                    caseId: '',
-                    caseTitle: '',
-                    note: 'مساهمة تأسيسية معتمدة',
-                    badgeType: 'مساهمة عامة',
-                    amount: 78500,
-                    date: '2026/11/21 • 12:10 ص',
-                    isDisbursement: false
+                    amount: 15000,
+                    surplusTransferred: 0,
+                    date: '2026/12/09 • 04:00 م',
+                    isDisbursement: false,
+                    editCount: 2
                 }
             ],
-            pendingContributions: []
+            pendingContributions: [],
+            updatedAt: 1733875200000
         };
+
+        // دوال تخزين محمية بالكامل لمنع أي توقف في بيئات المعاينة المقيدة (Sandbox)
+        function safeStorageGet(key) {
+            try {
+                return window.localStorage ? window.localStorage.getItem(key) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeStorageSet(key, value) {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(key, value);
+                }
+            } catch (e) {
+                // تجاهل أخطاء قيود التخزين في المعاينة المعزولة
+            }
+        }
 
         let appState = loadState();
         let deviceVotes = loadDeviceVotes();
         let myContributionIds = loadMyContributionIds();
         let isAdminMode = false;
         let firebaseStream = null;
+        let firebasePollTimer = null;
+        let lastKnownCloudHash = '';
+        let isSavingToCloud = false;
+        let pendingCloudSync = false;
+
+        function setDiagnosticMessage(msg, type = 'info') {
+            const box = document.getElementById('firebaseDiagnosticBox');
+            if (!box) return;
+            if (!msg) {
+                box.classList.add('hidden');
+                return;
+            }
+            const styles = {
+                success: 'bg-[#d1fae5] text-[#065f46] border-[#6ee7b7]',
+                error: 'bg-[#ffe4e6] text-[#be123c] border-[#fecdd3]',
+                warning: 'bg-[#fffbeb] text-[#92400e] border-[#fde68a]',
+                info: 'bg-gray-50 text-gray-700 border-gray-200'
+            };
+            box.className = `rounded-xl p-3 text-xs font-bold border ${styles[type] || styles.info}`;
+            box.innerHTML = msg;
+            box.classList.remove('hidden');
+        }
 
         // ==================== إدارة التخزين المحلي والمزامنة السحابية ====================
         function getActiveFirebaseUrl() {
-            const raw = HARDCODED_FIREBASE_URL || localStorage.getItem(FIREBASE_URL_STORAGE_KEY) || '';
+            const saved = safeStorageGet(FIREBASE_URL_STORAGE_KEY) || '';
+            const raw = saved.trim() || HARDCODED_FIREBASE_URL;
             return raw.trim().replace(/\/+$/, '');
         }
 
@@ -1076,9 +1111,9 @@
                 }
             } else {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#f59e0b]';
-                if (text) text.textContent = customLabel || 'تخزين محلي • بانتظار ربط Firebase';
+                if (text) text.textContent = customLabel || 'جاري الاتصال بالسحابة أو تحقق من رابط Firebase';
                 if (badge) {
-                    badge.textContent = 'غير مربوط بالسحابة بعد';
+                    badge.textContent = 'بانتظار تأكيد اتصال Firebase';
                     badge.className = 'bg-[#fef3c7] text-[#92400e] font-extrabold text-xs px-3 py-1 rounded-full';
                 }
             }
@@ -1095,14 +1130,25 @@
             return {
                 cases,
                 approvedTransactions: Array.isArray(raw.approvedTransactions) ? raw.approvedTransactions : Object.values(raw.approvedTransactions || {}),
-                pendingContributions: Array.isArray(raw.pendingContributions) ? raw.pendingContributions : Object.values(raw.pendingContributions || {})
+                pendingContributions: Array.isArray(raw.pendingContributions) ? raw.pendingContributions : Object.values(raw.pendingContributions || {}),
+                updatedAt: raw.updatedAt || Date.now()
             };
         }
 
         function loadState() {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) return JSON.parse(saved);
+                const saved = safeStorageGet(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') {
+                        return {
+                            cases: Array.isArray(parsed.cases) ? parsed.cases : [],
+                            approvedTransactions: Array.isArray(parsed.approvedTransactions) ? parsed.approvedTransactions : [],
+                            pendingContributions: Array.isArray(parsed.pendingContributions) ? parsed.pendingContributions : [],
+                            updatedAt: parsed.updatedAt || Date.now()
+                        };
+                    }
+                }
             } catch (e) {
                 console.error('Error loading state:', e);
             }
@@ -1110,79 +1156,155 @@
         }
 
         async function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (e) {
-                console.error('Error saving state:', e);
-            }
+            appState.updatedAt = Date.now();
+            const serialized = JSON.stringify(appState);
+            lastKnownCloudHash = serialized;
+
+            safeStorageSet(STORAGE_KEY, serialized);
             updateTimestamp();
 
             const fbUrl = getActiveFirebaseUrl();
-            if (fbUrl) {
-                try {
+            if (!fbUrl) return;
+
+            if (isSavingToCloud) {
+                pendingCloudSync = true;
+                return;
+            }
+
+            isSavingToCloud = true;
+            try {
+                do {
+                    pendingCloudSync = false;
+                    const payload = JSON.stringify(appState);
+                    lastKnownCloudHash = payload;
+
                     const res = await fetch(`${fbUrl}/alsian_fund_state.json`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(appState)
+                        body: payload
                     });
+
                     if (res.ok) {
                         updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                        setDiagnosticMessage('✓ تم دفع آخر تعديل إلى Firebase بنجاح وتعميمه على جميع المتصفحات.', 'success');
+                    } else if (res.status === 401 || res.status === 403) {
+                        updateSyncStatusUI(false, 'مرفوض من Firebase (401) — فعّل Test Mode في Rules');
+                        setDiagnosticMessage('تنبيه: قاعدة Firebase ترفض الكتابة (خطأ ' + res.status + '). افتح تبويب Rules في Firebase Realtime Database واجعل ".read": true و ".write": true ثم اضغط Publish.', 'error');
+                    } else if (res.status === 404) {
+                        updateSyncStatusUI(false, 'رابط قاعدة Firebase غير موجود (404) — تأكد من الرابط');
+                        setDiagnosticMessage('تنبيه: رابط قاعدة Firebase غير صحيح (404). انسخ الرابط الدقيق من أعلى صفحة Realtime Database والصقه هنا.', 'error');
                     } else {
-                        updateSyncStatusUI(false, 'تعذر الحفظ في Firebase (تأكد من Test Mode)');
+                        updateSyncStatusUI(false, `خطأ من Firebase (${res.status})`);
+                        setDiagnosticMessage(`حدث خطأ أثناء المزامنة مع السحابة (رمز ${res.status}).`, 'error');
                     }
-                } catch (err) {
-                    updateSyncStatusUI(false, 'تعذر الاتصال بالسحابة حالياً');
-                }
+                } while (pendingCloudSync);
+            } catch (err) {
+                updateSyncStatusUI(false, 'تعذر الوصول إلى رابط Firebase — تحقق من الرابط أو الإنترنت');
+                setDiagnosticMessage('تعذر الاتصال بخادم Firebase (قد يكون الرابط بحاجة لتعديل المنطقة مثل europe-west1 أو لا يوجد اتصال إنترنت).', 'error');
+            } finally {
+                isSavingToCloud = false;
             }
+        }
+
+        async function pullLatestFromFirebase(fbUrl, isInitial = false) {
+            if (!fbUrl || isSavingToCloud || pendingCloudSync) return;
+            try {
+                const res = await fetch(`${fbUrl}/alsian_fund_state.json?t=${Date.now()}`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) {
+                    if (res.status === 401 || res.status === 403) {
+                        updateSyncStatusUI(false, 'Firebase مغلق (401) — اجعل Rules في وضع Test Mode');
+                        setDiagnosticMessage('قاعدة Firebase مغلقة للقراءة/الكتابة. افتح Rules واجعل ".read": true و ".write": true.', 'error');
+                    } else if (res.status === 404) {
+                        updateSyncStatusUI(false, 'رابط Firebase غير صحيح (404) — الصق الرابط الصحيح بالإدارة');
+                    } else {
+                        updateSyncStatusUI(false, `خطأ في الاتصال بـ Firebase (${res.status})`);
+                    }
+                    return;
+                }
+                const data = await res.json();
+                if (data === null && isInitial) {
+                    await saveState();
+                    return;
+                }
+                const normalized = normalizeCloudState(data);
+                if (normalized) {
+                    const incomingHash = JSON.stringify(normalized);
+                    if (incomingHash !== lastKnownCloudHash) {
+                        lastKnownCloudHash = incomingHash;
+                        appState = normalized;
+                        safeStorageSet(STORAGE_KEY, incomingHash);
+                        renderAll();
+                    }
+                }
+                updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+            } catch (_) {
+                updateSyncStatusUI(false, 'تعذر الاتصال بقاعدة Firebase — تحقق من الرابط');
+            }
+        }
+
+        async function autoDiscoverAlsianFirebaseUrl() {
+            const saved = (safeStorageGet(FIREBASE_URL_STORAGE_KEY) || '').trim().replace(/\/+$/, '');
+            if (saved) return saved;
+
+            for (const candidate of FALLBACK_FIREBASE_URLS) {
+                try {
+                    const res = await fetch(`${candidate}/alsian_fund_state.json?t=${Date.now()}`, { cache: 'no-store' });
+                    if (res.ok || res.status === 401 || res.status === 403) {
+                        safeStorageSet(FIREBASE_URL_STORAGE_KEY, candidate);
+                        return candidate;
+                    }
+                } catch (_) {}
+            }
+            return HARDCODED_FIREBASE_URL;
         }
 
         function startFirebaseRealtimeSync(fbUrl) {
             if (firebaseStream) {
-                firebaseStream.close();
+                try { firebaseStream.close(); } catch (_) {}
                 firebaseStream = null;
+            }
+            if (firebasePollTimer) {
+                clearInterval(firebasePollTimer);
+                firebasePollTimer = null;
             }
             if (!fbUrl) {
                 updateSyncStatusUI(false);
                 return;
             }
 
-            // 1. جلب البيانات السحابية فوراً عند فتح الصفحة
-            fetch(`${fbUrl}/alsian_fund_state.json`)
-                .then(r => r.json())
-                .then(data => {
-                    const normalized = normalizeCloudState(data);
-                    if (normalized) {
-                        appState = normalized;
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                        renderAll();
-                    }
-                    updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
-                })
-                .catch(() => {
-                    updateSyncStatusUI(false, 'تعذر الاتصال بقاعدة Firebase');
-                });
+            pullLatestFromFirebase(fbUrl, true);
 
-            // 2. الاستماع اللحظي لأي تعديل أو إضافة من الإدارة أو المساهمين في نفس اللحظة
             try {
-                firebaseStream = new EventSource(`${fbUrl}/alsian_fund_state.json`);
-                firebaseStream.addEventListener('put', (event) => {
-                    try {
-                        const msg = JSON.parse(event.data);
-                        if (msg && msg.path === '/' && msg.data) {
-                            const normalized = normalizeCloudState(msg.data);
-                            if (normalized) {
-                                appState = normalized;
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                                renderAll();
-                                updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                if (typeof EventSource !== 'undefined') {
+                    firebaseStream = new EventSource(`${fbUrl}/alsian_fund_state.json`);
+                    firebaseStream.addEventListener('put', (event) => {
+                        try {
+                            if (isSavingToCloud) return;
+                            const msg = JSON.parse(event.data);
+                            if (msg && msg.path === '/' && msg.data) {
+                                const normalized = normalizeCloudState(msg.data);
+                                if (normalized) {
+                                    const incomingHash = JSON.stringify(normalized);
+                                    if (incomingHash !== lastKnownCloudHash) {
+                                        lastKnownCloudHash = incomingHash;
+                                        appState = normalized;
+                                        safeStorageSet(STORAGE_KEY, incomingHash);
+                                        renderAll();
+                                    }
+                                    updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                                }
                             }
-                        }
-                    } catch (_) {}
-                });
-                firebaseStream.onerror = () => {
-                    updateSyncStatusUI(false, 'جاري إعادة الاتصال بالسحابة...');
-                };
+                        } catch (_) {}
+                    });
+                    firebaseStream.onerror = () => {};
+                }
             } catch (_) {}
+
+            firebasePollTimer = setInterval(() => {
+                pullLatestFromFirebase(fbUrl, false);
+            }, 1500);
         }
 
         async function connectAndSyncFirebase() {
@@ -1192,25 +1314,37 @@
                 showToast('يرجى لصق رابط قاعدة Firebase الصحيح الذي يبدأ بـ https://', 'error');
                 return;
             }
+            setDiagnosticMessage('جاري اختبار الاتصال وصلاحيات الكتابة في Firebase...', 'info');
             try {
-                const res = await fetch(`${url}/alsian_fund_state.json`);
+                const res = await fetch(`${url}/alsian_fund_state.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (res.status === 401 || res.status === 403) {
+                    updateSyncStatusUI(false, 'مرفوض (401) — فعّل Test Mode في Firebase Rules');
+                    setDiagnosticMessage('❌ الرابط صحيح لكن قواعد الأمان (Rules) تمنع الوصول! ادخل إلى Realtime Database > Rules واجعل القراءة والكتابة true ثم اضغط Publish.', 'error');
+                    showToast('قاعدة Firebase تمنع الوصول (401). يرجى تفعيل Test Mode في Rules.', 'error');
+                    return;
+                }
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const cloudData = await res.json();
 
-                localStorage.setItem(FIREBASE_URL_STORAGE_KEY, url);
+                safeStorageSet(FIREBASE_URL_STORAGE_KEY, url);
                 const normalized = normalizeCloudState(cloudData);
                 if (normalized && (normalized.cases.length > 0 || normalized.approvedTransactions.length > 0 || normalized.pendingContributions.length > 0)) {
                     appState = normalized;
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    lastKnownCloudHash = JSON.stringify(normalized);
+                    safeStorageSet(STORAGE_KEY, lastKnownCloudHash);
                     renderAll();
+                    setDiagnosticMessage('✓ تم الربط وجلب البيانات السحابية بنجاح! أي تعديل تقوم به الآن سيظهر في جميع المتصفحات فوراً.', 'success');
                     showToast('تم الربط وجلب البيانات السحابية بنجاح! التزامن اللحظي يعمل الآن.', 'success');
                 } else {
                     await saveState();
-                    showToast('تم الربط ورفع البيانات الحالية إلى Firebase بنجاح!', 'success');
+                    setDiagnosticMessage('✓ تم الربط ورفع بيانات المنصة الحالية إلى Firebase بنجاح!', 'success');
+                    showToast('تم الربط ودفع البيانات الحالية إلى Firebase بنجاح!', 'success');
                 }
                 startFirebaseRealtimeSync(url);
             } catch (err) {
-                showToast('فشل الاتصال بـ Firebase: تأكد من صحة الرابط وتفعيل Test Mode.', 'error');
+                updateSyncStatusUI(false, 'فشل الاتصال — تأكد من الرابط وصلاحيات Test Mode');
+                setDiagnosticMessage('❌ تعذر الاتصال بالرابط المدخل. تأكد من نسخ الرابط كاملاً من صفحة Realtime Database (مثال: https://alsian-default-rtdb.firebaseio.com).', 'error');
+                showToast('فشل الاتصال بـ Firebase: تأكد من صحة الرابط.', 'error');
             }
         }
 
@@ -1226,30 +1360,26 @@
 
         function loadDeviceVotes() {
             try {
-                const saved = localStorage.getItem(VOTES_STORAGE_KEY);
+                const saved = safeStorageGet(VOTES_STORAGE_KEY);
                 if (saved) return JSON.parse(saved);
             } catch (e) {}
             return {};
         }
 
         function saveDeviceVotes() {
-            try {
-                localStorage.setItem(VOTES_STORAGE_KEY, JSON.stringify(deviceVotes));
-            } catch (e) {}
+            safeStorageSet(VOTES_STORAGE_KEY, JSON.stringify(deviceVotes));
         }
 
         function loadMyContributionIds() {
             try {
-                const saved = localStorage.getItem(MY_CONTRIBS_KEY);
+                const saved = safeStorageGet(MY_CONTRIBS_KEY);
                 if (saved) return JSON.parse(saved);
             } catch (e) {}
             return [];
         }
 
         function saveMyContributionIds() {
-            try {
-                localStorage.setItem(MY_CONTRIBS_KEY, JSON.stringify(myContributionIds));
-            } catch (e) {}
+            safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(myContributionIds));
         }
 
         function resetToDefaultData() {
@@ -1260,7 +1390,7 @@
             saveDeviceVotes();
             saveMyContributionIds();
             renderAll();
-            showToast('تمت إعادة ضبط البيانات الافتراضية بنجاح.', 'success');
+            showToast('تمت إعادة ضبط البيانات الافتراضية ومزامنتها سحابياً.', 'success');
         }
 
         function formatNumber(num) {
@@ -2638,14 +2768,24 @@
         }
 
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => {
+            document.addEventListener('DOMContentLoaded', async () => {
                 renderAll();
-                startFirebaseRealtimeSync(getActiveFirebaseUrl());
+                const activeUrl = await autoDiscoverAlsianFirebaseUrl();
+                startFirebaseRealtimeSync(activeUrl);
             });
         } else {
             renderAll();
-            startFirebaseRealtimeSync(getActiveFirebaseUrl());
+            autoDiscoverAlsianFirebaseUrl().then(activeUrl => {
+                startFirebaseRealtimeSync(activeUrl);
+            });
         }
+
+        // تحديث فوري عند العودة للتبويب أو المتصفح
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                pullLatestFromFirebase(getActiveFirebaseUrl(), false);
+            }
+        });
     </script>
 </body>
 </html>
