@@ -140,9 +140,9 @@
                         </button>
                     </div>
                     <!-- شارة متصل ومتزامن لحظياً -->
-                    <div class="inline-flex items-center gap-2 bg-[#0a311a] border border-[#1d5e37] px-3 py-1 rounded-full">
-                        <span class="w-2 h-2 rounded-full bg-[#10b981] pulse-dot"></span>
-                        <span class="text-[#a7f3d0] text-[11px] font-bold">متصل ومتزامن لحظياً</span>
+                    <div id="syncIndicatorBox" class="inline-flex items-center gap-2 bg-[#0a311a] border border-[#1d5e37] px-3 py-1 rounded-full">
+                        <span id="syncIndicatorDot" class="w-2 h-2 rounded-full bg-[#10b981] pulse-dot"></span>
+                        <span id="syncIndicatorText" class="text-[#a7f3d0] text-[11px] font-bold">متصل ومتزامن لحظياً</span>
                     </div>
                 </div>
             </div>
@@ -247,6 +247,32 @@
                 <button onclick="resetToDefaultData()" class="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl border border-red-200 transition">
                     إعادة ضبط البيانات الافتراضية
                 </button>
+            </div>
+
+            <!-- إعدادات الربط السحابي الفوري (Firebase Realtime Database) -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-[#114b29] shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+                        <h3 class="font-extrabold text-[#114b29] text-base">الربط السحابي الفوري (Firebase Realtime Database)</h3>
+                    </div>
+                    <span id="cloudStatusBadge" class="bg-[#fef3c7] text-[#92400e] font-extrabold text-xs px-3 py-1 rounded-full">
+                        بانتظار رابط القاعدة السحابية
+                    </span>
+                </div>
+                <p class="text-gray-600 text-xs sm:text-sm leading-relaxed">
+                    الصق رابط قاعدة بيانات <strong>Firebase Realtime Database</strong> الخاصة بمشروع <strong>Alsian</strong> (ينتهي بـ <code class="text-[#114b29] font-bold" dir="ltr">.firebaseio.com</code> أو <code class="text-[#114b29] font-bold" dir="ltr">.firebasedatabase.app</code>) لتتزامن البيانات في نفس اللحظة بين جهازك وجميع الزوار.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input type="url" id="firebaseDbUrlInput" dir="ltr" placeholder="https://alsian-xxxxx-default-rtdb.firebaseio.com"
+                        class="flex-1 rounded-xl border-2 border-gray-300 focus:border-[#114b29] px-3.5 py-2.5 text-sm font-bold text-left outline-none bg-[#f8faf9]">
+                    <button type="button" onclick="connectAndSyncFirebase()" class="bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition shrink-0">
+                        ربط ومزامنة لحظية
+                    </button>
+                    <button type="button" onclick="forcePushToFirebase()" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition shrink-0">
+                        رفع البيانات للسحابة
+                    </button>
+                </div>
             </div>
 
             <!-- المساهمات بانتظار المراجعة والاعتماد -->
@@ -916,8 +942,12 @@
         const STORAGE_KEY = 'sayaan_solidarity_fund_v2';
         const VOTES_STORAGE_KEY = 'sayaan_device_votes_v2';
         const MY_CONTRIBS_KEY = 'sayaan_my_contributions_v2';
+        const FIREBASE_URL_STORAGE_KEY = 'sayaan_alsian_firebase_url_v1';
         const ADMIN_DEFAULT_EMAIL = 'admin@sayaan.ly';
         const ADMIN_DEFAULT_PASS = 'Sayaan2026';
+
+        // ضع رابط قاعدة بيانات Firebase هنا ليعمل تلقائياً لدى جميع الزوار بدون إدخاله يدوياً:
+        const HARDCODED_FIREBASE_URL = '';
 
         const DEFAULT_STATE = {
             cases: [
@@ -1025,8 +1055,50 @@
         let deviceVotes = loadDeviceVotes();
         let myContributionIds = loadMyContributionIds();
         let isAdminMode = false;
+        let firebaseStream = null;
 
-        // ==================== إدارة التخزين المحلي ====================
+        // ==================== إدارة التخزين المحلي والمزامنة السحابية ====================
+        function getActiveFirebaseUrl() {
+            const raw = HARDCODED_FIREBASE_URL || localStorage.getItem(FIREBASE_URL_STORAGE_KEY) || '';
+            return raw.trim().replace(/\/+$/, '');
+        }
+
+        function updateSyncStatusUI(connected, customLabel) {
+            const dot = document.getElementById('syncIndicatorDot');
+            const text = document.getElementById('syncIndicatorText');
+            const badge = document.getElementById('cloudStatusBadge');
+            if (connected) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#10b981] pulse-dot';
+                if (text) text.textContent = customLabel || 'متصل بالسحابة ومتزامن لحظياً (Firebase)';
+                if (badge) {
+                    badge.textContent = 'متصل بالسحابة لحظياً ✓';
+                    badge.className = 'bg-[#d1fae5] text-[#065f46] font-extrabold text-xs px-3 py-1 rounded-full';
+                }
+            } else {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#f59e0b]';
+                if (text) text.textContent = customLabel || 'تخزين محلي • بانتظار ربط Firebase';
+                if (badge) {
+                    badge.textContent = 'غير مربوط بالسحابة بعد';
+                    badge.className = 'bg-[#fef3c7] text-[#92400e] font-extrabold text-xs px-3 py-1 rounded-full';
+                }
+            }
+        }
+
+        function normalizeCloudState(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const cases = Array.isArray(raw.cases) ? raw.cases : Object.values(raw.cases || {});
+            cases.forEach(c => {
+                if (!Array.isArray(c.rejectionReasons)) {
+                    c.rejectionReasons = c.rejectionReasons ? Object.values(c.rejectionReasons) : [];
+                }
+            });
+            return {
+                cases,
+                approvedTransactions: Array.isArray(raw.approvedTransactions) ? raw.approvedTransactions : Object.values(raw.approvedTransactions || {}),
+                pendingContributions: Array.isArray(raw.pendingContributions) ? raw.pendingContributions : Object.values(raw.pendingContributions || {})
+            };
+        }
+
         function loadState() {
             try {
                 const saved = localStorage.getItem(STORAGE_KEY);
@@ -1037,13 +1109,119 @@
             return JSON.parse(JSON.stringify(DEFAULT_STATE));
         }
 
-        function saveState() {
+        async function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {
                 console.error('Error saving state:', e);
             }
             updateTimestamp();
+
+            const fbUrl = getActiveFirebaseUrl();
+            if (fbUrl) {
+                try {
+                    const res = await fetch(`${fbUrl}/alsian_fund_state.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(appState)
+                    });
+                    if (res.ok) {
+                        updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                    } else {
+                        updateSyncStatusUI(false, 'تعذر الحفظ في Firebase (تأكد من Test Mode)');
+                    }
+                } catch (err) {
+                    updateSyncStatusUI(false, 'تعذر الاتصال بالسحابة حالياً');
+                }
+            }
+        }
+
+        function startFirebaseRealtimeSync(fbUrl) {
+            if (firebaseStream) {
+                firebaseStream.close();
+                firebaseStream = null;
+            }
+            if (!fbUrl) {
+                updateSyncStatusUI(false);
+                return;
+            }
+
+            // 1. جلب البيانات السحابية فوراً عند فتح الصفحة
+            fetch(`${fbUrl}/alsian_fund_state.json`)
+                .then(r => r.json())
+                .then(data => {
+                    const normalized = normalizeCloudState(data);
+                    if (normalized) {
+                        appState = normalized;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        renderAll();
+                    }
+                    updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                })
+                .catch(() => {
+                    updateSyncStatusUI(false, 'تعذر الاتصال بقاعدة Firebase');
+                });
+
+            // 2. الاستماع اللحظي لأي تعديل أو إضافة من الإدارة أو المساهمين في نفس اللحظة
+            try {
+                firebaseStream = new EventSource(`${fbUrl}/alsian_fund_state.json`);
+                firebaseStream.addEventListener('put', (event) => {
+                    try {
+                        const msg = JSON.parse(event.data);
+                        if (msg && msg.path === '/' && msg.data) {
+                            const normalized = normalizeCloudState(msg.data);
+                            if (normalized) {
+                                appState = normalized;
+                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                                renderAll();
+                                updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                            }
+                        }
+                    } catch (_) {}
+                });
+                firebaseStream.onerror = () => {
+                    updateSyncStatusUI(false, 'جاري إعادة الاتصال بالسحابة...');
+                };
+            } catch (_) {}
+        }
+
+        async function connectAndSyncFirebase() {
+            const input = document.getElementById('firebaseDbUrlInput');
+            const url = (input ? input.value : '').trim().replace(/\/+$/, '');
+            if (!url || !url.startsWith('https://')) {
+                showToast('يرجى لصق رابط قاعدة Firebase الصحيح الذي يبدأ بـ https://', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(`${url}/alsian_fund_state.json`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const cloudData = await res.json();
+
+                localStorage.setItem(FIREBASE_URL_STORAGE_KEY, url);
+                const normalized = normalizeCloudState(cloudData);
+                if (normalized && (normalized.cases.length > 0 || normalized.approvedTransactions.length > 0 || normalized.pendingContributions.length > 0)) {
+                    appState = normalized;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    renderAll();
+                    showToast('تم الربط وجلب البيانات السحابية بنجاح! التزامن اللحظي يعمل الآن.', 'success');
+                } else {
+                    await saveState();
+                    showToast('تم الربط ورفع البيانات الحالية إلى Firebase بنجاح!', 'success');
+                }
+                startFirebaseRealtimeSync(url);
+            } catch (err) {
+                showToast('فشل الاتصال بـ Firebase: تأكد من صحة الرابط وتفعيل Test Mode.', 'error');
+            }
+        }
+
+        async function forcePushToFirebase() {
+            const fbUrl = getActiveFirebaseUrl();
+            if (!fbUrl) {
+                showToast('يرجى إدخال رابط Firebase والضغط على (ربط ومزامنة لحظية) أولاً.', 'warning');
+                return;
+            }
+            await saveState();
+            showToast('تم رفع ومزامنة كافة البيانات مع Firebase بنجاح!', 'success');
         }
 
         function loadDeviceVotes() {
@@ -1221,6 +1399,8 @@
                 isAdminMode = true;
                 document.getElementById('adminBtnText').textContent = 'خروج الإدارة';
                 document.getElementById('adminPanel').classList.remove('hidden');
+                const urlInput = document.getElementById('firebaseDbUrlInput');
+                if (urlInput) urlInput.value = getActiveFirebaseUrl();
                 closeModal('adminLoginModal');
                 showToast('تم تسجيل الدخول إلى وضع الإدارة بنجاح', 'warning');
                 renderAll();
@@ -2458,9 +2638,13 @@
         }
 
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', renderAll);
+            document.addEventListener('DOMContentLoaded', () => {
+                renderAll();
+                startFirebaseRealtimeSync(getActiveFirebaseUrl());
+            });
         } else {
             renderAll();
+            startFirebaseRealtimeSync(getActiveFirebaseUrl());
         }
     </script>
 </body>
