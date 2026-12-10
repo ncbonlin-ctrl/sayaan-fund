@@ -5,10 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>صندوق التكافل الاجتماعي - قبيلة الصيعان</title>
-    <!-- خط Cairo من Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -16,7 +12,7 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        cairo: ['Cairo', 'sans-serif'],
+                        arial: ['Arial', 'Tahoma', 'sans-serif'],
                     },
                     colors: {
                         brand: {
@@ -34,11 +30,23 @@
         }
     </script>
     <style>
+        body, input, select, textarea, button {
+            font-family: Arial, Tahoma, sans-serif !important;
+        }
         body {
-            font-family: 'Cairo', sans-serif;
             background-color: #f4f7f5;
             color: #132a1c;
             scroll-behavior: smooth;
+            font-size: 16px;
+        }
+        /* ضبط العناوين لتكون عريضة ومنظمة */
+        h1, h2, h3, h4 {
+            font-weight: 700 !important;
+        }
+        /* توحيد نصوص التفاصيل بحجم 18px */
+        .detail-text {
+            font-size: 18px !important;
+            line-height: 1.75 !important;
         }
         /* نقش هندسي خفيف لقسم الآية الكريمة */
         .hero-pattern {
@@ -147,16 +155,16 @@
             <div class="inline-block bg-[#0b361d]/90 border border-[#f59e0b]/40 text-[#fbbf24] text-xs sm:text-sm font-bold px-5 py-1.5 rounded-full mb-5 shadow-sm">
                 بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
             </div>
-            <h2 class="text-white font-black text-2xl sm:text-4xl leading-relaxed sm:leading-snug mb-4 drop-shadow">
+            <h2 class="text-white font-bold text-2xl sm:text-4xl leading-relaxed sm:leading-snug mb-4 drop-shadow">
                 «وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ وَلَا تَعَاوَنُوا عَلَى الْإِثْمِ وَالْعُدْوَانِ»
             </h2>
-            <p class="text-gray-200 text-sm sm:text-base font-medium max-w-2xl leading-relaxed mb-7">
+            <p class="text-gray-200 detail-text font-normal max-w-2xl mb-7">
                 منصة التكافل الاجتماعي لقبيلة الصيعان — مخصصة حصراً لدعم
                 <span class="text-[#fbbf24] font-bold">علاج مرضى الأورام</span>
                 و<span class="text-[#fbbf24] font-bold">دفع الدية</span>
                 بشفافية تامة ومزامنة فورية.
             </p>
-            <button type="button" onclick="scrollToNewDonationForm()" class="w-full sm:w-auto sm:min-w-[280px] bg-[#f59e0b] hover:bg-[#d97706] active:scale-[0.99] text-[#112a18] font-extrabold text-base sm:text-lg py-3.5 px-8 rounded-2xl shadow-lg transition">
+            <button type="button" onclick="scrollToNewDonationForm()" class="w-full sm:w-auto sm:min-w-[280px] bg-[#f59e0b] hover:bg-[#d97706] active:scale-[0.99] text-[#112a18] font-bold text-lg py-3.5 px-8 rounded-2xl shadow-lg transition">
                 ساهم في الصندوق الآن
             </button>
         </div>
@@ -277,12 +285,12 @@
 
             <!-- صندوق التنبيه الذهبي -->
             <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-[#f59e0b] shadow-sm space-y-3">
-                <p class="font-extrabold text-[#132a1c] text-sm sm:text-base text-center leading-relaxed">
+                <p class="font-bold text-[#132a1c] detail-text text-center">
                     مدة التصويت 5 أيام لكل حالة • الحالة الأعلى تصويتاً بالقبول تُرشح للصرف الفوري.
                 </p>
-                <div class="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-3.5 text-xs sm:text-sm font-bold text-[#78350f] leading-relaxed">
+                <div class="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-4 detail-text font-bold text-[#78350f]">
                     <span class="text-[#f59e0b] ml-1">●</span>
-                    استثناء: في حال تكفل مساهم بدفع قيمة الحالة مباشرة عبر المنظومة، يتم السداد الفوري دون انتظار مدة الخمسة أيام.
+                    استثناء: في حال تكفل مساهم بدفع قيمة الحالة مباشرة عبر المنظومة، يتم السداد الفوري دون انتظار مدة الخمسة أيام، وأي فائض يُحوّل تلقائياً لخزانة الصندوق.
                 </div>
             </div>
 
@@ -1183,36 +1191,41 @@
                 let donorsListHTML = '';
                 if (caseDonors.length > 0 || caseDisbursements.length > 0) {
                     const donorItems = caseDonors.map(d => `
-                        <div class="bg-white rounded-xl p-3 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
+                        <div class="bg-white rounded-xl p-3.5 border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                                <span class="font-black text-[#132a1c] text-sm">${escapeHtml(d.name)}</span>
-                                <span class="inline-block bg-[#d1fae5] text-[#065f46] font-extrabold px-2 py-0.5 rounded-full mr-1.5">${escapeHtml(d.branch)}</span>
-                                ${d.note ? `<p class="text-gray-500 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
+                                <span class="font-bold text-[#132a1c] text-lg">${escapeHtml(d.name)}</span>
+                                <span class="inline-block bg-[#d1fae5] text-[#065f46] font-bold text-xs px-2.5 py-0.5 rounded-full mr-1.5">${escapeHtml(d.branch)}</span>
+                                ${d.note ? `<p class="text-gray-600 detail-text mt-1">${escapeHtml(d.note)}</p>` : ''}
+                                ${Number(d.surplusTransferred || 0) > 0 ? `
+                                    <div class="mt-2 inline-flex items-center gap-1.5 bg-[#fffbeb] border border-[#fcd34d] text-[#92400e] font-bold text-sm px-3 py-1 rounded-xl">
+                                        <span>✦ فائض مساهمته (${formatNumber(d.surplusTransferred)} د.ل) تم تحويله مباشرة إلى خزانة صندوق التكافل</span>
+                                    </div>
+                                ` : ''}
                             </div>
                             <div class="sm:text-left shrink-0">
-                                <span class="font-black text-[#0d7a47] text-sm">${formatNumber(d.amount)} د.ل</span>
-                                <p class="text-[11px] text-gray-400 font-semibold" dir="ltr">${escapeHtml(d.date)}</p>
+                                <span class="font-bold text-[#0d7a47] text-lg">${formatNumber(d.amount)} د.ل</span>
+                                <p class="text-xs text-gray-500 font-bold mt-0.5" dir="ltr">${escapeHtml(d.date)}</p>
                             </div>
                         </div>
                     `).join('');
 
                     const disburseItems = caseDisbursements.map(d => `
-                        <div class="bg-[#fff1f2] rounded-xl p-2.5 border border-rose-100 flex items-center justify-between text-xs">
-                            <span class="font-extrabold text-[#9f1239]">صرف من خزانة الصندوق (${escapeHtml(d.note)})</span>
+                        <div class="bg-[#fff1f2] rounded-xl p-3 border border-rose-100 flex items-center justify-between">
+                            <span class="font-bold text-[#9f1239] detail-text">صرف من خزانة الصندوق (${escapeHtml(d.note)})</span>
                             <div class="text-left">
-                                <span class="font-black text-[#e11d48]">${formatNumber(d.amount)} د.ل</span>
-                                <p class="text-[10px] text-gray-400" dir="ltr">${escapeHtml(d.date)}</p>
+                                <span class="font-bold text-[#e11d48] text-lg">${formatNumber(d.amount)} د.ل</span>
+                                <p class="text-xs text-gray-500 font-bold" dir="ltr">${escapeHtml(d.date)}</p>
                             </div>
                         </div>
                     `).join('');
 
                     donorsListHTML = `
-                        <div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-3.5 space-y-2">
+                        <div class="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-4 space-y-2.5">
                             <div class="flex items-center justify-between">
-                                <p class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseDonors.length}):</p>
-                                <span class="text-[11px] font-bold text-[#0d7a47]">موثق ومعتمد</span>
+                                <p class="text-base font-bold text-[#114b29]">المساهمون في هذه الحالة (${caseDonors.length}):</p>
+                                <span class="text-xs font-bold text-[#0d7a47]">موثق ومعتمد</span>
                             </div>
-                            <div class="space-y-2 max-h-60 overflow-y-auto">${donorItems}${disburseItems}</div>
+                            <div class="space-y-2.5 max-h-72 overflow-y-auto">${donorItems}${disburseItems}</div>
                         </div>
                     `;
                 }
@@ -1221,7 +1234,7 @@
                 let reasonsHTML = '';
                 if (c.rejectionReasons && c.rejectionReasons.length > 0) {
                     const itemsHTML = c.rejectionReasons.map((reason, idx) => `
-                        <div class="bg-white rounded-xl p-3 border border-rose-100 text-xs sm:text-sm font-bold text-[#132a1c] space-y-2">
+                        <div class="bg-white rounded-xl p-3.5 border border-rose-100 detail-text font-bold text-[#132a1c] space-y-2">
                             <p>${escapeHtml(reason)}</p>
                             ${isAdminMode ? `
                                 <div class="flex flex-wrap gap-1.5 pt-1 border-t border-gray-100">
@@ -1333,8 +1346,8 @@
 
                         <!-- العنوان والوصف -->
                         <div class="bg-[#f8faf9] rounded-2xl p-4 border border-gray-100">
-                            <h3 class="text-xl sm:text-2xl font-black text-[#114b29] mb-2">${escapeHtml(c.title)}</h3>
-                            <p class="text-gray-700 text-xs sm:text-sm font-medium leading-relaxed">${escapeHtml(c.description)}</p>
+                            <h3 class="text-xl sm:text-2xl font-bold text-[#114b29] mb-2">${escapeHtml(c.title)}</h3>
+                            <p class="text-gray-800 detail-text font-normal">${escapeHtml(c.description)}</p>
                         </div>
 
                         <!-- شريط المبلغ المجموع -->
@@ -1808,7 +1821,10 @@
                             receiptName: item.receiptName || '',
                             caseId: targetCase.id,
                             caseTitle: targetCase.title,
-                            note: item.note,
+                            note: surplusAmount > 0
+                                ? `${item.note} — تم تغطية المتبقي للحالة (${formatNumber(amountForCase)} د.ل) وتحويل الفائض (${formatNumber(surplusAmount)} د.ل) لصندوق التكافل`
+                                : item.note,
+                            surplusTransferred: surplusAmount,
                             badgeType: 'مساهمة حالة',
                             amount: amountForCase,
                             date: item.date,
@@ -1828,7 +1844,7 @@
                             receiptName: item.receiptName || '',
                             caseId: '',
                             caseTitle: '',
-                            note: `فائض مساهمة حالة (${targetCase.title}) محوّل لخزانة الصندوق`,
+                            note: `فائض محوّل مباشرة لصندوق التكافل من مساهمة حالة (${targetCase.title}) — أصل المساهمة ${formatNumber(item.amount)} د.ل`,
                             badgeType: 'مساهمة عامة',
                             amount: surplusAmount,
                             date: item.date,
@@ -2076,7 +2092,10 @@
                                 receiptName: newReceiptName || '',
                                 caseId: targetCase.id,
                                 caseTitle: targetCase.title,
-                                note: note || `دعم حالة: ${targetCase.title}`,
+                                note: surplusAmount > 0
+                                    ? `${note || 'دعم حالة: ' + targetCase.title} — تم تغطية المتبقي للحالة (${formatNumber(amountForCase)} د.ل) وتحويل الفائض (${formatNumber(surplusAmount)} د.ل) لصندوق التكافل`
+                                    : (note || `دعم حالة: ${targetCase.title}`),
+                                surplusTransferred: surplusAmount,
                                 badgeType: 'مساهمة حالة',
                                 amount: amountForCase,
                                 date: originalDate,
@@ -2095,7 +2114,7 @@
                                 receiptName: newReceiptName || '',
                                 caseId: '',
                                 caseTitle: '',
-                                note: `فائض مساهمة حالة (${targetCase.title}) محوّل لخزانة الصندوق`,
+                                note: `فائض محوّل مباشرة لصندوق التكافل من مساهمة حالة (${targetCase.title}) — أصل المساهمة ${formatNumber(amount)} د.ل`,
                                 badgeType: 'مساهمة عامة',
                                 amount: surplusAmount,
                                 date: originalDate,
@@ -2207,13 +2226,18 @@
                         <!-- العمود 1: المساهم والتفاصيل -->
                         <div class="md:col-span-5 space-y-1.5 min-w-0 pr-1.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h4 class="font-black text-base sm:text-lg text-[#132a1c] break-words">${escapeHtml(tx.name)}</h4>
-                                <span class="bg-white border border-gray-200 text-gray-700 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full shadow-2xs">${escapeHtml(tx.branch)}</span>
+                                <h4 class="font-bold text-lg sm:text-xl text-[#132a1c] break-words">${escapeHtml(tx.name)}</h4>
+                                <span class="bg-white border border-gray-200 text-gray-700 font-bold text-xs px-2.5 py-0.5 rounded-full shadow-2xs">${escapeHtml(tx.branch)}</span>
                             </div>
-                            ${tx.phone ? `<p class="text-xs font-bold text-gray-600">الهاتف: <span dir="ltr" class="font-mono">${escapeHtml(maskPhone(tx.phone))}</span></p>` : ''}
-                            <p class="text-xs font-extrabold text-[#114b29]">طريقة الدفع: ${escapeHtml(tx.paymentMethod)}</p>
-                            ${tx.caseTitle ? `<p class="text-xs font-extrabold text-[#0d7a47] bg-white/80 inline-block px-2.5 py-0.5 rounded-lg border border-emerald-100 break-words">الحالة: ${escapeHtml(tx.caseTitle)}</p>` : ''}
-                            <p class="text-xs text-gray-600 break-words">${escapeHtml(tx.note)}</p>
+                            ${tx.phone ? `<p class="text-sm font-bold text-gray-600">الهاتف: <span dir="ltr" class="font-mono">${escapeHtml(maskPhone(tx.phone))}</span></p>` : ''}
+                            <p class="text-sm font-bold text-[#114b29]">طريقة الدفع: ${escapeHtml(tx.paymentMethod)}</p>
+                            ${tx.caseTitle ? `<p class="text-sm font-bold text-[#0d7a47] bg-white/80 inline-block px-2.5 py-0.5 rounded-lg border border-emerald-100 break-words">الحالة: ${escapeHtml(tx.caseTitle)}</p>` : ''}
+                            <p class="detail-text text-gray-800 break-words">${escapeHtml(tx.note)}</p>
+                            ${Number(tx.surplusTransferred || 0) > 0 ? `
+                                <p class="text-sm font-bold text-[#92400e] bg-[#fffbeb] border border-[#fde68a] rounded-xl px-3 py-1.5">
+                                    ✦ تنبيه التحويل: تم تحويل فائض بقيمة (${formatNumber(tx.surplusTransferred)} د.ل) مباشرة لخزانة صندوق التكافل.
+                                </p>
+                            ` : ''}
 
                             ${(donorLedgerEditControl || isAdminMode) ? `
                             <div class="flex flex-wrap items-center gap-2 pt-2">
