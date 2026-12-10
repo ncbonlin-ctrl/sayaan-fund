@@ -437,8 +437,9 @@
                             <label class="block text-sm font-extrabold text-[#78350f] mb-2">
                                 رقم الهاتف المرسل منه الرصيد <span class="text-red-500">*</span>
                             </label>
-                            <input type="tel" id="senderPhone" placeholder="09XXXXXXXX" dir="ltr"
+                            <input type="tel" id="senderPhone" maxlength="10" pattern="^09[0-9]{8}$" inputmode="numeric" oninput="sanitizeLibyanPhone(this)" placeholder="09XXXXXXXX" dir="ltr"
                                 class="w-full rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-right focus:outline-none focus:border-[#f59e0b]">
+                            <p class="text-[11px] font-bold text-[#92400e] mt-1">يجب أن يتكون الرقم من 10 أرقام ويبدأ بـ 09 (مثال: 0912345678)</p>
                         </div>
 
                         <!-- ملاحظة -->
@@ -747,7 +748,8 @@
                 </div>
                 <div id="editMyMobileField" class="hidden bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-3">
                     <label class="block text-xs font-extrabold text-[#78350f] mb-1">رقم الهاتف المرسل منه الرصيد <span class="text-red-500">*</span></label>
-                    <input type="tel" id="editMyPhone" dir="ltr" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-right">
+                    <input type="tel" id="editMyPhone" maxlength="10" pattern="^09[0-9]{8}$" inputmode="numeric" oninput="sanitizeLibyanPhone(this)" placeholder="09XXXXXXXX" dir="ltr" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-bold text-right">
+                    <p class="text-[10px] font-bold text-[#92400e] mt-1">10 أرقام تبدأ بـ 09</p>
                 </div>
                 <div>
                     <label class="block text-xs font-extrabold text-[#132a1c] mb-1">ملاحظة (اختياري)</label>
@@ -1639,8 +1641,8 @@
             if (!card) return;
             if (!isCaseDirect) {
                 populateDonationTargets();
-                const select = document.getElementById('donationTarget');
-                if (select) select.value = 'general';
+                const targetSelect = document.getElementById('donationTarget');
+                if (targetSelect) targetSelect.value = 'general';
             }
             card.scrollIntoView({ behavior: 'smooth', block: 'start' });
             card.classList.add('ring-8', 'ring-[#10b981]/30');
@@ -1649,8 +1651,17 @@
             }, 1400);
             const nameInput = document.getElementById('donorName');
             if (nameInput) {
-                setTimeout(() => nameInput.focus({ preventScroll: true }), 500);
+                setTimeout(() => nameInput.focus({ preventScroll: true }), 450);
             }
+        }
+
+        function sanitizeLibyanPhone(input) {
+            let digits = String(input.value || '').replace(/\D/g, '').slice(0, 10);
+            input.value = digits;
+        }
+
+        function isValidLibyanPhone(phone) {
+            return /^09\d{8}$/.test(String(phone || '').trim());
         }
 
         function handlePaymentMethodChange() {
@@ -1684,6 +1695,12 @@
             const note = document.getElementById('donationNote').value.trim();
             const phone = document.getElementById('senderPhone').value.trim();
             const fileInput = document.getElementById('receiptFile');
+
+            if (paymentMethod === 'النقال (تحويل رصيد)' && !isValidLibyanPhone(phone)) {
+                showToast('رقم الهاتف غير صحيح: يجب أن يتكون من 10 أرقام ويبدأ بـ 09.', 'error');
+                document.getElementById('senderPhone').focus();
+                return;
+            }
 
             let caseId = '';
             let caseTitle = '';
@@ -2077,6 +2094,12 @@
             const paymentMethod = document.getElementById('editMyPaymentMethod').value;
             const phone = paymentMethod === 'النقال (تحويل رصيد)' ? document.getElementById('editMyPhone').value.trim() : '';
             const note = document.getElementById('editMyNote').value.trim();
+
+            if (paymentMethod === 'النقال (تحويل رصيد)' && !isValidLibyanPhone(phone)) {
+                showToast('رقم الهاتف غير صحيح: يجب أن يتكون من 10 أرقام ويبدأ بـ 09.', 'error');
+                document.getElementById('editMyPhone').focus();
+                return;
+            }
             const fileInput = document.getElementById('editMyReceiptFile');
             const newReceiptName = (fileInput.files && fileInput.files[0]) ? fileInput.files[0].name : record.item.receiptName;
 
@@ -2360,10 +2383,12 @@
             updateTimestamp();
         }
 
-        window.onload = function () {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', renderAll);
+        } else {
             renderAll();
-            setInterval(updateTimestamp, 30000);
-        };
+        }
+        setInterval(updateTimestamp, 30000);
     </script>
 </body>
 </html>
