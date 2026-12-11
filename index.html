@@ -1874,7 +1874,37 @@
         // =========================================================
         // الحسابات المالية والعرض
         // =========================================================
+        function recalculateCaseTotalsFromTransactions() {
+            // إعادة احتساب المبلغ المجمّع لكل حالة بدقة من سجل المساهمات المعتمدة فقط لمنع أي تكرار
+            appState.cases.forEach(c => {
+                c.collectedAmount = 0;
+            });
+
+            // ترتيب المعاملات من الأقدم للأحدث لحساب التغطية والفائض بدقة
+            const orderedTx = [...appState.transactions].reverse();
+            orderedTx.forEach(tx => {
+                if (tx.targetType === 'case' && tx.targetId) {
+                    const c = appState.cases.find(x => x.id === tx.targetId);
+                    if (c) {
+                        const target = Number(c.targetAmount) || 0;
+                        const currentTotal = (Number(c.collectedAmount) || 0) + (Number(c.fromFundAmount) || 0);
+                        const needed = Math.max(0, target - currentTotal);
+                        const amt = Number(tx.amount) || 0;
+                        if (amt > needed) {
+                            tx.surplusToFund = amt - needed;
+                            c.collectedAmount = (Number(c.collectedAmount) || 0) + needed;
+                        } else {
+                            tx.surplusToFund = 0;
+                            c.collectedAmount = (Number(c.collectedAmount) || 0) + amt;
+                        }
+                    }
+                }
+            });
+        }
+
         function computeFinancials() {
+            recalculateCaseTotalsFromTransactions();
+
             let totalCollected = 0;
             let generalContributions = 0;
             let surplusFromCases = 0;
@@ -2434,12 +2464,14 @@
             };
 
             appState.transactions.splice(idx, 1);
+            recalculateCaseTotalsFromTransactions();
 
             const myContribs = JSON.parse(safeStorageGet(MY_CONTRIBS_KEY) || '{}');
             myContribs[txId] = (Number(myContribs[txId]) || 0) + 1;
             safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(myContribs));
 
             showCloudUploadOverlay('جاري تثبيت البيانات في سحابة Firebase...', 'لحظات قليلة لاكتمال المزامنة...', 85);
+            await saveStateToCloud(true);
             await pushPendingItemToFirebase(updatedPending);
 
             document.getElementById('cloudUploadProgressBar').style.width = '100%';
