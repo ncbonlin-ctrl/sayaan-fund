@@ -1073,15 +1073,15 @@
         const MY_CONTRIBUTIONS_KEY = 'sayaan_takaful_my_contribs_v1';
         const FIREBASE_URL_STORAGE_KEY = 'sayaan_alsian_firebase_url_v1';
         const GITHUB_CONFIG_STORAGE_KEY = 'sayaan_alsian_github_cfg_v1';
+        const FIXED_FIREBASE_URL = 'https://alsian-10b23-default-rtdb.firebaseio.com';
         const ADMIN_DEFAULT_EMAIL = 'admin@sayaan.ly';
         const ADMIN_DEFAULT_PASS = 'Sayaan2026';
 
         let isAdminMode = false;
         let activeReceiptViewerData = null;
         let firebasePollingTimer = null;
-
-        const DEFAULT_STATE = {
-            updatedAt: 1735689600000,
+        let firebaseStreamSource = null;
+        let isPushingToCloud = false;
             cases: [
                 {
                     id: 'case_1',
@@ -1267,7 +1267,7 @@
         // ==========================================
         function getActiveFirebaseUrl() {
             const saved = safeStorageGet(FIREBASE_URL_STORAGE_KEY);
-            return (saved && saved.trim()) ? saved.trim().replace(/\/+$/, '') : 'https://alsian-default-rtdb.firebaseio.com';
+            return (saved && saved.trim()) ? saved.trim().replace(/\/+$/, '') : FIXED_FIREBASE_URL;
         }
 
         function setDiagnosticMessage(msg, type = 'info') {
@@ -1373,6 +1373,7 @@
 
             const fbUrl = getActiveFirebaseUrl();
             if (fbUrl) {
+                isPushingToCloud = true;
                 try {
                     const res = await fetch(`${fbUrl}/sayaan_takaful_state.json`, {
                         method: 'PUT',
@@ -1389,6 +1390,63 @@
                     } else {
                         updateSyncStatusUI(false, `خطأ اتصال Firebase (${res.status})`);
                     }
+                } catch (_) {
+                    updateSyncStatusUI(false, 'وضع المعاينة المحلي (تعذر الوصول للشبكة)');
+                } finally {
+                    setTimeout(() => { isPushingToCloud = false; }, 600);
+                }
+            }
+        }
+
+        async function pullLatestFromFirebase(fbUrl, silent = true, forceApply = false) {
+            if (!fbUrl || isPushingToCloud) return false;
+            try {
+                const res = await fetch(`${fbUrl}/sayaan_takaful_state.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) {
+                    if (!silent) updateSyncStatusUI(false, `خطأ ${res.status} في الاتصال بقاعدة البيانات`);
+                    return false;
+                }
+                const data = await res.json();
+                updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
+                if (data && typeof data === 'object') {
+                    const normalized = normalizeCloudState(data);
+                    if (normalized && (forceApply || Number(normalized.updatedAt) !== Number(appState.updatedAt || 0))) {
+                        appState = normalized;
+                        safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+                        renderAll();
+                    }
+                }
+                return true;
+            } catch (_) {
+                if (!silent) updateSyncStatusUI(false, 'تعذر الاتصال بالسحابة حالياً');
+                return false;
+            }
+        }
+
+        function startRealtimeFirebaseStream(fbUrl) {
+            if (!fbUrl || typeof EventSource === 'undefined') return;
+            try {
+                if (firebaseStreamSource) firebaseStreamSource.close();
+                firebaseStreamSource = new EventSource(`${fbUrl}/sayaan_takaful_state.json`);
+                const handleStreamEvent = (ev) => {
+                    if (isPushingToCloud) return;
+                    try {
+                        const parsed = JSON.parse(ev.data);
+                        const payload = parsed && parsed.data !== undefined ? parsed.data : parsed;
+                        if (payload && typeof payload === 'object') {
+                            const normalized = normalizeCloudState(payload);
+                            if (normalized && Number(normalized.updatedAt) !== Number(appState.updatedAt || 0)) {
+                                appState = normalized;
+                                safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+                                renderAll();
+                            }
+                        }
+                    } catch (_) {}
+                };
+                firebaseStreamSource.addEventListener('put', handleStreamEvent);
+                firebaseStreamSource.addEventListener('patch', () => pullLatestFromFirebase(fbUrl, true, true));
+            } catch (_) {}
+        }
                 } catch (_) {
                     updateSyncStatusUI(false, 'وضع المعاينة المحلي (تعذر الوصول للشبكة)');
                 }
@@ -2709,10 +2767,11 @@
             renderAll();
 
             const fbUrl = getActiveFirebaseUrl();
-            pullLatestFromFirebase(fbUrl, true);
+            pullLatestFromFirebase(fbUrl, true, true);
+            startRealtimeFirebaseStream(fbUrl);
             firebasePollingTimer = setInterval(() => {
-                pullLatestFromFirebase(getActiveFirebaseUrl(), true);
-            }, 3000);
+                pullLatestFromFirebase(getActiveFirebaseUrl(), true, false);
+            }, 1500);
         })();
     </script>
 </body>
