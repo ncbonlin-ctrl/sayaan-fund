@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -130,6 +131,18 @@
             background: linear-gradient(90deg, #92400e 0%, #b45309 50%, #d97706 100%);
             border: 1.5px solid #fde68a;
             animation: vipBadgeGlow 2.4s infinite ease-in-out;
+        }
+
+        /* إطار وشارة الصرف من خزانة الصندوق العام */
+        .fund-disburse-card {
+            background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 55%, #ffffff 100%);
+            border: 2px solid #0d9488;
+            box-shadow: 0 8px 22px -6px rgba(13, 148, 136, 0.24), 0 0 16px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        }
+        .fund-disburse-badge {
+            background: linear-gradient(90deg, #0f766e 0%, #115e59 100%);
+            border: 1.5px solid #99f6e4;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
         }
 
         /* لوحة الربط السحابي للإدارة */
@@ -2005,23 +2018,39 @@
                 const remainingEdits = isMine ? Math.max(0, 2 - Number(editCount)) : 0;
                 const canSeeReceipt = tx.receiptData && isAdminMode;
                 const surplusVal = Number(tx.surplusToGeneral) || 0;
-                const isVipDonor = Boolean(tx.isVipManual) || Number(tx.amount) > 10000;
+                const isFundDisbursement = String(tx.id || '').startsWith('tx_fund_')
+                    || tx.branch === 'إدارة الصندوق'
+                    || tx.donorName === 'صرف من خزانة الصندوق العام';
+                const isVipDonor = !isFundDisbursement && (Boolean(tx.isVipManual) || Number(tx.amount) > 10000);
+
+                const cardFrameClass = isFundDisbursement
+                    ? 'fund-disburse-card'
+                    : (isVipDonor ? 'vip-donor-card' : 'bg-gradient-to-b from-white to-[#f7fbf8] ledger-item-frame');
+
+                const amountBadgeClass = isFundDisbursement
+                    ? 'bg-gradient-to-l from-[#0f766e] to-[#0d9488] border border-teal-200'
+                    : (isVipDonor ? 'bg-gradient-to-l from-[#114b29] to-[#1e7e48] border border-[#d4af37]' : 'bg-[#114b29]');
 
                 return `
-                    <div class="${isVipDonor ? 'vip-donor-card' : 'bg-gradient-to-b from-white to-[#f7fbf8] ledger-item-frame'} rounded-2xl p-4 space-y-2.5 transition-all">
+                    <div class="${cardFrameClass} rounded-2xl p-4 space-y-2.5 transition-all">
                         <div class="flex items-start justify-between gap-2">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="font-extrabold text-sm sm:text-base text-[#114b29]">${escapeHtml(tx.donorName)}</span>
-                                    ${isVipDonor ? `
+                                    <span class="font-extrabold text-sm sm:text-base ${isFundDisbursement ? 'text-teal-950' : 'text-[#114b29]'}">${escapeHtml(tx.donorName)}</span>
+                                    ${isFundDisbursement ? `
+                                        <span class="fund-disburse-badge inline-flex items-center gap-1 text-white font-black text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full tracking-wide">
+                                            <span>🏛️</span>
+                                            <span>تغطية من الصندوق العام</span>
+                                        </span>
+                                    ` : (isVipDonor ? `
                                         <span class="vip-donor-badge inline-flex items-center gap-1 text-white font-black text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full tracking-wide">
                                             <span>⭐</span>
                                             <span>مساهم مميز</span>
                                         </span>
-                                    ` : ''}
+                                    ` : '')}
                                 </div>
                                 <div class="text-xs text-gray-600 font-bold">
-                                    الانتماء: <span class="text-gray-800">${escapeHtml(tx.branch)}</span> •
+                                    ${isFundDisbursement ? 'المصدر' : 'الانتماء'}: <span class="text-gray-800">${escapeHtml(tx.branch)}</span> •
                                     الوجهة: <span class="text-emerald-800">${escapeHtml(tx.targetTitle)}</span>
                                 </div>
                                 <div class="text-[11px] text-gray-500">
@@ -2030,10 +2059,17 @@
                                 </div>
                             </div>
                             <div class="text-left shrink-0">
-                                <span class="inline-block ${isVipDonor ? 'bg-gradient-to-l from-[#114b29] to-[#1e7e48] border border-[#d4af37]' : 'bg-[#114b29]'} text-white font-black text-sm px-3 py-1 rounded-xl shadow-xs">${formatNumber(tx.amount)} د.ل</span>
+                                <span class="inline-block ${amountBadgeClass} text-white font-black text-sm px-3 py-1 rounded-xl shadow-xs">${formatNumber(tx.amount)} د.ل</span>
                                 <div class="text-[10px] text-gray-400 mt-1" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
                             </div>
                         </div>
+
+                        ${isFundDisbursement ? `
+                            <div class="bg-teal-50/90 border border-teal-300 text-teal-950 rounded-xl px-3.5 py-2 text-xs font-extrabold flex items-center gap-2 shadow-2xs">
+                                <span class="text-base">🛡️</span>
+                                <span>تمت تغطية هذه القيمة (${formatNumber(tx.amount)} د.ل) مباشرة من رصيد الصندوق العام لصالح الحالة.</span>
+                            </div>
+                        ` : ''}
 
                         ${surplusVal > 0 ? `
                             <div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3 py-1.5 text-xs font-extrabold">
@@ -2041,7 +2077,7 @@
                             </div>
                         ` : ''}
 
-                        ${tx.note ? `<div class="text-xs text-gray-600 bg-white border border-gray-100 rounded-xl px-3 py-1.5">ملاحظة: ${escapeHtml(tx.note)}</div>` : ''}
+                        ${(!isFundDisbursement && tx.note) ? `<div class="text-xs text-gray-600 bg-white border border-gray-100 rounded-xl px-3 py-1.5">ملاحظة: ${escapeHtml(tx.note)}</div>` : ''}
 
                         <div class="flex flex-wrap items-center gap-2 pt-1">
                             ${canSeeReceipt ? `
@@ -2057,9 +2093,11 @@
                             ` : ''}
 
                             ${isAdminMode ? `
-                                <button type="button" onclick="toggleManualVipDonor('${tx.id}')" class="h-8 px-3 ${tx.isVipManual ? 'bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400' : 'bg-yellow-50 hover:bg-yellow-100 text-amber-900 border border-amber-300'} font-extrabold rounded-xl text-xs cursor-pointer">
-                                    ${tx.isVipManual ? '★ إلغاء التمييز' : '⭐ تمييز كمساهم مميز'}
-                                </button>
+                                ${!isFundDisbursement ? `
+                                    <button type="button" onclick="toggleManualVipDonor('${tx.id}')" class="h-8 px-3 ${tx.isVipManual ? 'bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400' : 'bg-yellow-50 hover:bg-yellow-100 text-amber-900 border border-amber-300'} font-extrabold rounded-xl text-xs cursor-pointer">
+                                        ${tx.isVipManual ? '★ إلغاء التمييز' : '⭐ تمييز كمساهم مميز'}
+                                    </button>
+                                ` : ''}
                                 <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="h-8 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-xl text-xs cursor-pointer">
                                     تعديل (إدارة)
                                 </button>
