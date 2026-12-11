@@ -1184,6 +1184,15 @@
                         body: payload
                     });
 
+                    // حفظ الرابط المشترك داخل القاعدة لضمان مزامنة بقية المتصفحات عليه تلقائياً
+                    try {
+                        await fetch(`${fbUrl}/alsian_shared_config/firebase_url.json`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(fbUrl)
+                        });
+                    } catch (_) {}
+
                     if (res.ok) {
                         updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
                         setDiagnosticMessage('✓ تم دفع آخر تعديل إلى Firebase بنجاح وتعميمه على جميع المتصفحات.', 'success');
@@ -1209,6 +1218,24 @@
         async function pullLatestFromFirebase(fbUrl, isInitial = false) {
             if (!fbUrl || isSavingToCloud || pendingCloudSync) return;
             try {
+                // التحقق إن كان هناك رابط مشترك محدّث في القاعدة من جهاز الإدارة
+                if (!isInitial) {
+                    try {
+                        const cfgRes = await fetch(`${fbUrl}/alsian_shared_config/firebase_url.json?t=${Date.now()}`, { cache: 'no-store' });
+                        if (cfgRes.ok) {
+                            const sharedUrl = await cfgRes.json();
+                            if (typeof sharedUrl === 'string' && sharedUrl.startsWith('https://')) {
+                                const cleanShared = sharedUrl.trim().replace(/\/+$/, '');
+                                if (cleanShared && cleanShared !== fbUrl) {
+                                    safeStorageSet(FIREBASE_URL_STORAGE_KEY, cleanShared);
+                                    startFirebaseRealtimeSync(cleanShared);
+                                    return;
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                }
+
                 const res = await fetch(`${fbUrl}/alsian_fund_state.json?t=${Date.now()}`, {
                     cache: 'no-store'
                 });
@@ -1327,6 +1354,15 @@
                 const cloudData = await res.json();
 
                 safeStorageSet(FIREBASE_URL_STORAGE_KEY, url);
+                // حفظ الرابط المشترك داخل القاعدة لتسهيل اكتشافه من أي متصفح آخر
+                try {
+                    await fetch(`${url}/alsian_shared_config/firebase_url.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(url)
+                    });
+                } catch (_) {}
+
                 const normalized = normalizeCloudState(cloudData);
                 if (normalized && (normalized.cases.length > 0 || normalized.approvedTransactions.length > 0 || normalized.pendingContributions.length > 0)) {
                     appState = normalized;
