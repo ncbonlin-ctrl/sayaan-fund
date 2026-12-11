@@ -1794,7 +1794,75 @@
                 const headerBoxClass = isCompleted
                     ? 'bg-emerald-100/70 border-emerald-300'
                     : activePalette.headerBg;
-// ... existing code ... -->
+
+                let segmentsHtml = '';
+                if (caseTxs.length > 0 && target > 0) {
+                    let accumulatedPct = 0;
+                    segmentsHtml = caseTxs.map((tx, idx) => {
+                        const segCol = segmentColors[idx % segmentColors.length];
+                        const credited = tx.creditedAmount !== undefined ? Number(tx.creditedAmount) : Number(tx.amount);
+                        let rawPct = (credited / target) * 100;
+                        if (accumulatedPct + rawPct > 100) {
+                            rawPct = Math.max(0, 100 - accumulatedPct);
+                        }
+                        accumulatedPct += rawPct;
+                        return `<div style="width: ${rawPct}%; background: ${segCol.bg};" class="h-full relative overflow-hidden transition-all duration-500"><div class="progress-shimmer-wave"></div></div>`;
+                    }).join('');
+                } else if (pct > 0) {
+                    segmentsHtml = `<div style="width: ${pct}%; background: linear-gradient(270deg, #059669 0%, #34d399 100%);" class="h-full relative overflow-hidden"><div class="progress-shimmer-wave"></div></div>`;
+                }
+
+                const donorsListHtml = caseTxs.length > 0 ? `
+                    <div class="bg-white/85 border border-gray-200/90 rounded-2xl p-3 space-y-2">
+                        <div class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseTxs.length}):</div>
+                        <div class="space-y-2 max-h-44 overflow-y-auto pl-1">
+                            ${caseTxs.map((tx, idx) => {
+                                const segCol = segmentColors[idx % segmentColors.length];
+                                const surplusVal = Number(tx.surplusToGeneral) || 0;
+                                const canSeeReceipt = tx.receiptData && isAdminMode;
+                                return `
+                                    <div class="bg-white rounded-xl p-2.5 border border-gray-200/80 shadow-2xs space-y-1.5">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span class="w-2.5 h-2.5 rounded-full ${segCol.dot} shrink-0"></span>
+                                                <div class="truncate">
+                                                    <span class="font-extrabold text-xs text-[#114b29]">${escapeHtml(tx.donorName)}</span>
+                                                    <span class="text-[11px] text-gray-500 font-bold"> • ${escapeHtml(tx.branch)}</span>
+                                                    <div class="text-[10px] text-gray-400" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                                </div>
+                                            </div>
+                                            <span class="${segCol.badge} border font-black text-xs px-2.5 py-1 rounded-xl shrink-0">${formatNumber(tx.amount)} د.ل</span>
+                                        </div>
+                                        ${(surplusVal > 0 || canSeeReceipt) ? `
+                                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-gray-100">
+                                                ${surplusVal > 0 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[11px] px-2.5 py-0.5 rounded-lg">فائض ${formatNumber(surplusVal)} د.ل حوّل للصندوق</span>` : '<span></span>'}
+                                                ${canSeeReceipt ? `<button type="button" onclick="viewReceiptByTxId('${tx.id}')" class="h-7 px-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold rounded-lg text-[11px] cursor-pointer">الوصل</button>` : ''}
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
+                const commentsHtml = (!isCompleted && comments.length > 0) ? `
+                    <div class="bg-red-50/70 border border-red-200 rounded-2xl p-3 space-y-2">
+                        <div class="text-xs font-extrabold text-red-900">ملاحظات غير الموافقين (${comments.length}):</div>
+                        <div class="space-y-1.5">
+                            ${comments.map(cm => `
+                                <div class="bg-white rounded-xl p-2.5 border border-red-100 flex items-start justify-between gap-2 text-xs">
+                                    <div>
+                                        <span class="font-extrabold text-red-900">${escapeHtml(cm.author || 'عضو من القبيلة')}:</span>
+                                        <span class="text-gray-700">${escapeHtml(cm.reason)}</span>
+                                    </div>
+                                    ${isAdminMode ? `<button type="button" onclick="deleteCaseComment('${c.id}', '${cm.id}')" class="text-[11px] font-bold text-red-700 hover:underline shrink-0 cursor-pointer">حذف التعليق</button>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
                 return `
                     <article class="${themeClass} rounded-3xl p-5 space-y-4 transition-all">
                         <!-- شريط الإدارة وشارة الإغلاق (إن وجدت) -->
@@ -1822,23 +1890,6 @@
 
                         <!-- وصف الحالة -->
                         <p class="text-xs sm:text-sm text-gray-700 leading-relaxed px-1">${escapeHtml(c.description)}</p>
-                                <span class="bg-purple-100 text-purple-900 font-extrabold text-xs px-3 py-1 rounded-full border border-purple-200">${escapeHtml(c.category)}</span>
-                                ${isCompleted ? `<span class="bg-[#114b29] text-[#f59e0b] font-extrabold text-xs px-3 py-1 rounded-full border border-[#d4af37]">🔒 ملف مغلق • تم السداد بالكامل</span>` : ''}
-                            </div>
-                            ${isAdminMode ? `
-                                <div class="flex items-center gap-1.5">
-                                    ${!isCompleted ? `<button type="button" onclick="openDisburseModal('${c.id}')" class="h-8 px-2.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-extrabold rounded-xl text-[11px] cursor-pointer">💰 صرف من الصندوق</button>` : ''}
-                                    <button type="button" onclick="openCaseModal('${c.id}')" class="h-8 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-xl text-xs cursor-pointer">تعديل</button>
-                                    <button type="button" onclick="confirmDeleteCase('${c.id}')" class="h-8 px-3 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-xl text-xs cursor-pointer">حذف</button>
-                                </div>
-                            ` : ''}
-                        </div>
-
-                        <!-- العنوان والوصف -->
-                        <div class="space-y-1.5">
-                            <h3 class="text-lg sm:text-xl font-black text-[#114b29]">${escapeHtml(c.title)}</h3>
-                            <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(c.description)}</p>
-                        </div>
 
                         <!-- بطاقة القيمة المطلوبة بالكامل في مكان مميز -->
                         <div class="bg-gradient-to-l from-[#114b29] to-[#196338] text-white rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm border border-[#d4af37]/60">
