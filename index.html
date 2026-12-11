@@ -66,13 +66,42 @@
 
         /* إطار بطاقة الحالة */
         .case-framed-card {
-            border: 2px solid #cbd5e1;
-            box-shadow: 0 10px 25px -5px rgba(17, 75, 41, 0.08), 0 0 0 4px rgba(240, 253, 244, 0.9);
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            border: 2px solid rgba(16, 185, 129, 0.35);
+            box-shadow: 0 10px 28px -6px rgba(17, 75, 41, 0.12), 0 0 16px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
         .case-framed-card:hover {
+            border-color: #d4af37;
+            box-shadow: 0 14px 32px -6px rgba(17, 75, 41, 0.18), 0 0 22px rgba(212, 175, 55, 0.24);
+        }
+
+        /* تأطير متوهج لقسم طرق الدفع وسجل المساهمات */
+        .glow-section-frame {
+            border: 2px solid rgba(17, 75, 41, 0.25);
+            box-shadow: 0 10px 30px -8px rgba(17, 75, 41, 0.12), 0 0 18px rgba(16, 185, 129, 0.12), inset 0 0 0 1px rgba(212, 175, 55, 0.25);
+        }
+
+        /* تأطير بطاقة وسيلة الدفع */
+        .payment-method-frame {
+            border: 1.5px solid rgba(212, 175, 55, 0.5);
+            box-shadow: 0 6px 18px -4px rgba(17, 75, 41, 0.08), 0 0 12px rgba(212, 175, 55, 0.14);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .payment-method-frame:hover {
             border-color: #10b981;
-            box-shadow: 0 14px 30px -5px rgba(17, 75, 41, 0.14), 0 0 0 4px rgba(209, 250, 229, 0.95);
+            box-shadow: 0 10px 22px -4px rgba(16, 185, 129, 0.18), 0 0 16px rgba(16, 185, 129, 0.2);
+            transform: translateY(-1px);
+        }
+
+        /* تأطير بطاقة سجل المساهمة */
+        .ledger-item-frame {
+            border: 1.5px solid rgba(16, 185, 129, 0.35);
+            box-shadow: 0 6px 18px -5px rgba(17, 75, 41, 0.09), 0 0 14px rgba(16, 185, 129, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .ledger-item-frame:hover {
+            border-color: #d4af37;
+            box-shadow: 0 10px 24px -5px rgba(17, 75, 41, 0.14), 0 0 18px rgba(212, 175, 55, 0.22);
         }
 
         /* لوحة الربط السحابي للإدارة */
@@ -265,7 +294,7 @@
         </section>
 
         <!-- طرق الدفع المعتمدة -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-200/80 space-y-4">
+        <section class="bg-white rounded-3xl p-5 glow-section-frame space-y-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-6 rounded-full bg-[#114b29]"></span>
@@ -278,7 +307,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <!-- المصرف -->
-                <div class="bg-[#f8faf8] border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="bg-gradient-to-b from-white to-[#f4faf6] payment-method-frame rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
                     <button type="button" onclick="copyText(appState.paymentAccounts.bankAccount, 'رقم الحساب المصرفي')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-xs transition cursor-pointer">
                         <svg class="w-4 h-4 text-[#f59e0b]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
@@ -290,7 +319,7 @@
                 </div>
 
                 <!-- ليبيانا -->
-                <div class="bg-[#f8faf8] border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="bg-gradient-to-b from-white to-[#f4faf6] payment-method-frame rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
                     <button type="button" onclick="copyText(appState.paymentAccounts.libyanaPhone, 'رقم ليبيانا')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-xs transition cursor-pointer">
                         <svg class="w-4 h-4 text-[#f59e0b]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
@@ -302,7 +331,7 @@
                 </div>
 
                 <!-- المدار -->
-                <div class="bg-[#f8faf8] border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
+                <div class="bg-gradient-to-b from-white to-[#f4faf6] payment-method-frame rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
                     <button type="button" onclick="copyText(appState.paymentAccounts.almadarPhone, 'رقم المدار')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-xs transition cursor-pointer">
                         <svg class="w-4 h-4 text-[#f59e0b]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
@@ -332,7 +361,7 @@
         </section>
 
         <!-- سجل المساهمات والعمليات المعتمدة -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-gray-200/80 space-y-4">
+        <section class="bg-white rounded-3xl p-5 glow-section-frame space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-6 rounded-full bg-[#114b29]"></span>
@@ -791,7 +820,32 @@
         </div>
     </div>
 
-    <!-- 14. نافذة مؤشر التحميل والرفع المباشر إلى سحابة Firebase -->
+    <!-- 14. نافذة سبب عدم الموافقة على الحالة -->
+    <div id="noVoteReasonModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-red-700 modal-animate space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-lg font-extrabold text-red-800">سبب عدم الموافقة على الحالة</h3>
+                <button type="button" onclick="closeModal('noVoteReasonModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
+            </div>
+            <form onsubmit="submitNoVoteWithReason(event)" class="space-y-3">
+                <input id="noVoteCaseIdInput" type="hidden">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">الاسم (اختياري)</label>
+                    <input id="noVoteAuthorInput" type="text" placeholder="مثال: عضو من القبيلة" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-red-700">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">سبب عدم الموافقة *</label>
+                    <textarea id="noVoteReasonInput" rows="3" required placeholder="اكتب سبب عدم موافقتك بوضوح وموضوعية..." class="w-full border border-gray-300 rounded-xl p-3 text-sm focus:outline-none focus:border-red-700"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="submit" class="h-11 bg-red-700 hover:bg-red-800 text-white font-extrabold rounded-xl text-xs cursor-pointer">تأكيد التصويت والسبب</button>
+                    <button type="button" onclick="closeModal('noVoteReasonModal')" class="h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs cursor-pointer">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 15. نافذة مؤشر التحميل والرفع المباشر إلى سحابة Firebase -->
     <div id="cloudUploadOverlay" class="hidden fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border-2 border-[#114b29] modal-animate text-center space-y-4">
             <div class="w-16 h-16 mx-auto rounded-full bg-[#f0fdf4] border-4 border-[#10b981]/30 flex items-center justify-center">
@@ -1637,6 +1691,7 @@
                 const visualWidthPercent = percent === 0 ? 3 : percent;
                 const totalVotes = (Number(c.yesVotes) || 0) + (Number(c.noVotes) || 0);
                 const yesPct = totalVotes > 0 ? Math.round(((Number(c.yesVotes) || 0) / totalVotes) * 100) : 0;
+                const noPct = totalVotes > 0 ? (100 - yesPct) : 0;
                 const myVote = userVotes[c.id];
                 const isTumor = c.category === 'حالة أورام';
                 const catBadge = isTumor
@@ -1644,15 +1699,19 @@
                     : 'bg-amber-100 text-amber-900 border-amber-200';
 
                 const caseContribs = appState.transactions.filter(t => t.targetType === 'case' && t.targetId === c.id);
+                const hasScrollableContribs = caseContribs.length > 4;
+                const cardCompletedStyle = isCompleted
+                    ? 'bg-gradient-to-b from-emerald-50/60 via-white to-emerald-50/40 border-2 border-[#10b981] shadow-lg ring-4 ring-emerald-500/10'
+                    : 'bg-white case-framed-card';
 
                 return `
-                <article class="bg-white rounded-3xl p-5 case-framed-card space-y-4">
+                <div class="bg-gradient-to-l from-[#f6fbf8] via-white to-[#f8faf8] ledger-item-frame rounded-2xl p-3.5 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${catBadge}">${escapeHtml(c.category)}</span>
                                 ${isCompleted
-                                    ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">✓ تم سداد وتغطية الحالة بالكامل</span>`
+                                    ? `<span class="text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-[#114b29] text-white border border-[#d4af37] shadow-xs flex items-center gap-1">🔒 ملف مغلق • تم السداد بالكامل</span>`
                                     : `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">مفتوحة للمساهمة والتصويت</span>`
                                 }
                             </div>
@@ -1670,7 +1729,7 @@
                     <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(c.description)}</p>
 
                     <!-- شريط التقدم المالي المتوهج ذو المراحل الثلاث -->
-                    <div class="bg-[#f8faf8] rounded-2xl p-3.5 border border-gray-200 space-y-2.5">
+                    <div class="bg-[#f8faf8] rounded-2xl p-3.5 border ${isCompleted ? 'border-emerald-300 bg-white/90' : 'border-gray-200'} space-y-2.5">
                         <div class="flex items-center justify-between text-xs font-extrabold">
                             <div class="flex items-center gap-2">
                                 <span class="text-gray-700">نسبة التغطية: <span class="text-[#114b29] text-sm">${percent}%</span></span>
@@ -1687,23 +1746,24 @@
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-gray-600">
-                            <span>المتبقي: <strong class="text-amber-700">${formatNumber(remaining)} د.ل</strong></span>
+                            <span>${isCompleted ? '<strong class="text-emerald-800">✓ اكتمل المبلغ المطلوب</strong>' : `المتبقي: <strong class="text-amber-700">${formatNumber(remaining)} د.ل</strong>`}</span>
                             ${fromFund > 0 ? `<span class="text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-lg">دعم من خزانة الصندوق: ${formatNumber(fromFund)} د.ل</span>` : ''}
                         </div>
                     </div>
 
-                    <!-- شريط المساهمين للحالة (مختصر بسطر واحد لكل مساهم + تنبيه الفائض) -->
+                    <!-- شريط المساهمين للحالة (مباشر مع شريط تمرير عند تجاوز 4 مساهمين) -->
                     ${caseContribs.length > 0 ? `
-                    <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-2.5 space-y-1.5">
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 space-y-2">
                         <div class="text-[11px] font-extrabold text-[#114b29] flex items-center justify-between">
                             <span>المساهمون في هذه الحالة (${caseContribs.length}):</span>
+                            ${hasScrollableContribs ? `<span class="text-[10px] text-emerald-700 font-bold">مرر للأسفل لعرض البقية ↕</span>` : ''}
                         </div>
-                        <div class="space-y-1 max-h-36 overflow-y-auto">
+                        <div class="space-y-1.5 ${hasScrollableContribs ? 'max-h-44 overflow-y-auto pl-1' : ''}">
                             ${caseContribs.map(tx => {
                                 const myContribsMap = JSON.parse(safeStorageGet(MY_CONTRIBS_KEY) || '{}');
                                 const canViewStripReceipt = Boolean(tx.receiptData) && (isAdminMode || myContribsMap[tx.id] !== undefined);
                                 return `
-                                <div class="bg-white border border-emerald-100 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                                <div class="bg-white border border-emerald-100 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] shadow-2xs">
                                     <div class="flex items-center gap-1.5 font-extrabold text-gray-800">
                                         <span class="text-[#114b29]">${escapeHtml(tx.donorName)}</span>
                                         <span class="text-gray-400">•</span>
@@ -1722,32 +1782,77 @@
                     </div>
                     ` : ''}
 
-                    <!-- التصويت وزر المساهمة أو مؤشر نسبة التصويت عند الاكتمال -->
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center pt-1">
-                        <div class="sm:col-span-7 flex items-center gap-2">
-                            <button type="button" onclick="voteOnCase('${c.id}', 'yes')" class="flex-1 h-10 rounded-xl font-bold text-xs border flex items-center justify-center gap-1.5 transition cursor-pointer ${myVote === 'yes' ? 'bg-[#114b29] text-white border-[#114b29]' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'}">
-                                <span>👍 أوافق</span>
-                                <span class="font-black">(${c.yesVotes || 0})</span>
-                            </button>
-                            <button type="button" onclick="voteOnCase('${c.id}', 'no')" class="flex-1 h-10 rounded-xl font-bold text-xs border flex items-center justify-center gap-1.5 transition cursor-pointer ${myVote === 'no' ? 'bg-red-700 text-white border-red-700' : 'bg-red-50 hover:bg-red-100 text-red-900 border-red-200'}">
-                                <span>👎 لا أوافق</span>
-                                <span class="font-black">(${c.noVotes || 0})</span>
-                            </button>
+                    <!-- التصويت وزر المساهمة للحالة المفتوحة، أو إغلاق الأزرار وعرض نسب التصويت النهائية عند السداد -->
+                    ${!isCompleted ? `
+                    ${Array.isArray(c.noReasons) && c.noReasons.length > 0 ? `
+                    <div class="bg-red-50/70 border border-red-200 rounded-2xl p-3 space-y-2">
+                        <div class="text-[11px] font-extrabold text-red-900 flex items-center justify-between">
+                            <span>ملاحظات وأسباب عدم الموافقة (${c.noReasons.length}):</span>
                         </div>
-
-                        <div class="sm:col-span-5">
-                            ${!isCompleted ? `
-                            <button type="button" onclick="openDonateModal('${c.id}')" class="w-full h-10 bg-[#1e7e48] hover:bg-[#166337] text-white font-extrabold rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <span>+ ساهم الآن</span>
-                            </button>
-                            ` : `
-                            <div class="w-full h-10 bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 px-2">
-                                <span>نسبة التصويت بالموافقة:</span>
-                                <span class="text-sm font-black text-[#114b29]">${yesPct}%</span>
+                        <div class="space-y-1.5 ${c.noReasons.length > 3 ? 'max-h-36 overflow-y-auto pl-1' : ''}">
+                            ${c.noReasons.map(r => `
+                            <div class="bg-white border border-red-100 rounded-xl px-2.5 py-2 flex items-start justify-between gap-2 text-[11px]">
+                                <div class="space-y-0.5">
+                                    <div class="font-extrabold text-red-900">${escapeHtml(r.author || 'عضو مصوّت')} <span dir="ltr" class="text-[10px] font-mono font-normal text-gray-400 mr-1">${escapeHtml(r.timestamp || '')}</span></div>
+                                    <p class="text-gray-700 font-medium leading-relaxed">${escapeHtml(r.reason)}</p>
+                                </div>
+                                ${isAdminMode ? `
+                                <button type="button" onclick="deleteNoReasonComment('${c.id}', '${r.id}')" class="shrink-0 px-2 py-1 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-lg text-[10px] cursor-pointer">حذف التعليق</button>
+                                ` : ''}
                             </div>
-                            `}
+                            `).join('')}
                         </div>
                     </div>
+                    ` : ''}
+
+                    <div class="space-y-2 pt-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                            <div class="sm:col-span-7 flex items-center gap-2">
+                                <button type="button" onclick="voteOnCase('${c.id}', 'yes')" ${myVote ? 'disabled' : ''} class="flex-1 h-10 rounded-xl font-bold text-xs border flex items-center justify-center gap-1.5 transition ${myVote ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'} ${myVote && myVote.choice === 'yes' ? 'bg-[#114b29] text-white border-[#114b29] opacity-100' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'}">
+                                    <span>👍 أوافق</span>
+                                    <span class="font-black">(${c.yesVotes || 0})</span>
+                                </button>
+                                <button type="button" onclick="voteOnCase('${c.id}', 'no')" ${myVote ? 'disabled' : ''} class="flex-1 h-10 rounded-xl font-bold text-xs border flex items-center justify-center gap-1.5 transition ${myVote ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'} ${myVote && myVote.choice === 'no' ? 'bg-red-700 text-white border-red-700 opacity-100' : 'bg-red-50 hover:bg-red-100 text-red-900 border-red-200'}">
+                                    <span>👎 لا أوافق</span>
+                                    <span class="font-black">(${c.noVotes || 0})</span>
+                                </button>
+                            </div>
+
+                            <div class="sm:col-span-5">
+                                <button type="button" onclick="openDonateModal('${c.id}')" class="w-full h-10 bg-[#1e7e48] hover:bg-[#166337] text-white font-extrabold rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <span>+ ساهم الآن</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        ${myVote ? `
+                        <div class="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span class="font-bold text-gray-700">تم تسجيل تصويتك مرة واحدة (${myVote.choice === 'yes' ? '👍 أوافق' : '👎 لا أوافق'})</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="editMyVoteOnCase('${c.id}')" class="px-2.5 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-lg border border-amber-300 cursor-pointer">تعديل تصويتي</button>
+                                <button type="button" onclick="deleteMyVoteOnCase('${c.id}')" class="px-2.5 py-0.5 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-lg border border-red-200 cursor-pointer">حذف تصويتي</button>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    ` : `
+                    <div class="bg-white border-2 border-emerald-200 rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between text-[11px] font-extrabold text-gray-600">
+                            <span>نتيجة التصويت النهائية (مغلق):</span>
+                            <span>إجمالي الأصوات: ${totalVotes}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="bg-emerald-50 border border-emerald-300 rounded-xl py-2 px-3 flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-emerald-900">👍 نسبة الموافقة</span>
+                                <span class="text-sm font-black text-[#114b29]">${yesPct}%</span>
+                            </div>
+                            <div class="bg-red-50 border border-red-200 rounded-xl py-2 px-3 flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-red-900">👎 غير موافق</span>
+                                <span class="text-sm font-black text-red-700">${noPct}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    `}
 
                     <!-- زر التغطية التلقائية من الخزانة العامة (يظهر للإدارة فقط) -->
                     ${isAdminMode && !isCompleted && availableGeneralBalance > 0 ? `
@@ -1833,29 +1938,142 @@
         }
 
         // =========================================================
-        // التصويت على الحالات
+        // التصويت على الحالات (مرة واحدة + تعديل وحذف + سبب الرفض)
         // =========================================================
-        async function voteOnCase(caseId, type) {
+        function normalizeUserVoteEntry(entry) {
+            if (!entry) return null;
+            if (typeof entry === 'string') return { choice: entry, reasonId: '' };
+            return entry;
+        }
+
+        async function voteOnCase(caseId, type, isEditing = false) {
             const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
             const c = appState.cases.find(item => item.id === caseId);
             if (!c) return;
 
-            const prev = userVotes[caseId];
-            if (prev === type) {
-                showToast('لقد قمت بتسجيل هذا التصويت مسبقاً', 'info');
+            const existingVote = normalizeUserVoteEntry(userVotes[caseId]);
+            if (existingVote && !isEditing) {
+                showToast('لقد قمت بالتصويت مسبقاً؛ يمكنك استخدام زر "تعديل تصويتي" أو "حذف تصويتي".', 'info');
                 return;
             }
-            if (prev === 'yes') c.yesVotes = Math.max(0, (c.yesVotes || 0) - 1);
-            if (prev === 'no') c.noVotes = Math.max(0, (c.noVotes || 0) - 1);
 
-            if (type === 'yes') c.yesVotes = (c.yesVotes || 0) + 1;
-            if (type === 'no') c.noVotes = (c.noVotes || 0) + 1;
+            if (type === 'no') {
+                document.getElementById('noVoteCaseIdInput').value = caseId;
+                const existingReason = existingVote && existingVote.reasonId && Array.isArray(c.noReasons)
+                    ? c.noReasons.find(r => r.id === existingVote.reasonId)
+                    : null;
+                document.getElementById('noVoteAuthorInput').value = existingReason ? (existingReason.author || '') : '';
+                document.getElementById('noVoteReasonInput').value = existingReason ? (existingReason.reason || '') : '';
+                openModal('noVoteReasonModal');
+                return;
+            }
 
-            userVotes[caseId] = type;
+            if (existingVote) {
+                if (existingVote.choice === 'yes') c.yesVotes = Math.max(0, (c.yesVotes || 0) - 1);
+                if (existingVote.choice === 'no') {
+                    c.noVotes = Math.max(0, (c.noVotes || 0) - 1);
+                    if (existingVote.reasonId && Array.isArray(c.noReasons)) {
+                        c.noReasons = c.noReasons.filter(r => r.id !== existingVote.reasonId);
+                    }
+                }
+            }
+
+            c.yesVotes = (c.yesVotes || 0) + 1;
+            userVotes[caseId] = { choice: 'yes', reasonId: '' };
             safeStorageSet(VOTES_KEY, JSON.stringify(userVotes));
             renderAll();
             await saveStateToCloud(false);
-            showToast('✓ تم تسجيل صوتك بنجاح', 'success');
+            showToast(isEditing ? '✓ تم تعديل تصويتك إلى (أوافق)' : '✓ تم تسجيل صوتك بالموافقة', 'success');
+        }
+
+        async function submitNoVoteWithReason(e) {
+            e.preventDefault();
+            const caseId = document.getElementById('noVoteCaseIdInput').value;
+            const author = document.getElementById('noVoteAuthorInput').value.trim();
+            const reason = document.getElementById('noVoteReasonInput').value.trim();
+            if (!reason) return;
+
+            const c = appState.cases.find(item => item.id === caseId);
+            if (!c) return;
+
+            const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
+            const existingVote = normalizeUserVoteEntry(userVotes[caseId]);
+            if (!Array.isArray(c.noReasons)) c.noReasons = [];
+
+            if (existingVote) {
+                if (existingVote.choice === 'yes') c.yesVotes = Math.max(0, (c.yesVotes || 0) - 1);
+                if (existingVote.choice === 'no') {
+                    c.noVotes = Math.max(0, (c.noVotes || 0) - 1);
+                    if (existingVote.reasonId) {
+                        c.noReasons = c.noReasons.filter(r => r.id !== existingVote.reasonId);
+                    }
+                }
+            }
+
+            const reasonId = 'reason_' + Date.now();
+            c.noVotes = (c.noVotes || 0) + 1;
+            c.noReasons.unshift({
+                id: reasonId,
+                author: author || 'عضو مصوّت',
+                reason,
+                timestamp: getFormattedNow()
+            });
+
+            userVotes[caseId] = { choice: 'no', reasonId };
+            safeStorageSet(VOTES_KEY, JSON.stringify(userVotes));
+            closeModal('noVoteReasonModal');
+            renderAll();
+            await saveStateToCloud(false);
+            showToast('✓ تم تسجيل تصويتك وإدراج السبب في بطاقة الحالة', 'success');
+        }
+
+        function editMyVoteOnCase(caseId) {
+            const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
+            const existingVote = normalizeUserVoteEntry(userVotes[caseId]);
+            if (!existingVote) return;
+            const targetChoice = existingVote.choice === 'yes' ? 'no' : 'yes';
+            if (existingVote.choice === 'no') {
+                showCustomConfirm(
+                    'تعديل التصويت',
+                    'هل تريد تغيير تصويتك إلى "أوافق" (سيتم حذف سبب عدم الموافقة)؟ اضغط "نعم، تنفيذ" للتحويل إلى أوافق، أو اضغط "إلغاء" لتعديل نص سبب الرفض.',
+                    () => voteOnCase(caseId, 'yes', true)
+                );
+            } else {
+                voteOnCase(caseId, targetChoice, true);
+            }
+        }
+
+        function deleteMyVoteOnCase(caseId) {
+            const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
+            const existingVote = normalizeUserVoteEntry(userVotes[caseId]);
+            const c = appState.cases.find(item => item.id === caseId);
+            if (!existingVote || !c) return;
+
+            showCustomConfirm('حذف تصويتي', 'هل أنت متأكد من حذف تصويتك وسحبه من هذه الحالة؟', async () => {
+                if (existingVote.choice === 'yes') c.yesVotes = Math.max(0, (c.yesVotes || 0) - 1);
+                if (existingVote.choice === 'no') {
+                    c.noVotes = Math.max(0, (c.noVotes || 0) - 1);
+                    if (existingVote.reasonId && Array.isArray(c.noReasons)) {
+                        c.noReasons = c.noReasons.filter(r => r.id !== existingVote.reasonId);
+                    }
+                }
+                delete userVotes[caseId];
+                safeStorageSet(VOTES_KEY, JSON.stringify(userVotes));
+                renderAll();
+                await saveStateToCloud(false);
+                showToast('✓ تم حذف تصويتك بنجاح', 'info');
+            });
+        }
+
+        function deleteNoReasonComment(caseId, reasonId) {
+            const c = appState.cases.find(item => item.id === caseId);
+            if (!c || !Array.isArray(c.noReasons)) return;
+            showCustomConfirm('حذف التعليق (الإدارة)', 'هل تريد حذف تعليق سبب عدم الموافقة هذا من بطاقة الحالة؟', async () => {
+                c.noReasons = c.noReasons.filter(r => r.id !== reasonId);
+                renderAll();
+                await saveStateToCloud(false);
+                showToast('✓ تم حذف التعليق من بطاقة الحالة', 'info');
+            });
         }
 
         // =========================================================
@@ -2390,14 +2608,12 @@
         // بدء التشغيل والمزامنة الدورية
         // =========================================================
         window.addEventListener('DOMContentLoaded', () => {
-            if (!safeStorageGet(CLD_CONFIG_KEY)) {
-                safeStorageSet(CLD_CONFIG_KEY, JSON.stringify(DEFAULT_CLOUDINARY_CONFIG));
-            }
             renderAll();
+            updateGithubReportUI();
             updateCloudinaryReportUI();
-            startLiveCloudStream();
             pullStateFromCloud(true);
-            setInterval(() => pullStateFromCloud(false), 5000);
+            startLiveCloudStream();
+            setInterval(() => pullStateFromCloud(false), 15000);
         });
     </script>
 </body>
