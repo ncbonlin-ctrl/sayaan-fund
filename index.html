@@ -79,6 +79,8 @@
         .cloud-admin-panel {
             background: radial-gradient(circle at top, #123c28 0%, #072216 100%);
             border: 1.5px solid rgba(212, 175, 55, 0.35);
+            transform: translateZ(0);
+            backface-visibility: hidden;
         }
         .cloud-btn-green {
             background: linear-gradient(180deg, #134e32 0%, #0d3b25 100%);
@@ -1354,12 +1356,20 @@
 
         async function syncAndVerifyAllCloud(notify = true) {
             const spinIcon = document.getElementById('syncSpinIcon');
-            if (spinIcon) spinIcon.classList.add('animate-spin');
+            if (spinIcon) {
+                spinIcon.style.transition = 'transform 0.5s ease';
+                spinIcon.style.transform = 'rotate(360deg)';
+            }
             await pullStateFromCloud(true);
             await saveStateToCloud(false);
             updateGithubReportUI();
             updateCloudinaryReportUI();
-            if (spinIcon) setTimeout(() => spinIcon.classList.remove('animate-spin'), 500);
+            if (spinIcon) {
+                setTimeout(() => {
+                    spinIcon.style.transition = 'none';
+                    spinIcon.style.transform = 'rotate(0deg)';
+                }, 550);
+            }
             if (notify) showToast('✓ تم فحص ومزامنة جميع القنوات السحابية بنجاح', 'success');
         }
 
@@ -1633,7 +1643,6 @@
                     ? 'bg-purple-100 text-purple-900 border-purple-200'
                     : 'bg-amber-100 text-amber-900 border-amber-200';
 
-                // المساهمون المعتمدون لهذه الحالة (شريط مختصر بسطر واحد لكل مساهم)
                 const caseContribs = appState.transactions.filter(t => t.targetType === 'case' && t.targetId === c.id);
 
                 return `
@@ -1690,7 +1699,10 @@
                             <span>المساهمون في هذه الحالة (${caseContribs.length}):</span>
                         </div>
                         <div class="space-y-1 max-h-36 overflow-y-auto">
-                            ${caseContribs.map(tx => `
+                            ${caseContribs.map(tx => {
+                                const myContribsMap = JSON.parse(safeStorageGet(MY_CONTRIBS_KEY) || '{}');
+                                const canViewStripReceipt = Boolean(tx.receiptData) && (isAdminMode || myContribsMap[tx.id] !== undefined);
+                                return `
                                 <div class="bg-white border border-emerald-100 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                                     <div class="flex items-center gap-1.5 font-extrabold text-gray-800">
                                         <span class="text-[#114b29]">${escapeHtml(tx.donorName)}</span>
@@ -1700,10 +1712,12 @@
                                     <div class="flex items-center gap-2">
                                         <span class="font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-lg">${formatNumber(tx.amount)} د.ل</span>
                                         ${Number(tx.surplusToFund) > 0 ? `<span class="font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">فائض ${formatNumber(tx.surplusToFund)} د.ل حُوّل للصندوق</span>` : ''}
+                                        ${canViewStripReceipt ? `<button type="button" onclick="viewReceipt('${tx.id}', 'tx')" class="font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-1.5 py-0.5 rounded-md border border-blue-200 cursor-pointer">الوصل</button>` : ''}
                                         <span dir="ltr" class="text-[10px] text-gray-400 font-mono">${escapeHtml(tx.timestamp)}</span>
                                     </div>
                                 </div>
-                            `).join('')}
+                                `;
+                            }).join('')}
                         </div>
                     </div>
                     ` : ''}
@@ -1775,6 +1789,7 @@
             listEl.innerHTML = filtered.map(tx => {
                 const editCount = myContribs[tx.id] !== undefined ? Number(myContribs[tx.id]) : null;
                 const canUserEdit = editCount !== null && editCount < 2;
+                const canViewReceipt = Boolean(tx.receiptData) && (isAdminMode || editCount !== null);
 
                 return `
                 <div class="bg-[#f8faf8] border border-gray-200 rounded-2xl p-3.5 space-y-2">
@@ -1798,16 +1813,16 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-gray-500">
                         <span>طريقة الدفع: ${escapeHtml(tx.paymentMethod)}</span>
                         <div class="flex flex-wrap items-center gap-1.5">
-                            ${tx.receiptData ? `
+                            ${canViewReceipt ? `
                                 <button type="button" onclick="viewReceipt('${tx.id}', 'tx')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold cursor-pointer">صورة الإيصال</button>
                             ` : ''}
                             ${canUserEdit ? `
                                 <button type="button" onclick="openEditMyContributionModal('${tx.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg font-bold cursor-pointer">
-                                    تعديل مساهمتي (متبقي ${2 - editCount})
+                                    تعديل مساهمتي (${2 - editCount} متبقي)
                                 </button>
                             ` : ''}
                             ${isAdminMode ? `
-                                <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg font-bold cursor-pointer">تعديل</button>
+                                <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-lg font-bold cursor-pointer">تعديل</button>
                                 <button type="button" onclick="deleteTransaction('${tx.id}')" class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg font-bold cursor-pointer">حذف</button>
                             ` : ''}
                         </div>
@@ -1851,7 +1866,6 @@
             const openCases = appState.cases.filter(c => ((Number(c.collectedAmount) || 0) + (Number(c.fromFundAmount) || 0)) < (Number(c.targetAmount) || 0));
             select.innerHTML = `<option value="general">خزانة الصندوق العامة</option>` +
                 openCases.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
-            select.value = openCases.some(c => c.id === defaultTargetId) ? defaultTargetId : 'general';
             document.getElementById('donateForm').reset();
             select.value = openCases.some(c => c.id === defaultTargetId) ? defaultTargetId : 'general';
             document.getElementById('newReceiptPreviewBox').classList.add('hidden');
@@ -2159,7 +2173,6 @@
             if (idx === -1) return;
             const oldTx = appState.transactions[idx];
 
-            // خصم المساهمة القديمة من الحالة مؤقتاً لحين إعادة اعتماد الإدارة للتعديل
             if (oldTx.targetType === 'case' && oldTx.targetId) {
                 const c = appState.cases.find(x => x.id === oldTx.targetId);
                 if (c) {
