@@ -810,7 +810,6 @@
         let isAdminMode = false;
         let isPushingToCloud = false;
         let firebasePollingTimer = null;
-        let firebaseStreamSource = null;
         const inFlightPendingIds = new Set();
 
         // =========================================================
@@ -1351,47 +1350,73 @@
                 const approveActive = myVote === 'approve' ? 'ring-2 ring-emerald-500 bg-emerald-100 text-emerald-900' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200';
                 const rejectActive = myVote === 'reject' ? 'ring-2 ring-red-500 bg-red-100 text-red-900' : 'bg-red-50 hover:bg-red-100 text-red-800 border-red-200';
 
-                return `
-                <article class="case-framed-card bg-white rounded-3xl overflow-hidden">
-                    <!-- شريط لوني علوي -->
-                    <div class="h-2 w-full bg-gradient-to-l from-[#114b29] via-[#10b981] to-[#f59e0b]"></div>
+                // حساب نسبة التصويت بالموافقة
+                const totalVotes = Number(c.approvals || 0) + Number(c.rejections || 0);
+                const approvalPct = totalVotes > 0 ? Math.round((Number(c.approvals || 0) / totalVotes) * 100) : 100;
 
-                    <div class="p-5 space-y-4">
+                // المساهمون المعتمدون لهذه الحالة (للعرض في الشريط المختصر)
+                const caseContributors = appState.approvedTransactions.filter(tx => tx.targetId === c.id);
+                const contributorsStripHTML = caseContributors.length > 0 ? `
+                    <div class="bg-[#f0fdf4] border border-emerald-200/90 rounded-2xl p-2.5 space-y-1.5">
+                        <div class="text-[11px] font-extrabold text-[#114b29] flex items-center justify-between">
+                            <span>المساهمون في هذه الحالة (${caseContributors.length})</span>
+                        </div>
+                        <div class="space-y-1 max-h-28 overflow-y-auto">
+                            ${caseContributors.map(tx => `
+                                <div class="bg-white border border-emerald-100 rounded-xl px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-1 font-bold text-gray-700">
+                                    <span><strong class="text-[#114b29]">${tx.name}</strong> (${tx.branch})</span>
+                                    <span class="text-emerald-700 font-black">${formatNumber(tx.amount)} د.ل</span>
+                                    <span dir="ltr" class="text-[10px] text-gray-400 font-mono">${tx.date}</span>
+                                    ${Number(tx.surplusToFund || 0) > 0 ? `<span class="w-full text-[10px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">✓ تم تحويل الفائض (${formatNumber(tx.surplusToFund)} د.ل) تلقائياً إلى الصندوق</span>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
+                return `
+                <article class="bg-white rounded-3xl overflow-hidden case-framed-card">
+                    <div class="h-1.5 bg-gradient-to-l from-[#114b29] via-[#10b981] to-[#f59e0b]"></div>
+                    <div class="p-4 sm:p-5 space-y-3.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="space-y-1">
-                                <span class="inline-block bg-[#114b29]/10 text-[#114b29] font-extrabold text-[11px] px-3 py-0.5 rounded-full border border-[#114b29]/20">
+                                <span class="inline-block bg-[#114b29]/10 text-[#114b29] text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
                                     ${c.category}
                                 </span>
-                                <h3 class="text-base sm:text-lg font-black text-[#114b29] leading-snug">${c.title}</h3>
+                                <h3 class="text-base sm:text-lg font-black text-gray-900 leading-snug">${c.title}</h3>
                             </div>
                             <span class="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${stageBadgeClass}">
                                 ${stageText}
                             </span>
                         </div>
 
-                        <p class="text-xs sm:text-sm text-gray-700 bg-[#f8faf8] border border-gray-200/90 rounded-2xl p-3.5 leading-relaxed">
+                        <p class="text-xs sm:text-sm text-gray-600 leading-relaxed bg-gray-50/90 border border-gray-200/80 rounded-2xl p-3">
                             ${c.description}
                         </p>
 
-                        <!-- شريط التقدم المالي المتوهج -->
-                        <div class="bg-[#f4f7f5] border border-emerald-200/80 rounded-2xl p-3.5 space-y-2.5">
+                        <!-- شريط التقدم المالي المتوهج على ثلاث مراحل -->
+                        <div class="bg-[#f8faf8] border border-gray-200 rounded-2xl p-3.5 space-y-2">
                             <div class="flex items-center justify-between text-xs font-extrabold">
-                                <span class="text-[#114b29]">تم جمع: <strong class="text-emerald-700">${formatNumber(paid)} د.ل</strong></span>
-                                <span class="text-gray-700">المطلوب: <strong>${formatNumber(target)} د.ل</strong></span>
+                                <span class="text-[#114b29]">المجموع: ${formatNumber(paid)} د.ل</span>
+                                <span class="text-gray-500">المطلوب: ${formatNumber(target)} د.ل</span>
                             </div>
 
-                            <div class="relative w-full h-4 bg-gray-200 rounded-full overflow-hidden p-0.5 shadow-inner">
-                                <div class="relative h-full rounded-full transition-all duration-700 ${glowClass}" style="width: ${Math.max(pct, 4)}%">
+                            <div class="relative w-full h-4 bg-gray-200/90 rounded-full overflow-hidden p-0.5 shadow-inner">
+                                <div class="relative h-full rounded-full transition-all duration-500 flex items-center ${glowClass}" style="width: ${Math.max(pct, 6)}%">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-white shadow mr-1 progress-start-beacon shrink-0"></span>
                                     <div class="progress-shimmer-wave"></div>
-                                    <span class="progress-start-beacon absolute right-1 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white shadow"></span>
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-between text-[11px] font-bold text-gray-600">
-                                <span>نسبة الإنجاز: <strong class="text-[#114b29]">${pct}%</strong></span>
-                                <span>المتبقي: <strong class="text-amber-700">${formatNumber(remaining)} د.ل</strong></span>
+                            <div class="flex items-center justify-between text-[11px] font-bold">
+                                <span class="text-emerald-700 font-black">نسبة التغطية: ${pct}%</span>
+                                <span class="${isCompleted ? 'text-emerald-700 font-black' : 'text-amber-700'}">
+                                    ${isCompleted ? '✓ تم سداد الحالة بالكامل' : `المتبقي: ${formatNumber(remaining)} د.ل`}
+                                </span>
                             </div>
                         </div>
+
+                        ${contributorsStripHTML}
 
                         <!-- أزرار التصويت والمساهمة المتساوية في الطول والعرض -->
                         <div class="grid grid-cols-3 gap-2 pt-1">
@@ -1405,17 +1430,25 @@
                                 <span class="bg-white/80 px-1.5 py-0.5 rounded-md text-[11px]">${c.rejections || 0}</span>
                             </button>
 
+                            ${isCompleted ? `
+                            <div class="h-11 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 font-extrabold rounded-xl text-[11px] sm:text-xs flex flex-col items-center justify-center leading-tight px-1 text-center">
+                                <span>نسبة التصويت</span>
+                                <span class="text-emerald-700 font-black">${approvalPct}% موافقة</span>
+                            </div>
+                            ` : `
                             <button type="button" onclick="openDonateModal('${c.id}')" class="h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-xs sm:text-sm flex items-center justify-center gap-1 transition cursor-pointer">
                                 <span>+ ساهم الآن</span>
                             </button>
+                            `}
                         </div>
 
                         <!-- أدوات الإدارة الخاصة بالحالة -->
                         ${isAdminMode ? `
-                        <div class="pt-3 border-t border-dashed border-gray-300 grid grid-cols-3 gap-2">
+                        <div class="pt-3 border-t border-dashed border-gray-300 grid ${isCompleted ? 'grid-cols-2' : 'grid-cols-3'} gap-2">
+                            ${!isCompleted ? `
                             <button type="button" onclick="coverCaseFromFund('${c.id}')" class="h-10 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition cursor-pointer">
                                 تغطية من الخزانة
-                            </button>
+                            </button>` : ''}
                             <button type="button" onclick="openCaseModal('${c.id}')" class="h-10 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer">
                                 تعديل الحالة
                             </button>
@@ -1430,66 +1463,94 @@
         }
 
         async function voteCase(caseId, voteType) {
-            const c = appState.cases.find(item => item.id === caseId);
-            if (!c) return;
             const votes = getUserVotesMap();
-            const prevVote = votes[caseId];
-
-            if (prevVote === voteType) {
-                showToast('لقد قمت بتسجيل رأيك مسبقاً لهذه الحالة', 'warning');
+            if (votes[caseId]) {
+                showToast('لقد قمت بالتصويت مسبقاً على هذه الحالة', 'warning');
                 return;
             }
-            if (prevVote === 'approve') c.approvals = Math.max(0, (c.approvals || 0) - 1);
-            if (prevVote === 'reject') c.rejections = Math.max(0, (c.rejections || 0) - 1);
+            const item = appState.cases.find(c => c.id === caseId);
+            if (!item) return;
 
-            if (voteType === 'approve') c.approvals = (c.approvals || 0) + 1;
-            if (voteType === 'reject') c.rejections = (c.rejections || 0) + 1;
+            if (voteType === 'approve') item.approvals = Number(item.approvals || 0) + 1;
+            else item.rejections = Number(item.rejections || 0) + 1;
 
             votes[caseId] = voteType;
             saveUserVotesMap(votes);
             renderCases();
             await saveState();
-            showToast('✓ تم تسجيل تصويتك بنجاح', 'success');
+            showToast('✓ تم تسجيل صوتك ومزامنته سحابياً', 'success');
+        }
+
+        async function coverCaseFromFund(caseId) {
+            const fin = calculateFinancials();
+            const item = appState.cases.find(c => c.id === caseId);
+            if (!item) return;
+            const paid = getCasePaidAmount(item, fin.caseDirectPaidMap);
+            const remaining = Math.max(0, Number(item.targetAmount || 0) - paid);
+            if (remaining <= 0) {
+                showToast('هذه الحالة مكتملة التغطية بالفعل', 'warning');
+                return;
+            }
+            if (fin.availableBalance <= 0) {
+                showToast('لا يوجد رصيد متاح حالياً في خزانة الصندوق العامة', 'error');
+                return;
+            }
+            const amountToCover = Math.min(remaining, fin.availableBalance);
+            showConfirmDialog(
+                'تغطية من خزانة الصندوق',
+                `سيتم تخصيص مبلغ ${formatNumber(amountToCover)} د.ل من الرصيد العام لتغطية "${item.title}". هل تريد المتابعة؟`,
+                async () => {
+                    item.fundAllocated = Number(item.fundAllocated || 0) + amountToCover;
+                    renderAll();
+                    await saveState();
+                    showToast(`✓ تم تخصيص ${formatNumber(amountToCover)} د.ل للحالة بنجاح`, 'success');
+                }
+            );
         }
 
         function openCaseModal(caseId = null) {
-            if (!isAdminMode) return;
+            const titleEl = document.getElementById('caseModalTitle');
+            const idInput = document.getElementById('caseIdInput');
+            const titleInput = document.getElementById('caseTitleInput');
+            const catInput = document.getElementById('caseCategoryInput');
+            const targetInput = document.getElementById('caseTargetInput');
+            const descInput = document.getElementById('caseDescInput');
+
             if (caseId) {
-                const c = appState.cases.find(item => item.id === caseId);
+                const c = appState.cases.find(x => x.id === caseId);
                 if (!c) return;
-                document.getElementById('caseModalTitle').textContent = 'تعديل بيانات الحالة';
-                document.getElementById('caseIdInput').value = c.id;
-                document.getElementById('caseTitleInput').value = c.title;
-                document.getElementById('caseCategoryInput').value = c.category;
-                document.getElementById('caseTargetInput').value = c.targetAmount;
-                document.getElementById('caseDescInput').value = c.description;
+                titleEl.textContent = 'تعديل بيانات الحالة';
+                idInput.value = c.id;
+                titleInput.value = c.title;
+                catInput.value = c.category;
+                targetInput.value = c.targetAmount;
+                descInput.value = c.description;
             } else {
-                document.getElementById('caseModalTitle').textContent = 'إضافة حالة جديدة';
-                document.getElementById('caseIdInput').value = '';
-                document.getElementById('caseTitleInput').value = '';
-                document.getElementById('caseCategoryInput').value = 'حالة أورام';
-                document.getElementById('caseTargetInput').value = '';
-                document.getElementById('caseDescInput').value = '';
+                titleEl.textContent = 'إضافة حالة جديدة للتصويت والتكافل';
+                idInput.value = '';
+                titleInput.value = '';
+                catInput.value = 'حالة أورام';
+                targetInput.value = '';
+                descInput.value = '';
             }
             openModal('caseModal');
         }
 
         async function handleCaseSubmit(e) {
             e.preventDefault();
-            if (!isAdminMode) return;
-            const id = document.getElementById('caseIdInput').value;
+            const id = document.getElementById('caseIdInput').value.trim();
             const title = document.getElementById('caseTitleInput').value.trim();
             const category = document.getElementById('caseCategoryInput').value;
             const targetAmount = Number(document.getElementById('caseTargetInput').value);
             const description = document.getElementById('caseDescInput').value.trim();
 
             if (id) {
-                const c = appState.cases.find(item => item.id === id);
-                if (c) {
-                    c.title = title;
-                    c.category = category;
-                    c.targetAmount = targetAmount;
-                    c.description = description;
+                const existing = appState.cases.find(c => c.id === id);
+                if (existing) {
+                    existing.title = title;
+                    existing.category = category;
+                    existing.targetAmount = targetAmount;
+                    existing.description = description;
                 }
             } else {
                 appState.cases.unshift({
@@ -1508,97 +1569,116 @@
             closeModal('caseModal');
             renderAll();
             await saveState();
-            showToast('✓ تم حفظ الحالة ومزامنتها مع كافة المتصفحات', 'success');
+            showToast('✓ تم حفظ الحالة ونشرها ومزامنتها سحابياً', 'success');
         }
 
         function deleteCase(caseId) {
-            if (!isAdminMode) return;
-            showConfirmDialog('حذف الحالة', 'هل أنت متأكد من حذف هذه الحالة نهائياً من السحابة؟', async () => {
-                appState.cases = appState.cases.filter(c => c.id !== caseId);
-                renderAll();
-                await saveState();
-                showToast('✓ تم حذف الحالة نهائياً', 'success');
-            });
+            showConfirmDialog(
+                'حذف الحالة',
+                'هل أنت متأكد من حذف هذه الحالة نهائياً؟ سيتم مزامنة الحذف عبر جميع المتصفحات فوراً.',
+                async () => {
+                    appState.cases = appState.cases.filter(c => c.id !== caseId);
+                    renderAll();
+                    await saveState();
+                    showToast('✓ تم حذف الحالة ومزامنة التحديث', 'success');
+                }
+            );
         }
 
-        async function coverCaseFromFund(caseId) {
-            if (!isAdminMode) return;
-            const c = appState.cases.find(item => item.id === caseId);
-            if (!c) return;
-            const fin = calculateFinancials();
-            const paid = getCasePaidAmount(c, fin.caseDirectPaidMap);
-            const needed = Math.max(0, Number(c.targetAmount) - paid);
-            if (needed <= 0) {
-                showToast('هذه الحالة مكتملة التغطية بالفعل', 'warning');
-                return;
-            }
-            if (fin.availableBalance <= 0) {
-                showToast('لا يوجد رصيد متاح حالياً في الخزانة العامة', 'error');
-                return;
-            }
-            const allocate = Math.min(needed, fin.availableBalance);
-            c.fundAllocated = Number(c.fundAllocated || 0) + allocate;
-            renderAll();
+        // =========================================================
+        // إدارة حسابات الدفع
+        // =========================================================
+        function openEditAccountsModal() {
+            document.getElementById('editBankName').value = appState.paymentAccounts.bankName;
+            document.getElementById('editBankAccount').value = appState.paymentAccounts.bankAccount;
+            document.getElementById('editLibyanaPhone').value = appState.paymentAccounts.libyanaPhone;
+            document.getElementById('editAlmadarPhone').value = appState.paymentAccounts.almadarPhone;
+            openModal('editAccountsModal');
+        }
+
+        async function handleAccountsSubmit(e) {
+            e.preventDefault();
+            appState.paymentAccounts = {
+                bankName: document.getElementById('editBankName').value.trim(),
+                bankAccount: document.getElementById('editBankAccount').value.trim(),
+                libyanaPhone: document.getElementById('editLibyanaPhone').value.trim(),
+                almadarPhone: document.getElementById('editAlmadarPhone').value.trim()
+            };
+            closeModal('editAccountsModal');
+            renderPaymentAccounts();
             await saveState();
-            showToast(`✓ تم تخصيص ${formatNumber(allocate)} د.ل من الخزانة العامة لتغطية الحالة`, 'success');
+            showToast('✓ تم تحديث حسابات الدفع ومزامنتها سحابياً', 'success');
+        }
+
+        function renderPaymentAccounts() {
+            document.getElementById('bankNameLabel').textContent = appState.paymentAccounts.bankName;
+            document.getElementById('bankAccountDisplay').textContent = appState.paymentAccounts.bankAccount;
+            document.getElementById('libyanaPhoneDisplay').textContent = appState.paymentAccounts.libyanaPhone;
+            document.getElementById('almadarPhoneDisplay').textContent = appState.paymentAccounts.almadarPhone;
         }
 
         // =========================================================
         // المساهمات والاعتماد والسجل العام
         // =========================================================
+        function getOpenCasesForDonation(includeCaseId = null) {
+            const fin = calculateFinancials();
+            return appState.cases.filter(c => {
+                if (includeCaseId && c.id === includeCaseId) return true;
+                const target = Number(c.targetAmount || 0);
+                const paid = getCasePaidAmount(c, fin.caseDirectPaidMap);
+                return !(paid >= target && target > 0);
+            });
+        }
+
         function openDonateModal(targetId = 'general') {
             const select = document.getElementById('donationTarget');
+            const openCases = getOpenCasesForDonation();
             select.innerHTML = `<option value="general">خزانة الصندوق العامة</option>` +
-                appState.cases.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
-            select.value = targetId || 'general';
+                openCases.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+            const isTargetAvailable = targetId === 'general' || openCases.some(c => c.id === targetId);
+            select.value = isTargetAvailable ? targetId : 'general';
             handlePaymentMethodChange();
             openModal('donateModal');
         }
 
         function handlePaymentMethodChange() {
             const method = document.getElementById('paymentMethod').value;
-            const bankBox = document.getElementById('bankReceiptField');
+            const receiptBox = document.getElementById('bankReceiptField');
             const phoneBox = document.getElementById('phoneSenderField');
-            if (method === 'النقال (تحويل رصيد)') {
-                bankBox.classList.add('hidden');
-                phoneBox.classList.remove('hidden');
-            } else {
-                bankBox.classList.remove('hidden');
+            if (method.includes('المصرف')) {
+                receiptBox.classList.remove('hidden');
                 phoneBox.classList.add('hidden');
+            } else {
+                receiptBox.classList.add('hidden');
+                phoneBox.classList.remove('hidden');
             }
         }
 
-        function readImageFileAsDataUrl(file) {
+        function compressImageFile(file) {
             return new Promise((resolve) => {
-                if (!file) return resolve({ dataUrl: '', fileName: '' });
+                if (!file) return resolve(null);
                 const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const rawDataUrl = ev.target.result || '';
+                reader.onload = (e) => {
                     const img = new Image();
                     img.onload = () => {
-                        try {
-                            const maxDim = 1100;
-                            let w = img.width;
-                            let h = img.height;
-                            if (w > maxDim || h > maxDim) {
-                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
-                            }
-                            const canvas = document.createElement('canvas');
-                            canvas.width = w;
-                            canvas.height = h;
-                            const ctx = canvas.getContext('2d');
-                            ctx.drawImage(img, 0, 0, w, h);
-                            const compressed = canvas.toDataURL('image/jpeg', 0.78);
-                            resolve({ dataUrl: compressed || rawDataUrl, fileName: file.name || 'receipt.jpg' });
-                        } catch (_) {
-                            resolve({ dataUrl: rawDataUrl, fileName: file.name || 'receipt.png' });
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 750;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
                         }
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.68));
                     };
-                    img.onerror = () => resolve({ dataUrl: rawDataUrl, fileName: file.name || 'receipt.png' });
-                    img.src = rawDataUrl;
+                    img.onerror = () => resolve(null);
+                    img.src = e.target.result;
                 };
-                reader.onerror = () => resolve({ dataUrl: '', fileName: '' });
+                reader.onerror = () => resolve(null);
                 reader.readAsDataURL(file);
             });
         }
@@ -1612,81 +1692,121 @@
             const paymentMethod = document.getElementById('paymentMethod').value;
             const senderPhone = document.getElementById('senderPhone').value.trim();
             const note = document.getElementById('donationNote').value.trim();
-            const receiptInput = document.getElementById('receiptFile');
+            const fileInput = document.getElementById('receiptFile');
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
-            if (paymentMethod === 'النقال (تحويل رصيد)' && !/^09[0-9]{8}$/.test(senderPhone)) {
-                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
-                return;
-            }
+            const targetObj = targetId === 'general' ? null : appState.cases.find(c => c.id === targetId);
+            const targetTitle = targetObj ? targetObj.title : 'خزانة الصندوق العامة';
+            const contribId = 'tx_' + Date.now();
 
             closeModal('donateModal');
-            showCloudUploadProgress('جاري تجهيز ورفع المساهمة إلى سحابة Firebase...', 'يتم الآن إرسال بياناتك وإيصال التحويل إلى لوحة الإدارة مباشرة...', 35);
+            showCloudUploadProgress('جاري رفع المساهمة إلى سحابة Firebase...', 'يرجى الانتظار لحظة حتى يكتمل التحميل وتظهر رسالة التأكيد.', 45);
 
-            let receiptDataUrl = '';
-            let receiptFileName = '';
-            if (paymentMethod === 'المصرف (تحويل مصرفي)' && receiptInput.files && receiptInput.files[0]) {
-                showCloudUploadProgress('جاري معالجة ورفع صورة الإيصال...', 'يتم ضغط ورفع صورة الإيصال المصرفي بجودة عالية...', 55);
-                const fileRes = await readImageFileAsDataUrl(receiptInput.files[0]);
-                receiptDataUrl = fileRes.dataUrl;
-                receiptFileName = fileRes.fileName;
-            }
+            const receiptData = await compressImageFile(file);
+            showCloudUploadProgress('جاري تثبيت البيانات في السحابة ولوحة الإدارة...', 'اكتمل تجهيز الإيصال وجاري المزامنة الفورية...', 80);
 
-            const targetCase = appState.cases.find(c => c.id === targetId);
-            const targetTitle = targetId === 'general' ? 'خزانة الصندوق العامة' : (targetCase ? targetCase.title : 'خزانة الصندوق العامة');
-            const type = targetId === 'general' ? 'مساهمة عامة' : 'مساهمة حالة';
-
-            const contribId = 'contrib_' + Date.now();
-            const newPending = {
+            const pendingItem = {
                 id: contribId,
                 name,
                 branch,
                 amount,
-                type,
+                type: targetId === 'general' ? 'مساهمة عامة' : 'مساهمة لحالة',
                 targetId,
                 targetTitle,
                 paymentMethod,
-                senderPhone: paymentMethod === 'النقال (تحويل رصيد)' ? senderPhone : '',
-                receiptDataUrl,
-                receiptFileName,
+                senderPhone,
+                receiptImage: receiptData,
                 note,
                 date: getCurrentFormattedDate(),
-                editCount: 0,
-                isRecycledEdit: false
+                editCount: 0
             };
 
-            const myMap = getMyContribsMap();
-            myMap[contribId] = { editsUsed: 0 };
-            saveMyContribsMap(myMap);
-
             inFlightPendingIds.add(contribId);
-            appState.pendingContributions.unshift(newPending);
-            e.target.reset();
-            handlePaymentMethodChange();
+            appState.pendingContributions.unshift(pendingItem);
 
-            showCloudUploadProgress('جاري التثبيت في قاعدة بيانات Firebase...', 'لحظة واحدة وتظهر لك رسالة التأكيد...', 85);
-            await saveState(newPending);
-            inFlightPendingIds.delete(contribId);
+            const myContribs = getMyContribsMap();
+            myContribs[contribId] = { editCount: 0 };
+            saveMyContribsMap(myContribs);
+
             renderAll();
+            await saveState(pendingItem);
+            inFlightPendingIds.delete(contribId);
 
-            showCloudUploadProgress('تم التحميل السحابي بنجاح ✓', 'اكتمل إرسال مساهمتك بنجاح!', 100);
+            showCloudUploadProgress('✓ اكتمل الرفع السحابي بنجاح!', 'تم إرسال البيانات للتحقق.', 100);
             setTimeout(() => {
                 hideCloudUploadProgress();
                 document.getElementById('submissionSuccessDetails').innerHTML = `
-                    <div class="flex justify-between"><span>اسم المساهم:</span><span class="text-[#114b29] font-black">${name}</span></div>
-                    <div class="flex justify-between"><span>الفخذ / الفرع:</span><span class="text-[#114b29]">${branch}</span></div>
-                    <div class="flex justify-between"><span>المبلغ المرسل:</span><span class="text-[#059669] font-black">${formatNumber(amount)} د.ل</span></div>
-                    <div class="flex justify-between"><span>الوجهة:</span><span class="text-[#114b29]">${targetTitle}</span></div>
-                    <div class="flex justify-between"><span>طريقة الدفع:</span><span class="text-[#114b29]">${paymentMethod}</span></div>
+                    <div class="flex justify-between"><span>اسم المساهم:</span><span class="text-[#114b29]">${name}</span></div>
+                    <div class="flex justify-between"><span>اللحمة / الفرع:</span><span>${branch}</span></div>
+                    <div class="flex justify-between"><span>المبلغ المرسل:</span><span class="text-emerald-700 font-black">${formatNumber(amount)} د.ل</span></div>
+                    <div class="flex justify-between"><span>الوجهة:</span><span>${targetTitle}</span></div>
+                    <div class="flex justify-between"><span>طريقة الدفع:</span><span>${paymentMethod}</span></div>
                 `;
+                document.getElementById('donateForm').reset();
                 openModal('submissionSuccessModal');
-            }, 220);
+            }, 250);
+        }
+
+        async function approvePendingContribution(pendingId) {
+            const idx = appState.pendingContributions.findIndex(p => p.id === pendingId);
+            if (idx === -1) return;
+            const item = appState.pendingContributions[idx];
+            appState.pendingContributions.splice(idx, 1);
+
+            let appliedToCase = item.amount;
+            let surplusToFund = 0;
+
+            if (item.targetId !== 'general') {
+                const fin = calculateFinancials();
+                const targetCase = appState.cases.find(c => c.id === item.targetId);
+                if (targetCase) {
+                    const paid = getCasePaidAmount(targetCase, fin.caseDirectPaidMap);
+                    const remaining = Math.max(0, Number(targetCase.targetAmount || 0) - paid);
+                    if (item.amount > remaining) {
+                        appliedToCase = remaining;
+                        surplusToFund = item.amount - remaining;
+                    }
+                }
+            } else {
+                appliedToCase = 0;
+                surplusToFund = 0;
+            }
+
+            if (item.isEditForId) {
+                appState.approvedTransactions = appState.approvedTransactions.filter(t => t.id !== item.isEditForId);
+            }
+
+            const approvedTx = {
+                ...item,
+                appliedToCase,
+                surplusToFund,
+                approvedAt: getCurrentFormattedDate()
+            };
+            delete approvedTx.isEditForId;
+
+            appState.approvedTransactions.unshift(approvedTx);
+            renderAll();
+            await saveState();
+            showToast('✓ تم اعتماد المساهمة وإضافتها للرصيد والسجل العام فوراً', 'success');
+        }
+
+        function rejectPendingContribution(pendingId) {
+            showConfirmDialog(
+                'رفض وحذف الطلب',
+                'هل تريد حذف هذه المساهمة المعلقة؟',
+                async () => {
+                    appState.pendingContributions = appState.pendingContributions.filter(p => p.id !== pendingId);
+                    renderAll();
+                    await saveState();
+                    showToast('تم حذف المساهمة المعلقة', 'warning');
+                }
+            );
         }
 
         function renderPendingContributions() {
             const section = document.getElementById('adminPendingSection');
             const list = document.getElementById('pendingList');
             const badge = document.getElementById('pendingCountBadge');
-            if (!section || !list) return;
 
             if (!isAdminMode || !appState.pendingContributions.length) {
                 section.classList.add('hidden');
@@ -1697,107 +1817,36 @@
             badge.textContent = appState.pendingContributions.length;
 
             list.innerHTML = appState.pendingContributions.map(p => `
-                <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm space-y-2.5">
+                <div class="bg-white border-2 border-amber-300 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-black text-sm text-[#114b29]">${p.name}</span>
-                                <span class="text-[11px] bg-gray-100 text-gray-700 font-bold px-2 py-0.5 rounded-full">${p.branch}</span>
-                                ${p.isRecycledEdit ? `<span class="text-[11px] bg-blue-100 text-blue-800 font-extrabold px-2 py-0.5 rounded-full">مساهمة معدّلة</span>` : ''}
-                            </div>
-                            <div class="text-xs text-gray-600 mt-1">الوجهة: <strong>${p.targetTitle}</strong> • ${p.paymentMethod} ${p.senderPhone ? `(${p.senderPhone})` : ''}</div>
-                            <div class="text-[11px] text-gray-400 mt-0.5">${p.date}</div>
+                            <div class="font-black text-sm text-gray-900">${p.name} <span class="text-xs font-bold text-gray-500">(${p.branch})</span></div>
+                            <div class="text-xs font-bold text-[#114b29] mt-0.5">الوجهة: ${p.targetTitle}</div>
+                            <div class="text-[11px] text-gray-500 mt-0.5">${p.paymentMethod} ${p.senderPhone ? `• هاتف: <span dir="ltr" class="font-mono">${p.senderPhone}</span>` : ''}</div>
                         </div>
-                        <div class="text-left shrink-0">
-                            <div class="text-base font-black text-emerald-700">${formatNumber(p.amount)} د.ل</div>
+                        <div class="text-left">
+                            <span class="inline-block bg-emerald-100 text-emerald-900 font-black text-sm px-2.5 py-1 rounded-xl">${formatNumber(p.amount)} د.ل</span>
+                            <div dir="ltr" class="text-[10px] text-gray-400 font-mono mt-1">${p.date}</div>
                         </div>
                     </div>
-
-                    <div class="grid grid-cols-3 gap-2 pt-1">
-                        <button type="button" onclick="approveContribution('${p.id}')" class="h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs transition cursor-pointer">
-                            ✓ اعتماد
-                        </button>
-                        ${p.receiptDataUrl ? `
-                        <button type="button" onclick="previewReceipt('${p.id}', 'pending')" class="h-10 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold rounded-xl text-xs transition cursor-pointer">
-                            عرض الإيصال
-                        </button>` : `<div class="h-10 bg-gray-50 text-gray-400 rounded-xl text-[11px] font-bold flex items-center justify-center border">بدون إيصال</div>`}
-                        <button type="button" onclick="rejectPendingContribution('${p.id}')" class="h-10 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold rounded-xl text-xs transition cursor-pointer">
-                            ✕ رفض
-                        </button>
+                    ${p.note ? `<div class="text-xs bg-gray-50 p-2 rounded-xl text-gray-600">ملاحظة: ${p.note}</div>` : ''}
+                    <div class="grid ${p.receiptImage ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
+                        <button type="button" onclick="approvePendingContribution('${p.id}')" class="h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs cursor-pointer">✓ اعتماد</button>
+                        ${p.receiptImage ? `<button type="button" onclick="previewReceipt('${p.id}', true)" class="h-10 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs cursor-pointer">عرض الإيصال</button>` : ''}
+                        <button type="button" onclick="rejectPendingContribution('${p.id}')" class="h-10 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer">✕ رفض</button>
                     </div>
                 </div>
             `).join('');
         }
 
-        async function approveContribution(contribId) {
-            if (!isAdminMode) return;
-            const idx = appState.pendingContributions.findIndex(c => c.id === contribId);
-            if (idx === -1) return;
-
-            showCloudUploadProgress('جاري اعتماد المساهمة وتحديث السجل العام...', 'يتم الآن تثبيت المساهمة في سجل المساهمات والرصيد العام على Firebase...', 65);
-
-            const item = appState.pendingContributions[idx];
-            let appliedToCase = Number(item.amount);
-            let surplusToFund = 0;
-
-            if (item.targetId !== 'general') {
-                const targetCase = appState.cases.find(c => c.id === item.targetId);
-                if (targetCase) {
-                    const fin = calculateFinancials();
-                    const alreadyPaid = getCasePaidAmount(targetCase, fin.caseDirectPaidMap);
-                    const remaining = Math.max(0, Number(targetCase.targetAmount) - alreadyPaid);
-                    if (appliedToCase > remaining) {
-                        surplusToFund = appliedToCase - remaining;
-                        appliedToCase = remaining;
-                    }
-                } else {
-                    item.targetId = 'general';
-                    item.targetTitle = 'خزانة الصندوق العامة';
-                    item.type = 'مساهمة عامة';
-                }
-            }
-
-            const approvedTx = {
-                ...item,
-                isRecycledEdit: false,
-                appliedToCase,
-                surplusToFund,
-                approvedAt: getCurrentFormattedDate()
-            };
-
-            appState.pendingContributions.splice(idx, 1);
-            appState.approvedTransactions.unshift(approvedTx);
-            await saveState();
-            renderAll();
-            hideCloudUploadProgress();
-
-            const ledgerSection = document.getElementById('ledgerList');
-            if (ledgerSection) {
-                ledgerSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-            showToast('✓ تم اعتماد المساهمة وظهورها في سجل المساهمات بالأسفل فوراً', 'success');
-        }
-
-        function rejectPendingContribution(contribId) {
-            if (!isAdminMode) return;
-            showConfirmDialog('رفض المساهمة', 'هل تريد رفض وحذف هذا الطلب المعلق؟', async () => {
-                appState.pendingContributions = appState.pendingContributions.filter(c => c.id !== contribId);
-                renderAll();
-                await saveState();
-                showToast('تم رفض وحذف المساهمة المعلقة', 'warning');
-            });
-        }
-
         function renderLedger() {
             const list = document.getElementById('ledgerList');
             const countLabel = document.getElementById('ledgerCountLabel');
-            if (!list) return;
-
             const search = (document.getElementById('ledgerSearchInput').value || '').trim().toLowerCase();
             const filter = document.getElementById('ledgerFilterSelect').value;
-            const myMap = getMyContribsMap();
+            const myContribs = getMyContribsMap();
 
-            const filtered = appState.approvedTransactions.filter(tx => {
+            let filtered = appState.approvedTransactions.filter(tx => {
                 if (filter === 'general' && tx.targetId !== 'general') return false;
                 if (filter === 'cases' && tx.targetId === 'general') return false;
                 if (search) {
@@ -1810,54 +1859,52 @@
             countLabel.textContent = `${filtered.length} عملية`;
 
             if (!filtered.length) {
-                list.innerHTML = `<div class="text-center py-8 text-gray-400 text-xs font-bold">لا توجد مساهمات مطابقة</div>`;
+                list.innerHTML = `<div class="text-center py-8 text-gray-400 font-bold text-sm">لا توجد عمليات مطابقة للبحث</div>`;
                 return;
             }
 
             list.innerHTML = filtered.map(tx => {
-                const mine = myMap[tx.id];
-                const editsUsed = mine ? Number(mine.editsUsed || 0) : 0;
-                const canDonorEdit = mine && editsUsed < 2;
+                const isMine = !!myContribs[tx.id];
+                const editsUsed = isMine ? Number(myContribs[tx.id].editCount || tx.editCount || 0) : 0;
+                const canUserEdit = isMine && editsUsed < 2;
                 const surplus = Number(tx.surplusToFund || 0);
 
                 return `
-                <div class="bg-[#f8faf8] border-2 border-gray-200/90 rounded-2xl p-4 space-y-2.5">
+                <div class="bg-[#f8faf8] border border-gray-200 rounded-2xl p-3.5 space-y-2">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="space-y-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-black text-sm text-[#114b29]">${tx.name}</span>
-                                <span class="text-[11px] bg-white border border-gray-200 text-gray-700 font-bold px-2 py-0.5 rounded-full">${tx.branch}</span>
-                            </div>
-                            <div class="text-xs font-bold text-gray-700">الوجهة: <span class="text-[#114b29]">${tx.targetTitle}</span></div>
-                            <div class="text-[11px] text-gray-500">تاريخ الإضافة: ${tx.date}</div>
+                        <div class="space-y-0.5">
+                            <div class="font-black text-sm text-gray-900">${tx.name}</div>
+                            <div class="text-xs font-bold text-gray-600">اللحمة: <span class="text-[#114b29]">${tx.branch}</span></div>
+                            <div class="text-xs font-bold text-gray-600">الوجهة: <span class="text-emerald-800">${tx.targetTitle}</span></div>
                         </div>
-
                         <div class="text-left shrink-0">
-                            <div class="text-base font-black text-emerald-700">${formatNumber(tx.amount)} د.ل</div>
+                            <div class="font-black text-base text-[#114b29]">${formatNumber(tx.amount)} د.ل</div>
+                            <div dir="ltr" class="text-[11px] font-mono text-gray-400 mt-0.5">${tx.date}</div>
                         </div>
                     </div>
 
                     ${surplus > 0 ? `
-                    <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 text-[11px] font-bold text-amber-900">
+                    <div class="bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold px-3 py-1.5 rounded-xl">
                         تم سداد الحالة بالكامل وتحويل الفائض (${formatNumber(surplus)} د.ل) تلقائياً إلى ميزانية الصندوق.
-                    </div>` : ''}
+                    </div>
+                    ` : ''}
 
                     <div class="flex flex-wrap items-center gap-2 pt-1">
-                        ${tx.receiptDataUrl ? `
-                        <button type="button" onclick="previewReceipt('${tx.id}', 'approved')" class="h-9 px-3 bg-white hover:bg-gray-100 text-[#114b29] border border-gray-300 font-bold rounded-xl text-xs cursor-pointer">
+                        ${tx.receiptImage ? `
+                        <button type="button" onclick="previewReceipt('${tx.id}', false)" class="h-9 px-3 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold rounded-xl text-xs transition cursor-pointer">
                             صورة الإيصال
                         </button>` : ''}
 
-                        ${canDonorEdit ? `
-                        <button type="button" onclick="openEditMyContributionModal('${tx.id}')" class="h-9 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold rounded-xl text-xs cursor-pointer">
-                            تعديل مساهمتي (${2 - editsUsed} متبقي)
+                        ${canUserEdit ? `
+                        <button type="button" onclick="openEditMyContributionModal('${tx.id}')" class="h-9 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-xl text-xs transition cursor-pointer">
+                            تعديل مساهمتي (${2 - editsUsed} متبقية)
                         </button>` : ''}
 
                         ${isAdminMode ? `
-                        <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="h-9 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs cursor-pointer">
+                        <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="h-9 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer">
                             تعديل (الإدارة)
                         </button>
-                        <button type="button" onclick="deleteApprovedTx('${tx.id}')" class="h-9 px-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer">
+                        <button type="button" onclick="deleteApprovedTransaction('${tx.id}')" class="h-9 px-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition cursor-pointer">
                             حذف
                         </button>` : ''}
                     </div>
@@ -1865,17 +1912,15 @@
             }).join('');
         }
 
-        function previewReceipt(id, source = 'approved') {
-            const list = source === 'pending' ? appState.pendingContributions : appState.approvedTransactions;
+        function previewReceipt(id, isPending) {
+            const list = isPending ? appState.pendingContributions : appState.approvedTransactions;
             const item = list.find(x => x.id === id);
-            if (!item || !item.receiptDataUrl) {
-                showToast('لا توجد صورة إيصال مرفقة لهذه العملية', 'warning');
-                return;
-            }
-            document.getElementById('receiptPreviewContent').innerHTML = `<img src="${item.receiptDataUrl}" alt="إيصال التحويل" class="max-w-full h-auto rounded-xl shadow">`;
+            if (!item || !item.receiptImage) return;
+            document.getElementById('receiptPreviewContent').innerHTML = `<img src="${item.receiptImage}" alt="إيصال التحويل" class="max-w-full h-auto rounded-xl shadow">`;
             openModal('receiptPreviewModal');
         }
 
+        // تعديل المساهمة من قبل صاحبها (مرتين فقط)
         function openEditMyContributionModal(txId) {
             const tx = appState.approvedTransactions.find(t => t.id === txId);
             if (!tx) return;
@@ -1884,8 +1929,9 @@
             document.getElementById('editMyBranch').value = tx.branch;
             document.getElementById('editMyAmount').value = tx.amount;
             const targetSel = document.getElementById('editMyTarget');
+            const openCases = getOpenCasesForDonation(tx.targetId);
             targetSel.innerHTML = `<option value="general">خزانة الصندوق العامة</option>` +
-                appState.cases.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+                openCases.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
             targetSel.value = tx.targetId || 'general';
             document.getElementById('editMyPaymentMethod').value = tx.paymentMethod || 'المصرف (تحويل مصرفي)';
             document.getElementById('editMyPhone').value = tx.senderPhone || '';
@@ -1896,26 +1942,29 @@
 
         function toggleEditMyPaymentFields() {
             const method = document.getElementById('editMyPaymentMethod').value;
-            if (method === 'النقال (تحويل رصيد)') {
-                document.getElementById('editMyReceiptBox').classList.add('hidden');
-                document.getElementById('editMyPhoneBox').classList.remove('hidden');
-            } else {
+            if (method.includes('المصرف')) {
                 document.getElementById('editMyReceiptBox').classList.remove('hidden');
                 document.getElementById('editMyPhoneBox').classList.add('hidden');
+            } else {
+                document.getElementById('editMyReceiptBox').classList.add('hidden');
+                document.getElementById('editMyPhoneBox').classList.remove('hidden');
             }
         }
 
         async function saveMyContributionEdit(e) {
             e.preventDefault();
-            const txId = document.getElementById('editMyId').value;
-            const idx = appState.approvedTransactions.findIndex(t => t.id === txId);
-            if (idx === -1) return;
+            const origId = document.getElementById('editMyId').value;
+            const origTx = appState.approvedTransactions.find(t => t.id === origId);
+            if (!origTx) return;
 
-            const myMap = getMyContribsMap();
-            const info = myMap[txId];
-            if (!info || Number(info.editsUsed || 0) >= 2) return;
+            const myContribs = getMyContribsMap();
+            const currentEdits = Number((myContribs[origId] && myContribs[origId].editCount) || origTx.editCount || 0);
+            if (currentEdits >= 2) {
+                showToast('لقد استنفدت الحد الأقصى للتعديل (مرتين فقط)', 'error');
+                return;
+            }
 
-            const oldTx = appState.approvedTransactions[idx];
+            const newEditCount = currentEdits + 1;
             const name = document.getElementById('editMyName').value.trim();
             const branch = document.getElementById('editMyBranch').value;
             const amount = Number(document.getElementById('editMyAmount').value);
@@ -1924,74 +1973,49 @@
             const senderPhone = document.getElementById('editMyPhone').value.trim();
             const note = document.getElementById('editMyNote').value.trim();
             const fileInput = document.getElementById('editMyReceiptFile');
-
-            if (paymentMethod === 'النقال (تحويل رصيد)' && !/^09[0-9]{8}$/.test(senderPhone)) {
-                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
-                return;
-            }
+            const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
             closeModal('editMyContributionModal');
-            showCloudUploadProgress('جاري رفع التعديل إلى سحابة Firebase...', 'يتم الآن إرسال بيانات مساهمتك المعدّلة إلى لوحة الإدارة للمراجعة...', 45);
+            showCloudUploadProgress('جاري رفع التعديل إلى سحابة Firebase...', 'سيتم إرساله للتحقق والاعتماد من الإدارة...', 50);
 
-            let receiptDataUrl = oldTx.receiptDataUrl || '';
-            let receiptFileName = oldTx.receiptFileName || '';
-            if (paymentMethod === 'المصرف (تحويل مصرفي)' && fileInput.files && fileInput.files[0]) {
-                const res = await readImageFileAsDataUrl(fileInput.files[0]);
-                receiptDataUrl = res.dataUrl;
-                receiptFileName = res.fileName;
-            }
+            const newReceipt = file ? await compressImageFile(file) : origTx.receiptImage;
+            const targetObj = targetId === 'general' ? null : appState.cases.find(c => c.id === targetId);
+            const targetTitle = targetObj ? targetObj.title : 'خزانة الصندوق العامة';
+            const pendingId = 'tx_edit_' + Date.now();
 
-            const targetCase = appState.cases.find(c => c.id === targetId);
-            const targetTitle = targetId === 'general' ? 'خزانة الصندوق العامة' : (targetCase ? targetCase.title : 'خزانة الصندوق العامة');
-            const type = targetId === 'general' ? 'مساهمة عامة' : 'مساهمة حالة';
-
-            const nextEdits = Number(info.editsUsed || 0) + 1;
-            myMap[txId] = { editsUsed: nextEdits };
-            saveMyContribsMap(myMap);
-
-            const recycledItem = {
-                ...oldTx,
+            const pendingEditItem = {
+                id: pendingId,
+                isEditForId: origId,
                 name,
                 branch,
                 amount,
-                type,
+                type: targetId === 'general' ? 'مساهمة عامة' : 'مساهمة لحالة',
                 targetId,
                 targetTitle,
                 paymentMethod,
-                senderPhone: paymentMethod === 'النقال (تحويل رصيد)' ? senderPhone : '',
-                receiptDataUrl,
-                receiptFileName,
+                senderPhone,
+                receiptImage: newReceipt,
                 note,
-                editCount: nextEdits,
-                isRecycledEdit: true,
-                date: getCurrentFormattedDate()
+                date: getCurrentFormattedDate(),
+                editCount: newEditCount
             };
 
-            inFlightPendingIds.add(txId);
-            appState.approvedTransactions.splice(idx, 1);
-            appState.pendingContributions.unshift(recycledItem);
+            myContribs[origId] = { editCount: newEditCount };
+            myContribs[pendingId] = { editCount: newEditCount };
+            saveMyContribsMap(myContribs);
 
-            showCloudUploadProgress('جاري تثبيت التعديل في لوحة الإدارة...', 'لحظة واحدة وتظهر رسالة التأكيد...', 85);
-            await saveState(recycledItem);
-            inFlightPendingIds.delete(txId);
+            inFlightPendingIds.add(pendingId);
+            appState.pendingContributions.unshift(pendingEditItem);
             renderAll();
+            await saveState(pendingEditItem);
+            inFlightPendingIds.delete(pendingId);
 
-            showCloudUploadProgress('تم رفع التعديل بنجاح ✓', 'تم إرسال مساهمتك المعدّلة للتحقق والاعتماد!', 100);
-            setTimeout(() => {
-                hideCloudUploadProgress();
-                document.getElementById('submissionSuccessDetails').innerHTML = `
-                    <div class="flex justify-between"><span>اسم المساهم:</span><span class="text-[#114b29] font-black">${name}</span></div>
-                    <div class="flex justify-between"><span>الفخذ / الفرع:</span><span class="text-[#114b29]">${branch}</span></div>
-                    <div class="flex justify-between"><span>المبلغ المعدّل:</span><span class="text-[#059669] font-black">${formatNumber(amount)} د.ل</span></div>
-                    <div class="flex justify-between"><span>الوجهة:</span><span class="text-[#114b29]">${targetTitle}</span></div>
-                    <div class="flex justify-between"><span>حالة الطلب:</span><span class="text-[#b45309] font-black">تعديل رقم (${nextEdits}/2) بانتظار الاعتماد</span></div>
-                `;
-                openModal('submissionSuccessModal');
-            }, 220);
+            hideCloudUploadProgress();
+            showToast('✓ تم إرسال تعديل مساهمتك للإدارة لاعتماده', 'success');
         }
 
+        // تعديل وحذف المساهمة من قبل الإدارة
         function openAdminEditTxModal(txId) {
-            if (!isAdminMode) return;
             const tx = appState.approvedTransactions.find(t => t.id === txId);
             if (!tx) return;
             document.getElementById('adminEditTxId').value = tx.id;
@@ -2003,84 +2027,60 @@
 
         async function saveAdminTxEdit(e) {
             e.preventDefault();
-            if (!isAdminMode) return;
-            const txId = document.getElementById('adminEditTxId').value;
-            const tx = appState.approvedTransactions.find(t => t.id === txId);
+            const id = document.getElementById('adminEditTxId').value;
+            const tx = appState.approvedTransactions.find(t => t.id === id);
             if (!tx) return;
             tx.name = document.getElementById('adminEditTxName').value.trim();
             tx.branch = document.getElementById('adminEditTxBranch').value.trim();
             tx.amount = Number(document.getElementById('adminEditTxAmount').value);
-            if (tx.targetId === 'general') {
-                tx.appliedToCase = 0;
-                tx.surplusToFund = 0;
-            } else {
-                tx.appliedToCase = tx.amount;
-                tx.surplusToFund = 0;
-            }
             closeModal('adminEditTxModal');
             renderAll();
             await saveState();
-            showToast('✓ تم تعديل المساهمة ومزامنتها سحابياً', 'success');
+            showToast('✓ تم تعديل المساهمة ومزامنتها عبر جميع المتصفحات', 'success');
         }
 
-        function deleteApprovedTx(txId) {
-            if (!isAdminMode) return;
-            showConfirmDialog('حذف المساهمة', 'هل أنت متأكد من حذف هذه المساهمة من السجل العام؟', async () => {
-                appState.approvedTransactions = appState.approvedTransactions.filter(t => t.id !== txId);
-                renderAll();
-                await saveState();
-                showToast('✓ تم حذف المساهمة وتحديث الرصيد', 'success');
-            });
+        function deleteApprovedTransaction(txId) {
+            showConfirmDialog(
+                'حذف مساهمة معتمدة',
+                'هل أنت متأكد من حذف هذه المساهمة من السجل العام؟ سيتم تحديث الرصيد ومزامنة الحذف فوراً.',
+                async () => {
+                    appState.approvedTransactions = appState.approvedTransactions.filter(t => t.id !== txId);
+                    renderAll();
+                    await saveState();
+                    showToast('✓ تم حذف المساهمة وتحديث الرصيد سحابياً', 'success');
+                }
+            );
         }
 
         // =========================================================
-        // تعديل حسابات الدفع وتحديث الواجهة الشاملة
+        // تحديث الواجهة الشاملة والتهيئة
         // =========================================================
-        function openEditAccountsModal() {
-            if (!isAdminMode) return;
-            document.getElementById('editBankName').value = appState.paymentAccounts.bankName;
-            document.getElementById('editBankAccount').value = appState.paymentAccounts.bankAccount;
-            document.getElementById('editLibyanaPhone').value = appState.paymentAccounts.libyanaPhone;
-            document.getElementById('editAlmadarPhone').value = appState.paymentAccounts.almadarPhone;
-            openModal('editAccountsModal');
-        }
-
-        async function handleAccountsSubmit(e) {
-            e.preventDefault();
-            if (!isAdminMode) return;
-            appState.paymentAccounts = {
-                bankName: document.getElementById('editBankName').value.trim(),
-                bankAccount: document.getElementById('editBankAccount').value.trim(),
-                libyanaPhone: document.getElementById('editLibyanaPhone').value.trim(),
-                almadarPhone: document.getElementById('editAlmadarPhone').value.trim()
-            };
-            closeModal('editAccountsModal');
-            renderAll();
-            await saveState();
-            showToast('✓ تم تحديث طرق الدفع ومزامنتها', 'success');
-        }
-
-        function renderAll() {
+        function renderSummary() {
             const fin = calculateFinancials();
             document.getElementById('availableBalanceDisplay').textContent = formatNumber(fin.availableBalance);
             document.getElementById('totalCollectedDisplay').textContent = `${formatNumber(fin.totalCollected)} د.ل`;
             document.getElementById('totalAllocatedDisplay').textContent = `${formatNumber(fin.totalSpent)} د.ل`;
             document.getElementById('completedCasesCountDisplay').textContent = fin.completedCount;
+        }
 
-            document.getElementById('bankNameLabel').textContent = appState.paymentAccounts.bankName;
-            document.getElementById('bankAccountDisplay').textContent = appState.paymentAccounts.bankAccount;
-            document.getElementById('libyanaPhoneDisplay').textContent = appState.paymentAccounts.libyanaPhone;
-            document.getElementById('almadarPhoneDisplay').textContent = appState.paymentAccounts.almadarPhone;
-
+        function renderAll() {
+            renderSummary();
+            renderPaymentAccounts();
             renderPendingContributions();
             renderCases();
             renderLedger();
         }
 
-        // =========================================================
-        // التهيئة عند التشغيل
-        // =========================================================
-        function initApp() {
+        function startReportClock() {
+            const updateClock = () => {
+                const el = document.getElementById('cloudReportClock');
+                if (el) el.textContent = new Date().toLocaleTimeString('en-US');
+            };
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
             const savedRaw = safeStorageGet(STORAGE_KEY);
             if (savedRaw) {
                 try {
@@ -2088,25 +2088,14 @@
                     if (parsed) appState = parsed;
                 } catch (_) {}
             }
-
             const fbInput = document.getElementById('firebaseUrlInput');
             if (fbInput) fbInput.value = getActiveFirebaseUrl();
 
-            setInterval(() => {
-                const clock = document.getElementById('cloudReportClock');
-                if (clock) clock.textContent = new Date().toLocaleTimeString('en-US', { hour12: true });
-            }, 1000);
-
-            updateGithubReportUI();
+            updateAdminUI();
             renderAll();
+            startReportClock();
             startLiveFirebaseSync();
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initApp);
-        } else {
-            initApp();
-        }
+        });
     </script>
 </body>
 </html>
