@@ -1813,28 +1813,33 @@
                 }
 
                 const donorsListHtml = caseTxs.length > 0 ? `
-                    <div class="bg-white/85 border border-gray-200/90 rounded-2xl p-3 space-y-2">
-                        <div class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseTxs.length}):</div>
-                        <div class="space-y-2 max-h-44 overflow-y-auto pl-1">
+                    <div class="bg-gradient-to-b from-white to-[#f6fbf8] border-2 border-emerald-200/90 rounded-2xl p-3.5 space-y-2.5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseTxs.length}):</span>
+                            ${caseTxs.length > 4 ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">مرّر لعرض المزيد ↕</span>` : ''}
+                        </div>
+                        <div class="space-y-2 ${caseTxs.length > 4 ? 'max-h-[275px] overflow-y-auto pl-1.5 pr-0.5' : ''}">
                             ${caseTxs.map((tx, idx) => {
                                 const segCol = segmentColors[idx % segmentColors.length];
                                 const surplusVal = Number(tx.surplusToGeneral) || 0;
                                 const canSeeReceipt = tx.receiptData && isAdminMode;
                                 return `
-                                    <div class="bg-white rounded-xl p-2.5 border border-gray-200/80 shadow-2xs space-y-1.5">
-                                        <div class="flex items-center justify-between gap-2">
-                                            <div class="flex items-center gap-2 min-w-0">
-                                                <span class="w-2.5 h-2.5 rounded-full ${segCol.dot} shrink-0"></span>
-                                                <div class="truncate">
-                                                    <span class="font-extrabold text-xs text-[#114b29]">${escapeHtml(tx.donorName)}</span>
-                                                    <span class="text-[11px] text-gray-500 font-bold"> • ${escapeHtml(tx.branch)}</span>
-                                                    <div class="text-[10px] text-gray-400" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                    <div class="bg-white rounded-xl p-3 border-2 border-emerald-300/60 hover:border-[#d4af37] shadow-2xs space-y-2 transition-colors">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <div class="flex items-start gap-2 flex-1 min-w-[175px]">
+                                                <span class="w-3 h-3 rounded-full ${segCol.dot} shrink-0 mt-1 ring-2 ring-white shadow-xs"></span>
+                                                <div class="leading-snug">
+                                                    <div class="font-extrabold text-xs sm:text-sm text-[#114b29] break-words">
+                                                        ${escapeHtml(tx.donorName)}
+                                                        <span class="text-[11px] text-emerald-800 font-bold"> • ${escapeHtml(tx.branch)}</span>
+                                                    </div>
+                                                    <div class="text-[10px] text-gray-400 font-semibold mt-0.5" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
                                                 </div>
                                             </div>
-                                            <span class="${segCol.badge} border font-black text-xs px-2.5 py-1 rounded-xl shrink-0">${formatNumber(tx.amount)} د.ل</span>
+                                            <span class="${segCol.badge} border font-black text-xs sm:text-sm px-3 py-1 rounded-xl shrink-0 shadow-2xs">${formatNumber(tx.amount)} د.ل</span>
                                         </div>
                                         ${(surplusVal > 0 || canSeeReceipt) ? `
-                                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-gray-100">
+                                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-emerald-100">
                                                 ${surplusVal > 0 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[11px] px-2.5 py-0.5 rounded-lg">فائض ${formatNumber(surplusVal)} د.ل حوّل للصندوق</span>` : '<span></span>'}
                                                 ${canSeeReceipt ? `<button type="button" onclick="viewReceiptByTxId('${tx.id}')" class="h-7 px-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold rounded-lg text-[11px] cursor-pointer">الوصل</button>` : ''}
                                             </div>
@@ -2927,4 +2932,3 @@
     </script>
 </body>
 </html>
-```
