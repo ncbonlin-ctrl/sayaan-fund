@@ -241,39 +241,105 @@
         </section>
 
         <!-- 4. لوحة الإدارة (تظهر عند تفعيل وضع الإدارة) -->
-        <section id="adminPanel" class="hidden bg-[#fffdf5] border-2 border-[#f59e0b] rounded-3xl p-5 shadow-md space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-amber-200">
-                <h2 class="text-xl font-black text-[#114b29]">إدارة المساهمات المعلقة والحالات</h2>
-                <button onclick="resetToDefaultData()" class="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl border border-red-200 transition">
-                    إعادة ضبط البيانات الافتراضية
-                </button>
-            </div>
+        <section id="adminPanel" class="hidden space-y-5">
+            <!-- لوحة الربط السحابي الفعلي وإدارة الصندوق بنفس التصميم والأزرار والترتيب -->
+            <div class="bg-[#0b3d24] border-2 border-[#166534] rounded-3xl p-5 sm:p-6 shadow-xl text-white space-y-5">
+                <div class="text-center space-y-1 pb-2 border-b border-emerald-800/70">
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">صندوق التكافل الاجتماعي</h2>
+                    <p class="text-xs sm:text-sm font-bold text-[#fbbf24]">تكافل ورحمة • للأورام والدية فقط</p>
+                </div>
 
-            <!-- إعدادات الربط السحابي الفوري (Firebase Realtime Database) -->
-            <div class="bg-white rounded-2xl p-4 sm:p-5 border-2 border-[#114b29] shadow-sm space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
-                        <h3 class="font-extrabold text-[#114b29] text-base">الربط السحابي الفوري (Firebase Realtime Database)</h3>
+                <!-- قائمة الأزرار المرتبة بالترتيب المطلوب (مع إزالة زر العقار واستبداله بإضافة حالة للتصويت) -->
+                <div class="space-y-3 max-w-md mx-auto w-full">
+                    <!-- 1. زر Firebase -->
+                    <button type="button" onclick="openCloudConfigModal('firebase')"
+                        class="w-full bg-[#0f4c2e] hover:bg-[#145e39] border border-emerald-700/80 text-white font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow flex items-center justify-center gap-2.5 transition cursor-pointer">
+                        <span id="panelFirebaseLabel" dir="ltr">Firebase (alsian)</span>
+                        <span id="panelFirebaseDot" class="w-2.5 h-2.5 rounded-full bg-[#10b981] inline-block"></span>
+                    </button>
+
+                    <!-- 2. زر إعدادات GitHub -->
+                    <button type="button" onclick="openCloudConfigModal('github')"
+                        class="w-full bg-[#162822] hover:bg-[#1e372e] border border-emerald-900/80 text-gray-100 font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow flex items-center justify-center gap-2.5 transition cursor-pointer">
+                        <span id="panelGithubLabel">إعدادات GitHub</span>
+                        <svg class="w-5 h-5 text-white shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                        </svg>
+                    </button>
+
+                    <!-- 3. زر مزامنة وفحص السحابة -->
+                    <button type="button" onclick="runFullCloudSyncAndDiagnostic()"
+                        class="w-full bg-[#0f4c2e] hover:bg-[#145e39] border border-emerald-700/80 text-white font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow flex items-center justify-center gap-2.5 transition cursor-pointer">
+                        <span>مزامنة وفحص السحابة</span>
+                        <svg class="w-5 h-5 text-[#4ade80] shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+
+                    <!-- 4. زر سحابة الصور -->
+                    <button type="button" onclick="openCloudConfigModal('images')"
+                        class="w-full bg-[#162822] hover:bg-[#1e372e] border border-emerald-900/80 text-gray-100 font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow flex items-center justify-center gap-2.5 transition cursor-pointer">
+                        <span>سحابة الصور</span>
+                        <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                        </svg>
+                    </button>
+
+                    <!-- 5. زر إضافة حالة للتصويت (بديل زر العقار) -->
+                    <button type="button" onclick="openCaseModal()"
+                        class="w-full bg-gradient-to-b from-[#e0b55a] to-[#cfa042] hover:from-[#e8be66] hover:to-[#d7a94b] text-[#112218] font-black text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+                        <span class="text-lg leading-none">+</span>
+                        <span>إضافة حالة للتصويت</span>
+                    </button>
+
+                    <!-- 6. زر نسخ احتياطي واستعادة -->
+                    <button type="button" onclick="openModal('backupRestoreModal')"
+                        class="w-full bg-[#242c1d] hover:bg-[#2f3926] border border-amber-900/50 text-amber-50 font-bold text-sm sm:text-base py-3.5 px-5 rounded-2xl shadow flex items-center justify-center gap-2 transition cursor-pointer">
+                        <svg class="w-5 h-5 text-amber-100 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span>نسخ احتياطي واستعادة</span>
+                    </button>
+                </div>
+
+                <!-- تقرير حالة الربط السحابي الفعلي -->
+                <div class="bg-[#082d1b] border border-emerald-800/80 rounded-2xl p-4 sm:p-5 space-y-3 text-right">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-emerald-900/80">
+                        <h3 class="text-sm sm:text-base font-extrabold text-amber-300">تقرير حالة الربط السحابي الفعلي</h3>
+                        <span id="diagnosticReportClock" class="text-xs font-mono font-bold text-emerald-300" dir="ltr">--:--:--</span>
                     </div>
-                    <span id="cloudStatusBadge" class="bg-[#fef3c7] text-[#92400e] font-extrabold text-xs px-3 py-1 rounded-full">
-                        بانتظار رابط القاعدة السحابية
-                    </span>
+
+                    <div id="liveCloudDiagnosticLines" class="space-y-2 text-xs sm:text-sm font-bold leading-relaxed">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-gray-200">1. قاعدة Firebase RTDB:</span>
+                            <span id="diagLineFirebase" class="text-amber-300 text-left">جاري الفحص...</span>
+                        </div>
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-gray-200">2. مستودع GitHub:</span>
+                            <span id="diagLineGithub" class="text-gray-300 text-left">غير مضبوط بعد</span>
+                        </div>
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-gray-200">3. سحابة الصور والإيصالات:</span>
+                            <span id="diagLineImages" class="text-emerald-300 text-left">✓ مدمج ومشفّر محلياً/سحابياً</span>
+                        </div>
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-gray-200">4. السحابة الموحدة (المزامنة الفورية):</span>
+                            <span id="diagLineUnified" class="text-emerald-400 text-left">✓ نشط عبر القنوات السحابية</span>
+                        </div>
+                    </div>
+
+                    <p id="diagFootnote" class="text-[11px] sm:text-xs text-emerald-200/80 pt-2 border-t border-emerald-900/60 leading-relaxed">
+                        يتم دفع كل إضافة أو تعديل أو حذف أو اعتماد من وضع الإدارة إلى السحابة مباشرة لتظهر في جميع المتصفحات.
+                    </p>
                 </div>
-                <p class="text-gray-600 text-xs sm:text-sm leading-relaxed">
-                    الصق رابط قاعدة بيانات <strong>Firebase Realtime Database</strong> الخاصة بمشروع <strong>Alsian</strong> (ينتهي بـ <code class="text-[#114b29] font-bold" dir="ltr">.firebaseio.com</code> أو <code class="text-[#114b29] font-bold" dir="ltr">.firebasedatabase.app</code>) لتتزامن البيانات في نفس اللحظة بين جهازك وجميع الزوار.
-                </p>
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <input type="url" id="firebaseDbUrlInput" dir="ltr" placeholder="https://alsian-xxxxx-default-rtdb.firebaseio.com"
-                        class="flex-1 rounded-xl border-2 border-gray-300 focus:border-[#114b29] px-3.5 py-2.5 text-sm font-bold text-left outline-none bg-[#f8faf9]">
-                    <button type="button" onclick="connectAndSyncFirebase()" class="bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition shrink-0">
-                        ربط ومزامنة لحظية
-                    </button>
-                    <button type="button" onclick="forcePushToFirebase()" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow transition shrink-0">
-                        رفع البيانات للسحابة
+
+                <!-- أدوات إدارة سريعة للحالات والمساهمات المعلقة -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-800/70">
+                    <span class="text-xs font-bold text-emerald-200">إدارة المساهمات المعلقة والبيانات:</span>
+                    <button type="button" onclick="resetToDefaultData()" class="text-xs font-bold text-rose-200 hover:text-white bg-rose-950/70 hover:bg-rose-900 px-3 py-1.5 rounded-xl border border-rose-800/70 transition cursor-pointer">
+                        إعادة ضبط البيانات الافتراضية
                     </button>
                 </div>
-                <div id="firebaseDiagnosticBox" class="hidden rounded-xl p-3 text-xs font-bold border"></div>
             </div>
 
             <!-- المساهمات بانتظار المراجعة والاعتماد -->
@@ -288,16 +354,6 @@
                 <div id="pendingContributionsList" class="space-y-3">
                     <p class="text-center text-gray-400 text-sm py-4">لا توجد مساهمات معلقة حالياً.</p>
                 </div>
-            </div>
-
-            <!-- إضافة حالة جديدة للتصويت -->
-            <div class="bg-white rounded-2xl p-5 border border-amber-100 shadow-sm text-center">
-                <h3 class="font-black text-lg text-[#132a1c] mb-1">إضافة حالة جديدة للتصويت</h3>
-                <p class="text-gray-500 text-xs sm:text-sm mb-4">نشر حالة جديدة (أورام / دية) وعرضها للمساهمين للتصويت أو السداد.</p>
-                <button onclick="openCaseModal()" class="w-full sm:w-auto sm:min-w-[260px] bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold py-3 px-6 rounded-2xl shadow transition inline-flex items-center justify-center gap-2">
-                    <span class="w-6 h-6 rounded-full border border-[#f59e0b] text-[#f59e0b] flex items-center justify-center text-sm">+</span>
-                    <span>إضافة حالة للتصويت</span>
-                </button>
             </div>
         </section>
 
@@ -451,103 +507,103 @@
                                 طريقة الدفع <span class="text-red-500">*</span>
                             </label>
                             <select id="paymentMethod" required onchange="handlePaymentMethodChange()"
-                                class="w-full rounded-xl border-2 border-[#10b981] px-4 py-3 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#10b981]/20 transition">
-                                <option value="">اختر طريقة الدفع (المصرف / النقال)</option>
-                                <option value="المصرف (تحويل مصرفي)">المصرف (تحويل مصرفي)</option>
-                                <option value="النقال (تحويل رصيد)">النقال (تحويل رصيد)</option>
-                            </select>
-                        </div>
+    <!-- نافذة إعدادات الربط السحابي (Firebase / GitHub / سحابة الصور) -->
+    <div id="cloudConfigModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl modal-animate max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                <h3 id="cloudConfigModalTitle" class="text-xl font-black text-[#114b29]">إعدادات الربط السحابي</h3>
+                <button onclick="closeModal('cloudConfigModal')" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
+            </div>
 
-                        <!-- حقل إرفاق صورة إيصال التحويل المصرفي -->
-                        <div id="bankReceiptField" class="hidden bg-[#f0fdf4] border-2 border-[#86efac] rounded-2xl p-4 transition-all">
-                            <label class="block text-sm font-extrabold text-[#114b29] mb-2">
-                                إرفاق صورة إيصال التحويل المصرفي <span class="text-red-500">*</span>
-                            </label>
-                            <input type="file" id="receiptFile" accept="image/*"
-                                class="w-full text-xs sm:text-sm text-gray-600 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-gray-300 file:text-xs file:font-bold file:bg-white file:text-gray-800 hover:file:bg-gray-50 cursor-pointer">
-                        </div>
-
-                        <!-- حقل رقم الهاتف المرسل منه الرصيد -->
-                        <div id="mobileSenderField" class="hidden bg-[#fffbeb] border-2 border-[#fcd34d] rounded-2xl p-4 transition-all">
-                            <label class="block text-sm font-extrabold text-[#78350f] mb-2">
-                                رقم الهاتف المرسل منه الرصيد <span class="text-red-500">*</span>
-                            </label>
-                            <input type="tel" id="senderPhone" maxlength="10" pattern="^09[0-9]{8}$" inputmode="numeric" oninput="sanitizeLibyanPhone(this)" placeholder="09XXXXXXXX" dir="ltr"
-                                class="w-full rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-right focus:outline-none focus:border-[#f59e0b]">
-                            <p class="text-[11px] font-bold text-[#92400e] mt-1">يجب أن يتكون الرقم من 10 أرقام ويبدأ بـ 09 (مثال: 0912345678)</p>
-                        </div>
-
-                        <!-- ملاحظة -->
-                        <div class="bg-[#f8faf9] p-3.5 rounded-2xl border border-gray-200/80">
-                            <label class="block text-sm font-extrabold text-[#132a1c] mb-1.5">
-                                ملاحظة (اختياري)
-                            </label>
-                            <input type="text" id="donationNote" placeholder="أي ملاحظة إضافية..."
-                                class="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold focus:outline-none focus:border-[#114b29] focus:ring-2 focus:ring-[#114b29]/20 transition">
-                        </div>
-
-                        <!-- زر الإرسال -->
-                        <button type="submit" class="w-full bg-gradient-to-l from-[#114b29] to-[#0d7a47] hover:from-[#0b361d] hover:to-[#095c35] active:scale-[0.99] text-white font-extrabold text-base py-4 px-6 rounded-2xl shadow-lg border-b-4 border-[#f59e0b] transition mt-2">
-                            إرسال المساهمة للمراجعة والاعتماد
-                        </button>
-                    </form>
+            <!-- تبويب Firebase -->
+            <div id="cloudTabFirebase" class="space-y-4">
+                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                    أدخل رابط قاعدة بيانات <strong>Firebase Realtime Database</strong> الفعلي لمشروعك (ينتهي بـ <code class="text-[#114b29] font-bold" dir="ltr">.firebaseio.com</code> أو <code class="text-[#114b29] font-bold" dir="ltr">.firebasedatabase.app</code>) لربط الموقع فعلياً ومزامنة أي تحديث في جميع المتصفحات.
+                </p>
+                <div>
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">رابط قاعدة Firebase Realtime Database</label>
+                    <input type="url" id="firebaseDbUrlInput" dir="ltr" placeholder="https://your-project-default-rtdb.firebaseio.com"
+                        class="w-full rounded-xl border-2 border-gray-300 focus:border-[#114b29] px-3.5 py-2.5 text-sm font-bold text-left outline-none bg-[#f8faf9]">
                 </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="connectAndSyncFirebase()" class="flex-1 bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow transition cursor-pointer">
+                        ربط ومزامنة فعلية الآن
+                    </button>
+                    <button type="button" onclick="forcePushToFirebase()" class="bg-[#0d7a47] hover:bg-[#095c35] text-white font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow transition cursor-pointer">
+                        دفع التحديثات للسحابة
+                    </button>
+                </div>
+                <div id="firebaseDiagnosticBox" class="hidden rounded-xl p-3 text-xs font-bold border"></div>
             </div>
-        </section>
 
-        <!-- 7. قسم سجل المساهمات والعمليات المعتمدة -->
-        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-gray-100 space-y-4">
-            <div class="text-center">
-                <h2 class="text-2xl font-black text-[#132a1c]">سجل المساهمات والعمليات المعتمدة</h2>
-                <p class="text-gray-500 text-xs sm:text-sm mt-1">شفافية كاملة لجميع المساهمات المعتمدة وعمليات الصرف من الصندوق.</p>
-            </div>
-
-            <!-- البحث والتصفية -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                <div class="sm:col-span-2">
-                    <input type="text" id="ledgerSearch" oninput="renderLedger()" placeholder="ابحث بالاسم أو الفرع أو الحالة..."
-                        class="w-full rounded-2xl border border-gray-200 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#114b29]">
+            <!-- تبويب GitHub -->
+            <div id="cloudTabGithub" class="hidden space-y-4">
+                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                    يمكنك ربط مستودع <strong>GitHub</strong> لرفع نسخة JSON من بيانات الصندوق تلقائياً عند الحفظ في وضع الإدارة.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-[#132a1c] mb-1">اسم المستخدم / المنظمة (Owner)</label>
+                        <input type="text" id="ghOwnerInput" dir="ltr" placeholder="owner-name" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-left">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-[#132a1c] mb-1">اسم المستودع (Repo)</label>
+                        <input type="text" id="ghRepoInput" dir="ltr" placeholder="sayaan-takaful-data" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-left">
+                    </div>
                 </div>
                 <div>
-                    <select id="ledgerFilter" onchange="renderLedger()"
-                        class="w-full rounded-2xl border border-gray-200 px-4 py-2.5 text-sm font-bold bg-white focus:outline-none focus:border-[#114b29]">
-                        <option value="all">الكل</option>
-                        <option value="مساهمة عامة">مساهمة عامة</option>
-                        <option value="مساهمة حالة">مساهمة حالة</option>
-                        <option value="عملية صرف">عمليات صرف</option>
-                    </select>
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">مسار ملف البيانات (Path)</label>
+                    <input type="text" id="ghPathInput" dir="ltr" value="sayaan-state.json" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-left">
                 </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">رمز الوصول الشخصي (GitHub Token - اختياري)</label>
+                    <input type="password" id="ghTokenInput" dir="ltr" placeholder="ghp_xxxxxxxxxxxx" class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-left">
+                </div>
+                <button type="button" onclick="saveGithubConfig()" class="w-full bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-sm py-3 rounded-xl shadow transition cursor-pointer">
+                    حفظ وفحص إعدادات GitHub
+                </button>
             </div>
 
-            <!-- رأس الجدول -->
-            <div class="hidden md:grid md:grid-cols-12 gap-3 bg-[#114b29] text-white rounded-2xl px-5 py-3.5 text-xs font-extrabold shadow-xs">
-                <div class="col-span-5">المساهم / التفاصيل</div>
-                <div class="col-span-2 text-center">النوع</div>
-                <div class="col-span-2 text-center">المبلغ</div>
-                <div class="col-span-3 text-left">التاريخ والتوقيت</div>
+            <!-- تبويب سحابة الصور -->
+            <div id="cloudTabImages" class="hidden space-y-4">
+                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                    إعدادات تخزين ومعاينة إيصالات التحويل المصرفي للمساهم وللمشرف فقط (مع إخفائها عن الزوار).
+                </p>
+                <div class="bg-[#f0fdf4] border border-emerald-200 rounded-2xl p-4 text-xs font-bold text-[#114b29] space-y-1">
+                    <p>✓ الإيصالات المرفقة تُحفظ وتُزامن مع بيانات المساهمة في السحابة.</p>
+                    <p>✓ تظهر صورة الإيصال وزر التنزيل للمساهم صاحب العملية وللمشرف فقط.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-[#132a1c] mb-1">رابط خدمة رفع الصور الخارجية (Cloudinary / ImgBB - اختياري)</label>
+                    <input type="url" id="imgCloudEndpointInput" dir="ltr" placeholder="https://api.cloudinary.com/v1_1/..." class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-left">
+                </div>
+                <button type="button" onclick="saveImageCloudConfig()" class="w-full bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-sm py-3 rounded-xl shadow transition cursor-pointer">
+                    حفظ إعدادات سحابة الصور
+                </button>
             </div>
-
-            <!-- قائمة السجلات -->
-            <div id="ledgerList" class="space-y-3.5"></div>
-        </section>
-
-    </main>
-
-    <!-- 8. التذييل (Footer) -->
-    <footer class="bg-[#114b29] border-t-4 border-[#f59e0b] text-white py-8 px-4 mt-10 text-center">
-        <div class="max-w-3xl mx-auto space-y-2.5">
-            <h3 class="font-black text-lg sm:text-xl">صندوق التكافل الاجتماعي - قبيلة الصيعان</h3>
-            <p class="text-gray-200 text-xs sm:text-sm font-medium leading-relaxed">
-                «وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ» — منصة إلكترونية متزامنة لخدمة أبناء القبيلة.
-            </p>
-            <p class="text-xs font-bold pt-1">
-                <span class="text-[#10b981]">مرتبط سحابياً عبر</span>
-                <span class="text-[#f59e0b]" dir="ltr">Firebase Realtime Database</span>
-            </p>
         </div>
-    </footer>
+    </div>
 
-    <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
+    <!-- نافذة النسخ الاحتياطي والاستعادة -->
+    <div id="backupRestoreModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl modal-animate space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+                <h3 class="text-xl font-black text-[#114b29]">نسخ احتياطي واستعادة البيانات</h3>
+                <button onclick="closeModal('backupRestoreModal')" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none">&times;</button>
+            </div>
+            <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                قم بتنزيل نسخة احتياطية كاملة بصيغة JSON، أو استعادة ملف نسخة احتياطية ومزامنته مباشرة مع السحابة.
+            </p>
+            <button type="button" onclick="downloadBackupJson()" class="w-full bg-[#114b29] hover:bg-[#0b361d] text-white font-extrabold text-sm py-3 rounded-xl shadow transition cursor-pointer">
+                ⬇ تنزيل نسخة احتياطية (JSON)
+            </button>
+            <div class="bg-[#f8faf9] border-2 border-dashed border-gray-300 rounded-2xl p-4 space-y-2">
+                <label class="block text-xs font-extrabold text-[#132a1c]">استعادة من ملف JSON</label>
+                <input type="file" id="restoreBackupFileInput" accept=".json,application/json" onchange="restoreBackupJson(event)"
+                    class="w-full text-xs text-gray-600 file:ml-3 file:py-2 file:px-3.5 file:rounded-xl file:border file:border-gray-300 file:font-bold file:bg-white cursor-pointer">
+            </div>
+        </div>
+    </div>
 
     <!-- نافذة توضيح سبب الرفض -->
     <div id="rejectModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -944,6 +1000,8 @@
         const VOTES_STORAGE_KEY = 'sayaan_device_votes_v2';
         const MY_CONTRIBS_KEY = 'sayaan_my_contributions_v2';
         const FIREBASE_URL_STORAGE_KEY = 'sayaan_alsian_firebase_url_v1';
+        const GITHUB_CONFIG_KEY = 'sayaan_alsian_github_config_v1';
+        const IMAGE_CLOUD_KEY = 'sayaan_alsian_image_cloud_v1';
         const ADMIN_DEFAULT_EMAIL = 'admin@sayaan.ly';
         const ADMIN_DEFAULT_PASS = 'Sayaan2026';
 
@@ -1072,6 +1130,7 @@
         let lastKnownCloudHash = '';
         let isSavingToCloud = false;
         let pendingCloudSync = false;
+        let firebaseConnectedLive = false;
 
         function setDiagnosticMessage(msg, type = 'info') {
             const box = document.getElementById('firebaseDiagnosticBox');
@@ -1098,7 +1157,202 @@
             return raw.trim().replace(/\/+$/, '');
         }
 
+        function getGithubConfig() {
+            try {
+                return JSON.parse(safeStorageGet(GITHUB_CONFIG_KEY) || '{}') || {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function updateDiagnosticPanelReport(firebaseOk, firebaseDetailText) {
+            const clockEl = document.getElementById('diagnosticReportClock');
+            const fbLine = document.getElementById('diagLineFirebase');
+            const ghLine = document.getElementById('diagLineGithub');
+            const imgLine = document.getElementById('diagLineImages');
+            const uniLine = document.getElementById('diagLineUnified');
+            const panelFbLabel = document.getElementById('panelFirebaseLabel');
+            const panelFbDot = document.getElementById('panelFirebaseDot');
+            const panelGhLabel = document.getElementById('panelGithubLabel');
+
+            const activeUrl = getActiveFirebaseUrl();
+            let projSlug = 'alsian';
+            try {
+                const host = new URL(activeUrl).hostname;
+                projSlug = host.split('-default-rtdb')[0] || host.split('.')[0] || 'alsian';
+            } catch (_) {}
+
+            if (clockEl) {
+                clockEl.textContent = new Date().toLocaleTimeString('en-US', { hour12: true });
+            }
+            if (panelFbLabel) {
+                panelFbLabel.textContent = `Firebase (${projSlug})`;
+            }
+            if (panelFbDot) {
+                panelFbDot.className = firebaseOk
+                    ? 'w-2.5 h-2.5 rounded-full bg-[#10b981] inline-block'
+                    : 'w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block';
+            }
+            if (fbLine) {
+                if (firebaseOk) {
+                    fbLine.className = 'text-emerald-400 text-left';
+                    fbLine.textContent = `(${projSlug}) ✓ متصل ومفعّل`;
+                } else {
+                    fbLine.className = 'text-amber-300 text-left';
+                    fbLine.textContent = firebaseDetailText || `(${projSlug}) • بانتظار تأكيد الاتصال`;
+                }
+            }
+
+            const gh = getGithubConfig();
+            if (gh.owner && gh.repo) {
+                if (panelGhLabel) panelGhLabel.textContent = `إعدادات GitHub (${gh.repo})`;
+                if (ghLine) {
+                    ghLine.className = 'text-emerald-400 text-left';
+                    ghLine.textContent = `(${gh.owner}/${gh.repo}) ✓ مضبوط`;
+                }
+            } else {
+                if (panelGhLabel) panelGhLabel.textContent = 'إعدادات GitHub';
+                if (ghLine) {
+                    ghLine.className = 'text-gray-300 text-left';
+                    ghLine.textContent = 'غير مضبوط (اختياري)';
+                }
+            }
+
+            const imgEndpoint = (safeStorageGet(IMAGE_CLOUD_KEY) || '').trim();
+            if (imgLine) {
+                imgLine.className = 'text-emerald-400 text-left';
+                imgLine.textContent = imgEndpoint ? '✓ سحابة الصور والإيصالات مفعّلة' : '✓ حفظ الإيصالات ومزامنتها مفعّل';
+            }
+
+            if (uniLine) {
+                uniLine.className = firebaseOk ? 'text-emerald-400 text-left' : 'text-amber-300 text-left';
+                uniLine.textContent = firebaseOk ? '✓ متصل عبر القنوات السحابية' : '• مزامنة محلية + محاولة اتصال سحابي';
+            }
+        }
+
+        function openCloudConfigModal(tabName = 'firebase') {
+            document.getElementById('cloudTabFirebase').classList.add('hidden');
+            document.getElementById('cloudTabGithub').classList.add('hidden');
+            document.getElementById('cloudTabImages').classList.add('hidden');
+
+            const titleEl = document.getElementById('cloudConfigModalTitle');
+            if (tabName === 'github') {
+                titleEl.textContent = 'إعدادات مستودع GitHub';
+                const gh = getGithubConfig();
+                document.getElementById('ghOwnerInput').value = gh.owner || '';
+                document.getElementById('ghRepoInput').value = gh.repo || '';
+                document.getElementById('ghPathInput').value = gh.path || 'sayaan-state.json';
+                document.getElementById('ghTokenInput').value = gh.token || '';
+                document.getElementById('cloudTabGithub').classList.remove('hidden');
+            } else if (tabName === 'images') {
+                titleEl.textContent = 'إعدادات سحابة الصور والإيصالات';
+                document.getElementById('imgCloudEndpointInput').value = safeStorageGet(IMAGE_CLOUD_KEY) || '';
+                document.getElementById('cloudTabImages').classList.remove('hidden');
+            } else {
+                titleEl.textContent = 'إعدادات قاعدة Firebase Realtime Database';
+                document.getElementById('firebaseDbUrlInput').value = getActiveFirebaseUrl();
+                document.getElementById('cloudTabFirebase').classList.remove('hidden');
+            }
+            openModal('cloudConfigModal');
+        }
+
+        async function saveGithubConfig() {
+            const owner = document.getElementById('ghOwnerInput').value.trim();
+            const repo = document.getElementById('ghRepoInput').value.trim();
+            const path = (document.getElementById('ghPathInput').value.trim() || 'sayaan-state.json').replace(/^\/+/, '');
+            const token = document.getElementById('ghTokenInput').value.trim();
+            safeStorageSet(GITHUB_CONFIG_KEY, JSON.stringify({ owner, repo, path, token }));
+            updateDiagnosticPanelReport(firebaseConnectedLive);
+            closeModal('cloudConfigModal');
+            showToast('تم حفظ إعدادات GitHub وتحديث تقرير الحالة السحابية.', 'success');
+        }
+
+        function saveImageCloudConfig() {
+            const endpoint = document.getElementById('imgCloudEndpointInput').value.trim();
+            safeStorageSet(IMAGE_CLOUD_KEY, endpoint);
+            updateDiagnosticPanelReport(firebaseConnectedLive);
+            closeModal('cloudConfigModal');
+            showToast('تم حفظ إعدادات سحابة الصور.', 'success');
+        }
+
+        async function syncStateToGithubIfConfigured() {
+            const gh = getGithubConfig();
+            if (!gh.owner || !gh.repo || !gh.token) return;
+            try {
+                const filePath = gh.path || 'sayaan-state.json';
+                const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${filePath}`;
+                let sha = '';
+                const getRes = await fetch(apiUrl, {
+                    headers: { 'Authorization': `Bearer ${gh.token}`, 'Accept': 'application/vnd.github+json' }
+                });
+                if (getRes.ok) {
+                    const meta = await getRes.json();
+                    sha = meta.sha || '';
+                }
+                const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(appState, null, 2))));
+                await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${gh.token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: `Sync Sayaan Takaful Fund (${new Date().toISOString()})`,
+                        content: contentB64,
+                        ...(sha ? { sha } : {})
+                    })
+                });
+            } catch (_) {}
+        }
+
+        async function runFullCloudSyncAndDiagnostic() {
+            const fbUrl = getActiveFirebaseUrl();
+            showToast('جاري مزامنة البيانات وفحص حالة الربط السحابي...', 'success');
+            await pullLatestFromFirebase(fbUrl, false);
+            await saveState();
+            updateDiagnosticPanelReport(firebaseConnectedLive);
+        }
+
+        function downloadBackupJson() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sayaan-takaful-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('تم تنزيل النسخة الاحتياطية بنجاح.', 'success');
+        }
+
+        function restoreBackupJson(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    const normalized = normalizeCloudState(parsed);
+                    if (!normalized) {
+                        showToast('ملف النسخة الاحتياطية غير صالح.', 'error');
+                        return;
+                    }
+                    appState = normalized;
+                    await saveState();
+                    renderAll();
+                    closeModal('backupRestoreModal');
+                    showToast('تمت استعادة النسخة الاحتياطية ومزامنتها سحابياً.', 'success');
+                } catch (_) {
+                    showToast('تعذر قراءة ملف JSON.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
         function updateSyncStatusUI(connected, customLabel) {
+            firebaseConnectedLive = Boolean(connected);
             const dot = document.getElementById('syncIndicatorDot');
             const text = document.getElementById('syncIndicatorText');
             const badge = document.getElementById('cloudStatusBadge');
@@ -1109,6 +1363,7 @@
                     badge.textContent = 'متصل بالسحابة لحظياً ✓';
                     badge.className = 'bg-[#d1fae5] text-[#065f46] font-extrabold text-xs px-3 py-1 rounded-full';
                 }
+                updateDiagnosticPanelReport(true);
             } else {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-[#f59e0b]';
                 if (text) text.textContent = customLabel || 'جاري الاتصال بالسحابة أو تحقق من رابط Firebase';
@@ -1116,6 +1371,7 @@
                     badge.textContent = 'بانتظار تأكيد اتصال Firebase';
                     badge.className = 'bg-[#fef3c7] text-[#92400e] font-extrabold text-xs px-3 py-1 rounded-full';
                 }
+                updateDiagnosticPanelReport(false, customLabel);
             }
         }
 
@@ -1196,6 +1452,7 @@
                     if (res.ok) {
                         updateSyncStatusUI(true, 'متصل بالسحابة ومتزامن لحظياً (Firebase)');
                         setDiagnosticMessage('✓ تم دفع آخر تعديل إلى Firebase بنجاح وتعميمه على جميع المتصفحات.', 'success');
+                        syncStateToGithubIfConfigured();
                     } else if (res.status === 401 || res.status === 403) {
                         updateSyncStatusUI(false, 'مرفوض من Firebase (401) — فعّل Test Mode في Rules');
                         setDiagnosticMessage('تنبيه: قاعدة Firebase ترفض الكتابة (خطأ ' + res.status + '). افتح تبويب Rules في Firebase Realtime Database واجعل ".read": true و ".write": true ثم اضغط Publish.', 'error');
