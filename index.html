@@ -1662,7 +1662,7 @@
                     const img = new Image();
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
-                        const maxDim = 750;
+                        const maxDim = 1000;
                         let w = img.width;
                         let h = img.height;
                         if (w > maxDim || h > maxDim) {
@@ -1673,7 +1673,7 @@
                         canvas.height = h;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', 0.68));
+                        resolve(canvas.toDataURL('image/jpeg', 0.72));
                     };
                     img.onerror = () => resolve(null);
                     img.src = e.target.result;
@@ -1830,9 +1830,17 @@
                         </div>
                     </div>
                     ${p.note ? `<div class="text-xs bg-gray-50 p-2 rounded-xl text-gray-600">ملاحظة: ${p.note}</div>` : ''}
+                    ${p.receiptImage ? `
+                    <div onclick="previewReceipt('${p.id}', true)" class="relative group cursor-pointer bg-gray-100 border border-amber-300 rounded-2xl p-2 flex items-center gap-3 hover:bg-amber-50 transition">
+                        <img src="${p.receiptImage}" alt="إيصال التحويل" class="w-16 h-16 object-cover rounded-xl border border-gray-300 shrink-0">
+                        <div class="text-xs space-y-0.5">
+                            <div class="font-extrabold text-[#114b29]">صورة إيصال التحويل المصرفي مرفقة</div>
+                            <div class="text-[11px] text-amber-800 font-bold">اضغط هنا لتكبير ومشاهدة الإيصال بوضوح</div>
+                        </div>
+                    </div>` : ''}
                     <div class="grid ${p.receiptImage ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
                         <button type="button" onclick="approvePendingContribution('${p.id}')" class="h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs cursor-pointer">✓ اعتماد</button>
-                        ${p.receiptImage ? `<button type="button" onclick="previewReceipt('${p.id}', true)" class="h-10 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs cursor-pointer">عرض الإيصال</button>` : ''}
+                        ${p.receiptImage ? `<button type="button" onclick="previewReceipt('${p.id}', true)" class="h-10 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs cursor-pointer">تكبير الإيصال</button>` : ''}
                         <button type="button" onclick="rejectPendingContribution('${p.id}')" class="h-10 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer">✕ رفض</button>
                     </div>
                 </div>
