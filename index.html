@@ -1748,27 +1748,31 @@
                 });
 
                 const donorsListHtml = caseTxs.length > 0 ? `
-                    <div class="bg-white/85 border border-emerald-200/80 rounded-2xl p-3 space-y-2">
+                    <div class="bg-white/80 border border-emerald-200/80 rounded-2xl p-3 space-y-2">
                         <div class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseTxs.length}):</div>
-                        <div class="${caseTxs.length > 4 ? 'max-h-44 overflow-y-auto pr-1' : ''} space-y-1.5">
+                        <div class="${caseTxs.length > 4 ? 'max-h-52 overflow-y-auto pr-1' : ''} space-y-2">
                             ${caseTxs.map((tx, idx) => {
                                 const canViewReceipt = tx.receiptData && isAdminMode;
                                 const surplusVal = Number(tx.surplusToGeneral) || 0;
                                 const palette = segmentColors[idx % segmentColors.length];
                                 return `
-                                    <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-2.5 py-2 border border-gray-200 text-xs">
-                                        <div class="flex items-center gap-2 min-w-0">
-                                            <span class="w-3 h-3 rounded-full ${palette.dot} shrink-0 ring-2 ring-white shadow-xs"></span>
-                                            <div class="min-w-0">
-                                                <div class="font-extrabold text-gray-800 truncate">${escapeHtml(tx.donorName)} <span class="text-[11px] font-bold text-gray-500">• ${escapeHtml(tx.branch)}</span></div>
-                                                <div class="text-[10px] text-gray-400" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                    <div class="bg-white rounded-xl px-3 py-2.5 border border-gray-200 text-xs space-y-2">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="flex items-start gap-2 min-w-0 flex-1">
+                                                <span class="w-3 h-3 rounded-full ${palette.dot} shrink-0 mt-1 ring-2 ring-white shadow-xs"></span>
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="font-extrabold text-gray-800 break-words leading-snug">${escapeHtml(tx.donorName)} <span class="text-[11px] font-bold text-gray-500">• ${escapeHtml(tx.branch)}</span></div>
+                                                    <div class="text-[10px] text-gray-400 mt-0.5" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                                </div>
                                             </div>
+                                            <span class="${palette.badge} font-black px-2.5 py-1 rounded-lg border shrink-0">${formatNumber(tx.amount)} د.ل</span>
                                         </div>
-                                        <div class="flex items-center gap-1.5 shrink-0">
-                                            ${surplusVal > 0 ? `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg border border-amber-300">فائض ${formatNumber(surplusVal)} د.ل حوّل للصندوق</span>` : ''}
-                                            ${canViewReceipt ? `<button type="button" onclick="viewReceiptByTxId('${tx.id}')" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg font-bold text-[10px] cursor-pointer">الوصل</button>` : ''}
-                                            <span class="${palette.badge} font-black px-2.5 py-1 rounded-lg border">${formatNumber(tx.amount)} د.ل</span>
-                                        </div>
+                                        ${(surplusVal > 0 || canViewReceipt) ? `
+                                            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-gray-100">
+                                                ${surplusVal > 0 ? `<span class="text-[11px] font-extrabold bg-amber-50 text-amber-900 px-2.5 py-1 rounded-lg border border-amber-300">فائض ${formatNumber(surplusVal)} د.ل حوّل للصندوق</span>` : '<span></span>'}
+                                                ${canViewReceipt ? `<button type="button" onclick="viewReceiptByTxId('${tx.id}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg font-bold text-[10px] cursor-pointer">صورة الوصل</button>` : ''}
+                                            </div>
+                                        ` : ''}
                                     </div>
                                 `;
                             }).join('')}
@@ -2824,4 +2828,3 @@
     </script>
 </body>
 </html>
-```
