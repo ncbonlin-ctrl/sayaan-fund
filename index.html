@@ -357,7 +357,7 @@
                 </button>
             </div>
 
-            <div id="casesContainer" class="space-y-4"></div>
+            <div id="casesContainer" class="flex flex-col gap-5"></div>
         </section>
 
         <!-- سجل المساهمات والعمليات المعتمدة -->
@@ -1701,11 +1701,11 @@
                 const caseContribs = appState.transactions.filter(t => t.targetType === 'case' && t.targetId === c.id);
                 const hasScrollableContribs = caseContribs.length > 4;
                 const cardCompletedStyle = isCompleted
-                    ? 'bg-gradient-to-b from-emerald-50/60 via-white to-emerald-50/40 border-2 border-[#10b981] shadow-lg ring-4 ring-emerald-500/10'
+                    ? 'bg-gradient-to-b from-emerald-50/75 via-white to-emerald-50/50 border-2 border-[#10b981] shadow-xl ring-4 ring-emerald-500/15'
                     : 'bg-white case-framed-card';
 
                 return `
-                <div class="bg-gradient-to-l from-[#f6fbf8] via-white to-[#f8faf8] ledger-item-frame rounded-2xl p-3.5 space-y-2">
+                <article class="${cardCompletedStyle} rounded-3xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
                     <div class="flex items-start justify-between gap-2">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
