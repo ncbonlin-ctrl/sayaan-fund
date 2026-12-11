@@ -2055,6 +2055,69 @@
                     ? 'bg-gradient-to-b from-emerald-50/75 via-white to-emerald-50/50 border-2 border-[#10b981] shadow-xl ring-4 ring-emerald-500/15'
                     : 'bg-white case-framed-card';
 
+                // بناء شرائح وقيم المساهمين الملونة فوق وعلى الشريط المتوهج من الصفر
+                const segmentThemes = [
+                    {
+                        bar: 'bg-gradient-to-l from-amber-500 via-amber-400 to-yellow-300 shadow-[0_0_12px_rgba(245,158,11,0.75)]',
+                        pill: 'bg-amber-100 text-amber-950 border-amber-400 shadow-amber-200/60',
+                        dot: 'bg-amber-500'
+                    },
+                    {
+                        bar: 'bg-gradient-to-l from-emerald-600 via-emerald-500 to-teal-300 shadow-[0_0_12px_rgba(16,185,129,0.75)]',
+                        pill: 'bg-emerald-100 text-emerald-950 border-emerald-400 shadow-emerald-200/60',
+                        dot: 'bg-emerald-500'
+                    },
+                    {
+                        bar: 'bg-gradient-to-l from-sky-600 via-sky-500 to-cyan-300 shadow-[0_0_12px_rgba(14,165,233,0.75)]',
+                        pill: 'bg-sky-100 text-sky-950 border-sky-400 shadow-sky-200/60',
+                        dot: 'bg-sky-500'
+                    },
+                    {
+                        bar: 'bg-gradient-to-l from-purple-600 via-purple-500 to-fuchsia-300 shadow-[0_0_12px_rgba(168,85,247,0.75)]',
+                        pill: 'bg-purple-100 text-purple-950 border-purple-400 shadow-purple-200/60',
+                        dot: 'bg-purple-500'
+                    },
+                    {
+                        bar: 'bg-gradient-to-l from-rose-600 via-rose-500 to-pink-300 shadow-[0_0_12px_rgba(244,63,94,0.75)]',
+                        pill: 'bg-rose-100 text-rose-950 border-rose-400 shadow-rose-200/60',
+                        dot: 'bg-rose-500'
+                    }
+                ];
+
+                const chronologicalContribs = [...caseContribs].reverse();
+                const progressSegments = [];
+                let accAmt = 0;
+
+                chronologicalContribs.forEach((tx, idx) => {
+                    const applied = Math.max(0, (Number(tx.amount) || 0) - (Number(tx.surplusToFund) || 0));
+                    if (applied > 0 && target > 0) {
+                        const rawPct = (applied / target) * 100;
+                        const clampedPct = Math.min(100 - accAmt, rawPct);
+                        accAmt += clampedPct;
+                        progressSegments.push({
+                            amount: applied,
+                            donor: tx.donorName,
+                            widthPct: clampedPct,
+                            theme: segmentThemes[idx % segmentThemes.length]
+                        });
+                    }
+                });
+
+                if (fromFund > 0 && target > 0) {
+                    const fundPct = Math.min(100 - accAmt, (fromFund / target) * 100);
+                    accAmt += fundPct;
+                    progressSegments.push({
+                        amount: fromFund,
+                        donor: 'خزانة الصندوق',
+                        widthPct: fundPct,
+                        theme: {
+                            bar: 'bg-gradient-to-l from-[#114b29] via-[#1e7e48] to-[#d4af37] shadow-[0_0_14px_rgba(212,175,55,0.8)]',
+                            pill: 'bg-[#114b29] text-white border-[#d4af37] shadow-emerald-300/60',
+                            dot: 'bg-[#d4af37]'
+                        }
+                    });
+                }
+
                 return `
                 <article class="${cardCompletedStyle} rounded-3xl p-4 sm:p-5 space-y-3.5 relative overflow-hidden">
                     <div class="flex items-start justify-between gap-2">
@@ -2079,27 +2142,56 @@
 
                     <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(c.description)}</p>
 
-                    <!-- شريط التقدم المالي المتوهج ذو المراحل الثلاث -->
+                    <!-- شريط التقدم المالي المتوهج ذو الشرائح الملونة لكل مساهم -->
                     <div class="bg-[#f8faf8] rounded-2xl p-3.5 border ${isCompleted ? 'border-emerald-300 bg-white/90' : 'border-gray-200'} space-y-2.5">
-                        <div class="flex items-center justify-between text-xs font-extrabold">
-                            <div class="flex items-center gap-2">
-                                <span class="text-gray-700">نسبة التغطية: <span class="text-[#114b29] text-sm">${percent}%</span></span>
-                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${stageBadgeClass}">${stageBadgeText}</span>
-                            </div>
-                            <span class="text-gray-600">${formatNumber(totalFunded)} / ${formatNumber(target)} د.ل</span>
+                        ${isCompleted ? `
+                        <div class="text-center">
+                            <span class="inline-block text-xs sm:text-sm font-extrabold text-[#114b29]">تمت تغطية كامل القيمة ودفعها للمستحق</span>
                         </div>
 
-                        <div class="relative w-full h-4 bg-gray-200/90 rounded-full overflow-hidden p-0.5 shadow-inner">
-                            <div class="relative h-full ${glowStageClass} rounded-full transition-all duration-700 flex items-center justify-end" style="width: ${visualWidthPercent}%">
-                                <div class="progress-shimmer-wave"></div>
-                                <span class="w-2.5 h-2.5 rounded-full bg-white shadow-md ml-0.5 progress-start-beacon shrink-0"></span>
-                            </div>
+                        <div class="relative w-full h-4 bg-gray-200/90 rounded-full overflow-hidden p-0.5 shadow-inner flex items-center">
+                            ${progressSegments.length > 0 ? progressSegments.map((seg, i) => `
+                                <div class="relative h-full ${seg.theme.bar} ${i === 0 ? 'rounded-r-full' : ''} ${i === progressSegments.length - 1 ? 'rounded-l-full' : ''} transition-all duration-700" style="width: ${seg.widthPct}%"></div>
+                            `).join('') : `
+                                <div class="relative h-full ${glowStageClass} rounded-full transition-all duration-700" style="width: 100%"></div>
+                            `}
+                            <div class="progress-shimmer-wave pointer-events-none"></div>
+                        </div>
+                        ` : `
+                        <!-- العنوان في المنتصف فقط وبجانبه النسبة -->
+                        <div class="flex items-center justify-center gap-1.5 text-sm font-black text-[#114b29]">
+                            <span>نسبة التغطية:</span>
+                            <span class="text-base text-emerald-700">${percent}%</span>
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-gray-600">
-                            <span>${isCompleted ? '<strong class="text-emerald-800">✓ اكتمل المبلغ المطلوب</strong>' : `المتبقي: <strong class="text-amber-700">${formatNumber(remaining)} د.ل</strong>`}</span>
-                            ${fromFund > 0 ? `<span class="text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-lg">دعم من خزانة الصندوق: ${formatNumber(fromFund)} د.ل</span>` : ''}
+                        <!-- قيم المساهمين الملونة فوق الشريط مباشرة من الصفر -->
+                        <div class="flex flex-wrap items-center justify-center gap-1.5 min-h-[26px]">
+                            ${progressSegments.length > 0 ? progressSegments.map(seg => `
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black border shadow-xs ${seg.theme.pill}">
+                                    <span class="w-2 h-2 rounded-full ${seg.theme.dot} shrink-0"></span>
+                                    <span>${formatNumber(seg.amount)} د.ل</span>
+                                </span>
+                            `).join('') : `
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-gray-100 text-gray-500 border border-gray-200">
+                                    0 د.ل (في انتظار أول مساهمة)
+                                </span>
+                            `}
                         </div>
+
+                        <!-- الشريط المتوهج المقسم إلى شرائح ملونة مطابقة لكل قيمة -->
+                        <div class="relative w-full h-4 bg-gray-200/90 rounded-full overflow-hidden p-0.5 shadow-inner flex items-center">
+                            ${progressSegments.length > 0 ? progressSegments.map((seg, i) => `
+                                <div class="relative h-full ${seg.theme.bar} ${i === 0 ? 'rounded-r-full' : ''} ${i === progressSegments.length - 1 ? 'rounded-l-full flex items-center justify-end' : ''} transition-all duration-700" style="width: ${Math.max(seg.widthPct, 3)}%">
+                                    ${i === progressSegments.length - 1 ? `<span class="w-2.5 h-2.5 rounded-full bg-white shadow-md ml-0.5 progress-start-beacon shrink-0"></span>` : ''}
+                                </div>
+                            `).join('') : `
+                                <div class="relative h-full ${glowStageClass} rounded-full transition-all duration-700 flex items-center justify-end" style="width: 3%">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-white shadow-md ml-0.5 progress-start-beacon shrink-0"></span>
+                                </div>
+                            `}
+                            <div class="progress-shimmer-wave pointer-events-none"></div>
+                        </div>
+                        `}
                     </div>
 
                     <!-- شريط المساهمين للحالة (مباشر مع شريط تمرير عند تجاوز 4 مساهمين) -->
