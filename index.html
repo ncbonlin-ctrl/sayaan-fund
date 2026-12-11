@@ -598,8 +598,8 @@
                 </div>
 
                 <div id="phoneSenderField" class="hidden space-y-1">
-                    <label class="block text-xs font-bold text-gray-700">رقم الهاتف المحوّل منه *</label>
-                    <input id="senderPhone" type="tel" dir="ltr" placeholder="09XXXXXXXX" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono focus:outline-none focus:border-[#114b29]">
+                    <label class="block text-xs font-bold text-gray-700">رقم الهاتف المحوّل منه (10 أرقام تبدأ بـ 09) *</label>
+                    <input id="senderPhone" type="tel" dir="ltr" maxlength="10" inputmode="numeric" oninput="sanitizeLibyanPhoneInput(this)" placeholder="09XXXXXXXX" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono focus:outline-none focus:border-[#114b29]">
                 </div>
 
                 <div>
@@ -760,8 +760,8 @@
                     <input id="editMyReceiptFile" type="file" accept="image/*" onchange="handleEditMyReceiptSelect(this)" class="w-full text-xs border border-gray-300 rounded-xl p-2 bg-gray-50">
                 </div>
                 <div id="editMyPhoneBox" class="hidden">
-                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف</label>
-                    <input id="editMyPhone" type="tel" dir="ltr" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (10 أرقام تبدأ بـ 09)</label>
+                    <input id="editMyPhone" type="tel" dir="ltr" maxlength="10" inputmode="numeric" oninput="sanitizeLibyanPhoneInput(this)" placeholder="09XXXXXXXX" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">ملاحظة</label>
@@ -817,8 +817,8 @@
                     </select>
                 </div>
                 <div id="adminEditTxPhoneBox" class="hidden">
-                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف المحوّل منه</label>
-                    <input id="adminEditTxPhone" type="tel" dir="ltr" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف المحوّل منه (10 أرقام تبدأ بـ 09)</label>
+                    <input id="adminEditTxPhone" type="tel" dir="ltr" maxlength="10" inputmode="numeric" oninput="sanitizeLibyanPhoneInput(this)" placeholder="09XXXXXXXX" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono">
                 </div>
                 <div id="adminEditTxReceiptBox" class="space-y-1.5">
                     <label class="block text-xs font-bold text-gray-700">صورة الإيصال (تغيير أو إزالة)</label>
@@ -1648,6 +1648,15 @@
             }
         }
 
+        function sanitizeLibyanPhoneInput(inputEl) {
+            if (!inputEl) return;
+            inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 10);
+        }
+
+        function isValidLibyanPhone(phone) {
+            return /^09\d{8}$/.test((phone || '').trim());
+        }
+
         async function handleDonationSubmit(e) {
             e.preventDefault();
             const donorName = document.getElementById('donorName').value.trim();
@@ -1660,6 +1669,12 @@
 
             if (!donorName || !branch || amount <= 0) {
                 showToast('يرجى إكمال جميع الحقول المطلوبة بشكل صحيح', 'error');
+                return;
+            }
+
+            if (paymentMethod.includes('النقال') && !isValidLibyanPhone(senderPhone)) {
+                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                document.getElementById('senderPhone').focus();
                 return;
             }
 
@@ -1975,11 +1990,10 @@
             list.innerHTML = appState.pendingContributions.map(item => `
                 <div class="bg-white border-2 border-amber-300 rounded-2xl p-3.5 shadow-xs space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
-                        <!-- العنوان في المنتصف فقط وبجانبه النسبة والقيمة المطلوبة -->
-                        <div class="flex flex-wrap items-center justify-center gap-2 text-sm font-black text-[#114b29]">
-                            <span>نسبة التغطية: <span class="text-base text-emerald-700">${percent}%</span></span>
-                            <span class="text-gray-300">|</span>
-                            <span class="text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">المطلوب: ${formatNumber(target)} د.ل</span>
+                        <div>
+                            <div class="font-extrabold text-sm text-[#114b29]">${escapeHtml(item.donorName)}</div>
+                            <div class="text-xs text-gray-600 font-bold">الانتماء: ${escapeHtml(item.branch)} • الوجهة: <span class="text-emerald-800">${escapeHtml(item.targetTitle)}</span></div>
+                            <div class="text-[11px] text-gray-500 mt-0.5">طريقة الدفع: ${escapeHtml(item.paymentMethod)}${item.senderPhone ? ` (${escapeHtml(item.senderPhone)})` : ''}</div>
                         </div>
                         <div class="text-left shrink-0">
                             <span class="inline-block bg-emerald-100 text-emerald-900 font-black text-sm px-3 py-1 rounded-xl">${formatNumber(item.amount)} د.ل</span>
@@ -2141,6 +2155,15 @@
                     </div>
 
                     <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(c.description)}</p>
+
+                    <!-- بطاقة القيمة المطلوبة بالكامل في مكان مميز -->
+                    <div class="bg-gradient-to-l from-amber-50 via-[#fffbeb] to-emerald-50/70 border-2 border-[#d4af37]/70 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 shadow-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#d4af37] shrink-0"></span>
+                            <span class="text-xs sm:text-sm font-extrabold text-[#114b29]">القيمة المطلوبة للحالة بالكامل:</span>
+                        </div>
+                        <span class="bg-[#114b29] text-[#f59e0b] border border-[#d4af37] font-black text-sm sm:text-base px-3.5 py-1 rounded-xl shadow-xs shrink-0">${formatNumber(target)} د.ل</span>
+                    </div>
 
                     <!-- شريط التقدم المالي المتوهج ذو الشرائح الملونة لكل مساهم -->
                     <div class="bg-[#f8faf8] rounded-2xl p-3.5 border ${isCompleted ? 'border-emerald-300 bg-white/90' : 'border-gray-200'} space-y-2.5">
@@ -2508,6 +2531,14 @@
             if (idx === -1) return;
             const oldTx = appState.transactions[idx];
 
+            const editMethod = document.getElementById('editMyPaymentMethod').value;
+            const editPhone = document.getElementById('editMyPhone').value.trim();
+            if (editMethod.includes('النقال') && !isValidLibyanPhone(editPhone)) {
+                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                document.getElementById('editMyPhone').focus();
+                return;
+            }
+
             if (oldTx.targetType === 'case' && oldTx.targetId) {
                 const c = appState.cases.find(x => x.id === oldTx.targetId);
                 if (c) {
@@ -2548,8 +2579,8 @@
                 targetType,
                 targetId,
                 targetTitle,
-                paymentMethod: document.getElementById('editMyPaymentMethod').value,
-                senderPhone: document.getElementById('editMyPhone').value.trim(),
+                paymentMethod: editMethod,
+                senderPhone: editPhone,
                 note: document.getElementById('editMyNote').value.trim(),
                 receiptData,
                 timestamp: getFormattedNow()
@@ -2747,6 +2778,14 @@
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx) return;
 
+            const adminMethod = document.getElementById('adminEditTxPaymentMethod').value;
+            const adminPhone = document.getElementById('adminEditTxPhone').value.trim();
+            if (adminMethod.includes('النقال') && !isValidLibyanPhone(adminPhone)) {
+                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                document.getElementById('adminEditTxPhone').focus();
+                return;
+            }
+
             if (tx.targetType === 'case' && tx.targetId) {
                 const oldCase = appState.cases.find(x => x.id === tx.targetId);
                 if (oldCase) {
@@ -2797,8 +2836,8 @@
             tx.targetId = targetId;
             tx.targetTitle = targetTitle;
             tx.surplusToFund = surplusToFund;
-            tx.paymentMethod = document.getElementById('adminEditTxPaymentMethod').value;
-            tx.senderPhone = document.getElementById('adminEditTxPhone').value.trim();
+            tx.paymentMethod = adminMethod;
+            tx.senderPhone = adminPhone;
             tx.note = document.getElementById('adminEditTxNote').value.trim();
             tx.receiptData = receiptData;
 
