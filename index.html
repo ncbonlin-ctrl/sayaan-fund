@@ -1737,40 +1737,37 @@
                     ? 'bg-gradient-to-b from-[#f0fdf4] via-white to-[#ecfdf5] border-2 border-[#10b981] shadow-xl ring-2 ring-[#d4af37]/40'
                     : cardThemes[caseIndex % cardThemes.length];
 
-                // شرائح الشريط المتوهج لكل مساهمة
+                // شرائح الشريط المتوهج لكل مساهمة (باللون فقط دون قيم فوق الشريط)
                 let segmentsHtml = '';
-                let badgesHtml = '';
                 caseTxs.forEach((tx, idx) => {
                     const credited = Number(tx.creditedAmount !== undefined ? tx.creditedAmount : tx.amount) || 0;
                     if (credited <= 0) return;
                     const segPct = Math.min(100, (credited / target) * 100);
                     const palette = segmentColors[idx % segmentColors.length];
-                    segmentsHtml += `<div style="width: ${segPct}%; background: ${palette.bg};" class="h-full relative shrink-0 transition-all duration-500"><div class="progress-shimmer-wave"></div></div>`;
-                    badgesHtml += `
-                        <span class="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full border ${palette.badge}">
-                            <span class="w-1.5 h-1.5 rounded-full ${palette.dot}"></span>
-                            <span>${formatNumber(credited)} د.ل</span>
-                        </span>
-                    `;
+                    segmentsHtml += `<div title="${escapeHtml(tx.donorName)}: ${formatNumber(credited)} د.ل" style="width: ${segPct}%; background: ${palette.bg};" class="h-full relative shrink-0 transition-all duration-500"><div class="progress-shimmer-wave"></div></div>`;
                 });
 
                 const donorsListHtml = caseTxs.length > 0 ? `
                     <div class="bg-white/85 border border-emerald-200/80 rounded-2xl p-3 space-y-2">
                         <div class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseTxs.length}):</div>
                         <div class="${caseTxs.length > 4 ? 'max-h-44 overflow-y-auto pr-1' : ''} space-y-1.5">
-                            ${caseTxs.map(tx => {
+                            ${caseTxs.map((tx, idx) => {
                                 const canViewReceipt = tx.receiptData && (isAdminMode || myContribs[tx.id] !== undefined);
                                 const surplusVal = Number(tx.surplusToGeneral) || 0;
+                                const palette = segmentColors[idx % segmentColors.length];
                                 return `
-                                    <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-2.5 py-2 border border-gray-100 text-xs">
-                                        <div class="min-w-0">
-                                            <div class="font-extrabold text-gray-800 truncate">${escapeHtml(tx.donorName)} <span class="text-[11px] font-bold text-gray-500">• ${escapeHtml(tx.branch)}</span></div>
-                                            <div class="text-[10px] text-gray-400" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                    <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-2.5 py-2 border border-gray-200 text-xs">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="w-3 h-3 rounded-full ${palette.dot} shrink-0 ring-2 ring-white shadow-xs"></span>
+                                            <div class="min-w-0">
+                                                <div class="font-extrabold text-gray-800 truncate">${escapeHtml(tx.donorName)} <span class="text-[11px] font-bold text-gray-500">• ${escapeHtml(tx.branch)}</span></div>
+                                                <div class="text-[10px] text-gray-400" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                            </div>
                                         </div>
                                         <div class="flex items-center gap-1.5 shrink-0">
                                             ${surplusVal > 0 ? `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-lg border border-amber-300">فائض ${formatNumber(surplusVal)} د.ل حوّل للصندوق</span>` : ''}
                                             ${canViewReceipt ? `<button type="button" onclick="viewReceiptByTxId('${tx.id}')" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg font-bold text-[10px] cursor-pointer">الوصل</button>` : ''}
-                                            <span class="bg-emerald-100 text-emerald-900 font-black px-2.5 py-1 rounded-lg">${formatNumber(tx.amount)} د.ل</span>
+                                            <span class="${palette.badge} font-black px-2.5 py-1 rounded-lg border">${formatNumber(tx.amount)} د.ل</span>
                                         </div>
                                     </div>
                                 `;
@@ -1836,8 +1833,6 @@
                                     <span class="text-amber-700">المطلوب: ${formatNumber(target)} د.ل</span>
                                 </div>
                             `}
-
-                            ${badgesHtml ? `<div class="flex flex-wrap items-center justify-center gap-1.5">${badgesHtml}</div>` : ''}
 
                             <div class="w-full h-4 bg-gray-200/90 rounded-full overflow-hidden flex items-center p-0.5 border border-gray-300/70 relative shadow-inner">
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-400 progress-start-beacon shrink-0 ml-0.5"></span>
