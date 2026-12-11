@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1796950407566,
+  "updatedAt": 1796950415810,
   "cases": [
     {
       "approveVotes": 42,
@@ -26,7 +26,8 @@
       "title": "المساهمة في إتمام صلح ودية شرعية"
     }
   ],
-  "pendingContributions": [
+  "pendingContributions": [],
+  "approvedTransactions": [
     {
       "id": "contrib_1796950350017",
       "name": "A jcf",
@@ -42,10 +43,11 @@
       "note": "",
       "date": "2026/12/11 - 02:52 ص",
       "editCount": 0,
-      "isRecycledEdit": false
-    }
-  ],
-  "approvedTransactions": [
+      "isRecycledEdit": false,
+      "appliedToCase": 89588998,
+      "surplusToFund": 0,
+      "approvedAt": "2026/12/11 - 02:53 ص"
+    },
     {
       "amount": 25000,
       "branch": "إدارة الصندوق",
