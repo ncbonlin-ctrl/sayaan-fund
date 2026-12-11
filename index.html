@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -256,6 +257,59 @@
                     </svg>
                     <span>نسخ احتياطي واستعادة</span>
                 </button>
+            </div>
+
+            <!-- كشف الحساب المالي الشهري (خاص بوضع الإدارة ولا يظهر للزوار) -->
+            <div class="max-w-2xl mx-auto bg-[#061c12]/95 border-2 border-[#d4af37]/50 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/25 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-5 rounded-full bg-[#f59e0b]"></span>
+                        <h3 class="text-sm sm:text-base font-black text-white">كشف الحساب المالي الشهري للصندوق</h3>
+                    </div>
+                    <span class="bg-amber-500/20 text-[#f59e0b] border border-[#f59e0b]/40 text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                        🔒 سري • يظهر للإدارة فقط
+                    </span>
+                </div>
+
+                <!-- ملخص الخزانة الفعلي -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="bg-[#0b2b1c] border border-emerald-500/25 rounded-xl p-2.5">
+                        <div class="text-[10px] text-emerald-200/80 font-bold">إجمالي وارد الصندوق</div>
+                        <div id="stmtTotalIn" class="text-xs sm:text-sm font-black text-emerald-400 mt-0.5">0 د.ل</div>
+                    </div>
+                    <div class="bg-[#0b2b1c] border border-red-400/25 rounded-xl p-2.5">
+                        <div class="text-[10px] text-red-200/80 font-bold">المصروف من الخزانة</div>
+                        <div id="stmtTotalOut" class="text-xs sm:text-sm font-black text-red-400 mt-0.5">0 د.ل</div>
+                    </div>
+                    <div class="bg-[#0b2b1c] border border-amber-400/25 rounded-xl p-2.5">
+                        <div class="text-[10px] text-amber-200/80 font-bold">إجمالي دعم الحالات</div>
+                        <div id="stmtCasesSupport" class="text-xs sm:text-sm font-black text-amber-300 mt-0.5">0 د.ل</div>
+                    </div>
+                    <div class="bg-[#0f3824] border border-[#d4af37]/50 rounded-xl p-2.5">
+                        <div class="text-[10px] text-[#f59e0b] font-bold">صافي رصيد الخزانة</div>
+                        <div id="stmtNetBalance" class="text-xs sm:text-sm font-black text-white mt-0.5">0 د.ل</div>
+                    </div>
+                </div>
+
+                <!-- جدول كشف الحساب الشهري -->
+                <div class="overflow-x-auto rounded-xl border border-emerald-500/30">
+                    <table class="w-full text-right border-collapse text-[11px] sm:text-xs">
+                        <thead>
+                            <tr class="bg-[#12452b] text-[#f59e0b] font-extrabold border-b border-emerald-500/30">
+                                <th class="py-2.5 px-3">الشهر / الفترة</th>
+                                <th class="py-2.5 px-2.5">إجمالي المساهمات</th>
+                                <th class="py-2.5 px-2.5">المصروف من الصندوق</th>
+                                <th class="py-2.5 px-2.5">المدفوع للحالات</th>
+                                <th class="py-2.5 px-3">صافي الشهر</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyStatementBody" class="divide-y divide-emerald-500/20 text-white font-bold">
+                        </tbody>
+                    </table>
+                </div>
+                <p id="monthlyStatementNote" class="text-[11px] text-emerald-200/75 leading-relaxed">
+                    • يتم تحديث هذا الكشف تلقائياً كل شهر مع كل مساهمة معتمدة أو عملية صرف من خزانة الصندوق العام.
+                </p>
             </div>
 
             <!-- تقرير حالة الربط السحابي الفعلي -->
@@ -1607,6 +1661,31 @@
         // =========================================================
         // الحسابات المالية وإعادة الاحتساب الدقيق
         // =========================================================
+        function isFundDisbursementTx(tx) {
+            if (!tx) return false;
+            return String(tx.id || '').startsWith('tx_fund_')
+                || tx.branch === 'إدارة الصندوق'
+                || tx.donorName === 'صرف من خزانة الصندوق العام';
+        }
+
+        function extractMonthKey(timestamp) {
+            const match = String(timestamp || '').match(/(\d{4})-(\d{2})/);
+            if (match) return `${match[1]}-${match[2]}`;
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function formatArabicMonthLabel(monthKey) {
+            const monthsAr = {
+                '01': 'يناير', '02': 'فبراير', '03': 'مارس', '04': 'أبريل',
+                '05': 'مايو', '06': 'يونيو', '07': 'يوليو', '08': 'أغسطس',
+                '09': 'سبتمبر', '10': 'أكتوبر', '11': 'نوفمبر', '12': 'ديسمبر'
+            };
+            const parts = String(monthKey).split('-');
+            if (parts.length !== 2) return monthKey;
+            return `${monthsAr[parts[1]] || parts[1]} ${parts[0]}`;
+        }
+
         function recalculateCaseTotalsFromTransactions() {
             if (!Array.isArray(appState.cases)) return;
             appState.cases.forEach(c => {
@@ -1623,30 +1702,133 @@
             let totalCollected = 0;
             let generalContributions = 0;
             let surplusFromCompletedCases = 0;
+            let totalDisbursedFromFund = 0;
             let totalAllocated = 0;
 
             appState.transactions.forEach(tx => {
                 const amt = Number(tx.amount) || 0;
-                totalCollected += amt;
-                if (tx.targetType === 'general') {
-                    generalContributions += amt;
+                if (isFundDisbursementTx(tx)) {
+                    // الصرف من خزانة الصندوق العام يُخصم من الخزانة ويُضاف لدعم الحالة
+                    totalDisbursedFromFund += amt;
+                    totalAllocated += amt;
                 } else {
-                    const credited = tx.creditedAmount !== undefined ? Number(tx.creditedAmount) : amt;
-                    const surplus = tx.surplusToGeneral !== undefined ? Number(tx.surplusToGeneral) : Math.max(0, amt - credited);
-                    totalAllocated += credited;
-                    surplusFromCompletedCases += surplus;
+                    totalCollected += amt;
+                    if (tx.targetType === 'general') {
+                        generalContributions += amt;
+                    } else {
+                        const credited = tx.creditedAmount !== undefined ? Number(tx.creditedAmount) : amt;
+                        const surplus = tx.surplusToGeneral !== undefined ? Number(tx.surplusToGeneral) : Math.max(0, amt - credited);
+                        totalAllocated += credited;
+                        surplusFromCompletedCases += surplus;
+                    }
                 }
             });
 
-            const availableBalance = generalContributions + surplusFromCompletedCases;
+            const totalFundInflow = generalContributions + surplusFromCompletedCases;
+            const availableBalance = Math.max(0, totalFundInflow - totalDisbursedFromFund);
             const completedCasesCount = appState.cases.filter(c => Number(c.collectedAmount) >= Number(c.targetAmount)).length;
 
             return {
                 availableBalance,
+                totalFundInflow,
+                totalDisbursedFromFund,
                 totalCollected,
                 totalAllocated,
                 completedCasesCount
             };
+        }
+
+        function renderAdminMonthlyStatement(stats) {
+            const tbody = document.getElementById('monthlyStatementBody');
+            if (!tbody) return;
+
+            const stmtTotalIn = document.getElementById('stmtTotalIn');
+            const stmtTotalOut = document.getElementById('stmtTotalOut');
+            const stmtCasesSupport = document.getElementById('stmtCasesSupport');
+            const stmtNetBalance = document.getElementById('stmtNetBalance');
+
+            if (stmtTotalIn) stmtTotalIn.textContent = `${formatNumber(stats.totalFundInflow)} د.ل`;
+            if (stmtTotalOut) stmtTotalOut.textContent = `${formatNumber(stats.totalDisbursedFromFund)} د.ل`;
+            if (stmtCasesSupport) stmtCasesSupport.textContent = `${formatNumber(stats.totalAllocated)} د.ل`;
+            if (stmtNetBalance) stmtNetBalance.textContent = `${formatNumber(stats.availableBalance)} د.ل`;
+
+            const monthlyMap = {};
+            appState.transactions.forEach(tx => {
+                const mKey = extractMonthKey(tx.timestamp);
+                if (!monthlyMap[mKey]) {
+                    monthlyMap[mKey] = {
+                        monthKey: mKey,
+                        totalContributions: 0,
+                        fundInflow: 0,
+                        fundDisbursed: 0,
+                        casesPaid: 0,
+                        txCount: 0,
+                        isSample: false
+                    };
+                }
+                const row = monthlyMap[mKey];
+                const amt = Number(tx.amount) || 0;
+                row.txCount += 1;
+
+                if (isFundDisbursementTx(tx)) {
+                    row.fundDisbursed += amt;
+                    row.casesPaid += amt;
+                } else {
+                    row.totalContributions += amt;
+                    if (tx.targetType === 'general') {
+                        row.fundInflow += amt;
+                    } else {
+                        const credited = tx.creditedAmount !== undefined ? Number(tx.creditedAmount) : amt;
+                        const surplus = tx.surplusToGeneral !== undefined ? Number(tx.surplusToGeneral) : Math.max(0, amt - credited);
+                        row.fundInflow += surplus;
+                        row.casesPaid += credited;
+                    }
+                }
+            });
+
+            const rows = Object.values(monthlyMap).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+
+            // إدراج صف كشف مؤقت توضيحي للشهر السابق إذا كان هناك شهر واحد فقط لإظهار الشكل التنظيمي الكامل
+            if (rows.length <= 1) {
+                const refKey = rows.length === 1 ? rows[0].monthKey : extractMonthKey('');
+                const [yStr, mStr] = refKey.split('-');
+                let prevY = Number(yStr);
+                let prevM = Number(mStr) - 1;
+                if (prevM < 1) {
+                    prevM = 12;
+                    prevY -= 1;
+                }
+                const sampleKey = `${prevY}-${String(prevM).padStart(2, '0')}`;
+                rows.push({
+                    monthKey: sampleKey,
+                    totalContributions: 25000,
+                    fundInflow: 15000,
+                    fundDisbursed: 5000,
+                    casesPaid: 15000,
+                    txCount: 4,
+                    isSample: true
+                });
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                const netMonth = r.fundInflow - r.fundDisbursed;
+                const netColor = netMonth >= 0 ? 'text-emerald-300' : 'text-red-300';
+                return `
+                    <tr class="${r.isSample ? 'bg-amber-950/30' : 'bg-[#082417] hover:bg-[#0d3321]'} transition-colors">
+                        <td class="py-2.5 px-3">
+                            <div class="font-extrabold text-white">${formatArabicMonthLabel(r.monthKey)}</div>
+                            ${r.isSample
+                                ? `<span class="inline-block mt-0.5 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-400/40 px-1.5 py-0.2 rounded">كشف مؤقت توضيحي</span>`
+                                : `<span class="text-[10px] text-emerald-300/75">${r.txCount} حركة مالية</span>`
+                            }
+                        </td>
+                        <td class="py-2.5 px-2.5 text-emerald-300">${formatNumber(r.totalContributions)} د.ل</td>
+                        <td class="py-2.5 px-2.5 text-red-300">-${formatNumber(r.fundDisbursed)} د.ل</td>
+                        <td class="py-2.5 px-2.5 text-amber-300">${formatNumber(r.casesPaid)} د.ل</td>
+                        <td class="py-2.5 px-3 font-black ${netColor}" dir="ltr">${netMonth >= 0 ? '+' : ''}${formatNumber(netMonth)} د.ل</td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         // =========================================================
@@ -1659,6 +1841,10 @@
             document.getElementById('totalCollectedDisplay').textContent = `${formatNumber(stats.totalCollected)} د.ل`;
             document.getElementById('totalAllocatedDisplay').textContent = `${formatNumber(stats.totalAllocated)} د.ل`;
             document.getElementById('completedCasesCountDisplay').textContent = stats.completedCasesCount;
+
+            if (isAdminMode) {
+                renderAdminMonthlyStatement(stats);
+            }
 
             document.getElementById('bankNameLabel').textContent = appState.paymentAccounts.bankName;
             document.getElementById('bankAccountDisplay').textContent = appState.paymentAccounts.bankAccount;
@@ -2968,3 +3154,4 @@
     </script>
 </body>
 </html>
+```
