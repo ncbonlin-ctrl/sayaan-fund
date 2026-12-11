@@ -371,7 +371,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input id="ledgerSearchInput" type="text" oninput="renderLedger()" placeholder="ابحث بالاسم أو اللحمة أو الحالة..." class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-[#114b29]">
+                <input id="ledgerSearchInput" type="text" oninput="renderLedger()" placeholder="ابحث بالاسم أو الانتماء أو الحالة..." class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-[#114b29]">
                 <select id="ledgerFilterSelect" onchange="renderLedger()" class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
                     <option value="all">الكل</option>
                     <option value="general">مساهمات الصندوق العامة</option>
@@ -747,8 +747,6 @@
                         <option value="النقال (تحويل رصيد)">النقال (تحويل رصيد)</option>
                     </select>
                 </div>
-                <div id="editMyReceiptBox" class="space-y-1.5">
-                    <label class="block text-xs font-bold text-gray-700">تحديث أو مشاهدة صورة الإيصال</label>
                 <div id="editMyReceiptBox" class="space-y-2">
                     <label class="block text-xs font-bold text-gray-700">تحديث أو مشاهدة صورة الإيصال</label>
                     <div id="editMyCurrentReceiptPreview" class="hidden rounded-xl border border-gray-200 bg-gray-50 p-2.5 text-center space-y-2">
@@ -845,7 +843,7 @@
         </div>
     </div>
 
-    <!-- 11ب. نافذة صرف من رصيد الصندوق للحالة (للإدارة) -->
+    <!-- 12. نافذة صرف من رصيد الصندوق للحالة (للإدارة) -->
     <div id="disburseFromFundModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-[#d4af37] modal-animate space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
@@ -882,7 +880,60 @@
         </div>
     </div>
 
-    <!-- 15. نافذة مؤشر التحميل والرفع المباشر إلى سحابة Firebase -->
+    <!-- 13. نافذة إدخال سبب عدم الموافقة عند التصويت -->
+    <div id="voteNoReasonModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-red-600 modal-animate space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-lg font-extrabold text-red-800">تسجيل سبب عدم الموافقة</h3>
+                <button type="button" onclick="closeModal('voteNoReasonModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
+            </div>
+            <form onsubmit="submitNoVoteReason(event)" class="space-y-3">
+                <input id="voteNoCaseIdInput" type="hidden">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">اسم المصوّت (اختياري)</label>
+                    <input id="voteNoAuthorInput" type="text" placeholder="عضو من القبيلة" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-red-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">سبب عدم الموافقة *</label>
+                    <textarea id="voteNoReasonInput" rows="3" required placeholder="اكتب سبب عدم الموافقة بوضوح وموضوعية..." class="w-full border border-gray-300 rounded-xl p-3 text-sm focus:outline-none focus:border-red-600"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="submit" class="h-11 bg-red-700 hover:bg-red-800 text-white font-extrabold rounded-xl text-xs cursor-pointer">
+                        تأكيد التصويت وإدراج السبب
+                    </button>
+                    <button type="button" onclick="closeModal('voteNoReasonModal')" class="h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 14. نافذة معاينة الإيصال المصرفي -->
+    <div id="receiptPreviewModal" class="hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-5 shadow-2xl border-2 border-[#114b29] modal-animate space-y-3 text-center">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h3 class="text-base font-extrabold text-[#114b29]">معاينة إيصال التحويل</h3>
+                <button type="button" onclick="closeModal('receiptPreviewModal')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
+            </div>
+            <div id="receiptPreviewContent" class="flex items-center justify-center bg-gray-50 rounded-2xl p-2 min-h-[150px]"></div>
+            <button type="button" onclick="closeModal('receiptPreviewModal')" class="w-full h-10 bg-[#114b29] text-white font-bold rounded-xl text-xs cursor-pointer">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- 15. نافذة التأكيد المخصصة -->
+    <div id="customConfirmModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 text-center">
+            <h3 id="confirmModalTitle" class="text-lg font-extrabold text-[#114b29]">تأكيد</h3>
+            <p id="confirmModalMessage" class="text-xs text-gray-600 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="confirmModalYesBtn" type="button" class="h-10 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer">نعم، تأكيد</button>
+                <button type="button" onclick="closeModal('customConfirmModal')" class="h-10 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs cursor-pointer">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 16. نافذة مؤشر التحميل والرفع المباشر إلى سحابة Firebase -->
     <div id="cloudUploadOverlay" class="hidden fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border-2 border-[#114b29] modal-animate text-center space-y-4">
             <div class="w-16 h-16 mx-auto rounded-full bg-[#f0fdf4] border-4 border-[#10b981]/30 flex items-center justify-center">
@@ -904,236 +955,451 @@
 
     <script>
         // =========================================================
-        // الثوابت وحالة التطبيق الأساسية
+        // الثوابت وحالة التطبيق
         // =========================================================
-        const STORAGE_KEY = 'sayaan_takaful_state_v4';
-        const MY_CONTRIBS_KEY = 'sayaan_my_contribs_v4';
-        const VOTES_KEY = 'sayaan_user_votes_v4';
-        const GH_CONFIG_KEY = 'sayaan_github_config_v1';
-        const CLD_CONFIG_KEY = 'sayaan_cloudinary_config_v1';
+        const STORAGE_KEY = 'sayaan_fund_state_v1';
+        const MY_CONTRIBS_KEY = 'sayaan_my_contribs_v1';
+        const VOTES_KEY = 'sayaan_user_votes_v1';
+        const FB_URL_KEY = 'sayaan_firebase_url_v1';
+        const GH_CFG_KEY = 'sayaan_github_cfg_v1';
+        const CLD_CFG_KEY = 'sayaan_cloudinary_cfg_v1';
+
         const DEFAULT_FIREBASE_URL = 'https://alsian-10b23-default-rtdb.firebaseio.com';
-        const FIREBASE_URL_KEY = 'sayaan_firebase_url_v1';
-
-        const ADMIN_EMAIL = 'admin@alsian.ly';
-        const ADMIN_PASS = 'alsian2026';
-
-        let isAdminMode = false;
-        let memoryFallback = {};
-        let liveEventSource = null;
-        let lastKnownPendingIds = new Set();
-        const inFlightPendingIds = new Set();
-
-        const DEFAULT_CLOUDINARY_CONFIG = {
+        const DEFAULT_CLOUDINARY = {
             cloudName: 'gccyljpr',
             uploadPreset: 'pdtymqpb',
             folder: 'sayaan-receipts'
         };
 
-        const DEFAULT_STATE = {
-            updatedAt: 1700000000000,
-            cloudinaryConfig: { ...DEFAULT_CLOUDINARY_CONFIG },
-            paymentAccounts: {
-                bankName: 'الجمهورية',
-                bankAccount: '0041-882910-001',
-                libyanaPhone: '092-0000000',
-                almadarPhone: '091-0000000'
-            },
-            cases: [
-                {
-                    id: 'case_1',
-                    title: 'علاج مريض أورام - مستشفى طرابلس الطبي',
-                    category: 'حالة أورام',
-                    description: 'حالة مستعجلة لأحد أبناء القبيلة يحتاج إلى جلسات علاج كيماوي وأدوية غير متوفرة حالياً.',
-                    targetAmount: 15000,
-                    collectedAmount: 9500,
-                    fromFundAmount: 0,
-                    yesVotes: 42,
-                    noVotes: 2,
-                    createdAt: '2026-05-01'
-                },
-                {
-                    id: 'case_2',
-                    title: 'مساهمة صلح ودية شرعية - المنطقة الغربية',
-                    category: 'مساهمة دية',
-                    description: 'استكمال مبلغ الدية المتفق عليه لإتمام الصلح وعتق الرقبة بين العائلتين.',
-                    targetAmount: 50000,
-                    collectedAmount: 32000,
-                    fromFundAmount: 0,
-                    yesVotes: 68,
-                    noVotes: 1,
-                    createdAt: '2026-05-03'
-                }
-            ],
-            transactions: [
-                {
-                    id: 'tx_init_1',
-                    donorName: 'الحاج سالم عبد الله الصيعاني',
-                    branch: 'أولاد شرادة',
-                    amount: 5000,
-                    targetType: 'general',
-                    targetTitle: 'خزانة الصندوق العامة',
-                    paymentMethod: 'المصرف (تحويل مصرفي)',
-                    note: 'مساهمة تأسيسية لصندوق القبيلة',
-                    timestamp: '2026-05-01 10:30 ص',
-                    surplusToFund: 0,
-                    receiptData: ''
-                },
-                {
-                    id: 'tx_init_2',
-                    donorName: 'د. مفتاح المبروك الصيعاني',
-                    branch: 'الهمايلة',
-                    amount: 9500,
-                    targetType: 'case',
-                    targetId: 'case_1',
-                    targetTitle: 'علاج مريض أورام - مستشفى طرابلس الطبي',
-                    paymentMethod: 'المصرف (تحويل مصرفي)',
-                    note: 'نسأل الله له الشفاء العاجل',
-                    timestamp: '2026-05-02 04:15 م',
-                    surplusToFund: 0,
-                    receiptData: ''
-                }
-            ],
-            pendingContributions: []
-        };
+        let isAdminMode = false;
+        let isSyncingNow = false;
+        let liveEventSource = null;
 
-        // =========================================================
-        // دوال التخزين الآمن
-        // =========================================================
-        function safeStorageGet(key) {
-            try { return localStorage.getItem(key); } catch (_) { return memoryFallback[key] || null; }
+        function safeStorageGet(k) {
+            try { return localStorage.getItem(k); } catch (e) { return null; }
         }
-        function safeStorageSet(key, val) {
-            memoryFallback[key] = val;
-            try { localStorage.setItem(key, val); } catch (_) {}
+        function safeStorageSet(k, v) {
+            try { localStorage.setItem(k, v); } catch (e) {}
         }
 
-        function loadInitialState() {
-            try {
-                const raw = safeStorageGet(STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-                const parsed = JSON.parse(raw);
-                return {
-                    updatedAt: parsed.updatedAt || Date.now(),
-                    cloudinaryConfig: parsed.cloudinaryConfig || getCloudinaryConfig() || { ...DEFAULT_CLOUDINARY_CONFIG },
-                    paymentAccounts: parsed.paymentAccounts || DEFAULT_STATE.paymentAccounts,
-                    cases: Array.isArray(parsed.cases) ? parsed.cases : DEFAULT_STATE.cases,
-                    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : DEFAULT_STATE.transactions,
-                    pendingContributions: Array.isArray(parsed.pendingContributions) ? parsed.pendingContributions : []
-                };
-            } catch (_) {
-                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        function getInitialState() {
+            const saved = safeStorageGet(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.cases)) {
+                        return {
+                            paymentAccounts: parsed.paymentAccounts || {
+                                bankName: 'الجمهورية',
+                                bankAccount: '0041-882910-001',
+                                libyanaPhone: '092-0000000',
+                                almadarPhone: '091-0000000'
+                            },
+                            cases: parsed.cases || [],
+                            transactions: parsed.transactions || [],
+                            pendingContributions: parsed.pendingContributions || [],
+                            cloudinaryConfig: parsed.cloudinaryConfig || DEFAULT_CLOUDINARY
+                        };
+                    }
+                } catch (e) {}
             }
+            return {
+                paymentAccounts: {
+                    bankName: 'الجمهورية',
+                    bankAccount: '0041-882910-001',
+                    libyanaPhone: '092-0000000',
+                    almadarPhone: '091-0000000'
+                },
+                cases: [
+                    {
+                        id: 'case_default_1',
+                        title: 'علاج مريض أورام - مستشفى طرابلس',
+                        category: 'حالة أورام',
+                        description: 'حالة إنسانية لأحد أبناء القبيلة يحتاج إلى جلسات علاج كيماوي وفحوصات عاجلة.',
+                        targetAmount: 5000,
+                        collectedAmount: 0,
+                        fromFundAmount: 0,
+                        yesVotes: 12,
+                        noVotes: 0,
+                        noReasons: [],
+                        createdAt: '2026-05-01'
+                    }
+                ],
+                transactions: [
+                    {
+                        id: 'tx_init_1',
+                        donorName: 'مساهمة تأسيسية - أهل الخير',
+                        branch: 'الهمايلة',
+                        amount: 5000,
+                        targetType: 'general',
+                        targetId: '',
+                        targetTitle: 'خزانة الصندوق العامة',
+                        surplusToFund: 0,
+                        paymentMethod: 'المصرف (تحويل مصرفي)',
+                        senderPhone: '',
+                        note: 'رصيد افتتاحي للصندوق',
+                        receiptData: '',
+                        timestamp: '2026-05-01 10:30 ص'
+                    }
+                ],
+                pendingContributions: [],
+                cloudinaryConfig: DEFAULT_CLOUDINARY
+            };
         }
 
-        let appState = loadInitialState();
+        let appState = getInitialState();
 
         // =========================================================
-        // إدارة النوافذ والإشعارات
+        // دوال مساعدة عامة
         // =========================================================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatNumber(num) {
+            const n = Number(num) || 0;
+            return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        function getFormattedNow() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            let hours = d.getHours();
+            const mins = String(d.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'م' : 'ص';
+            hours = hours % 12 || 12;
+            return `${yyyy}-${mm}-${dd} ${hours}:${mins} ${ampm}`;
+        }
+
         function openModal(id) {
             const el = document.getElementById(id);
             if (el) el.classList.remove('hidden');
         }
+
         function closeModal(id) {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
         }
 
-        function showToast(message, type = 'success') {
+        function showToast(msg, type = 'success') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
             const toast = document.createElement('div');
-            const bg = type === 'error' ? 'bg-red-700 border-red-400' : (type === 'info' ? 'bg-amber-700 border-amber-300' : 'bg-[#114b29] border-[#d4af37]');
-            toast.className = `${bg} text-white border-2 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-center modal-animate pointer-events-auto`;
-            toast.textContent = message;
+            const colors = type === 'error'
+                ? 'bg-red-800 border-red-400 text-white'
+                : type === 'info'
+                    ? 'bg-amber-800 border-amber-300 text-white'
+                    : 'bg-[#114b29] border-[#d4af37] text-white';
+            toast.className = `${colors} border-2 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-extrabold text-center modal-animate pointer-events-auto`;
+            toast.textContent = msg;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.25s ease';
-                setTimeout(() => toast.remove(), 260);
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
             }, 3400);
         }
 
-        function showCustomConfirm(title, message, onConfirm) {
-            document.getElementById('confirmModalTitle').textContent = title;
-            document.getElementById('confirmModalMessage').textContent = message;
-            const yesBtn = document.getElementById('confirmModalYesBtn');
-            yesBtn.onclick = () => {
-                closeModal('customConfirmModal');
-                onConfirm();
-            };
-            openModal('customConfirmModal');
-        }
-
-        function showCloudUploadOverlay(title, subtitle, percent = 40) {
-            document.getElementById('cloudUploadTitle').textContent = title;
-            document.getElementById('cloudUploadSubtitle').textContent = subtitle;
-            document.getElementById('cloudUploadProgressBar').style.width = `${percent}%`;
-            openModal('cloudUploadOverlay');
-        }
-
-        function hideCloudUploadOverlay() {
-            closeModal('cloudUploadOverlay');
-        }
-
         function copyText(text, label) {
-            const temp = document.createElement('textarea');
-            temp.value = text;
-            document.body.appendChild(temp);
-            temp.select();
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
             try {
                 document.execCommand('copy');
                 showToast(`✓ تم نسخ ${label}: ${text}`, 'success');
-            } catch (_) {
-                showToast(`الرقم: ${text}`, 'info');
+            } catch (e) {
+                showToast('تعذر النسخ التلقائي، يرجى النسخ يدوياً', 'error');
             }
-            document.body.removeChild(temp);
+            document.body.removeChild(ta);
         }
 
-        function formatNumber(n) {
-            return Number(n || 0).toLocaleString('en-US');
+        function showCustomConfirm(title, message, onYes) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            const yesBtn = document.getElementById('confirmModalYesBtn');
+            const newBtn = yesBtn.cloneNode(true);
+            yesBtn.parentNode.replaceChild(newBtn, yesBtn);
+            newBtn.addEventListener('click', () => {
+                closeModal('customConfirmModal');
+                if (typeof onYes === 'function') onYes();
+            });
+            openModal('customConfirmModal');
         }
 
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+        function showCloudUploadOverlay(title, subtitle, progress = 35) {
+            const ov = document.getElementById('cloudUploadOverlay');
+            document.getElementById('cloudUploadTitle').textContent = title;
+            document.getElementById('cloudUploadSubtitle').textContent = subtitle;
+            document.getElementById('cloudUploadProgressBar').style.width = `${progress}%`;
+            ov.classList.remove('hidden');
         }
 
-        function getFormattedNow() {
-            const now = new Date();
-            const dateStr = now.toISOString().split('T')[0];
-            let hours = now.getHours();
-            const mins = String(now.getMinutes()).padStart(2, '0');
-            const ampm = hours >= 12 ? 'م' : 'ص';
-            hours = hours % 12 || 12;
-            return `${dateStr} ${hours}:${mins} ${ampm}`;
+        function hideCloudUploadOverlay() {
+            const ov = document.getElementById('cloudUploadOverlay');
+            if (ov) ov.classList.add('hidden');
         }
 
         // =========================================================
-        // إعدادات Firebase و Cloudinary و GitHub والمزامنة الحية
+        // معالجة وضغط الصور ورفعها إلى Cloudinary
         // =========================================================
-        function getFirebaseUrl() {
-            return (safeStorageGet(FIREBASE_URL_KEY) || DEFAULT_FIREBASE_URL).replace(/\/+$/, '');
+        function compressImageTo1000px(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 1000;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.8));
+                    };
+                    img.onerror = () => resolve(ev.target.result);
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
         }
 
         function getCloudinaryConfig() {
-            if (appState && appState.cloudinaryConfig && appState.cloudinaryConfig.cloudName && appState.cloudinaryConfig.uploadPreset) {
+            try {
+                const local = JSON.parse(safeStorageGet(CLD_CFG_KEY) || 'null');
+                if (local && local.cloudName && local.uploadPreset) return local;
+            } catch (e) {}
+            if (appState.cloudinaryConfig && appState.cloudinaryConfig.cloudName) {
                 return appState.cloudinaryConfig;
             }
-            try {
-                const localCfg = JSON.parse(safeStorageGet(CLD_CONFIG_KEY) || 'null');
-                if (localCfg && localCfg.cloudName && localCfg.uploadPreset) return localCfg;
-            } catch (_) {}
-            return { ...DEFAULT_CLOUDINARY_CONFIG };
+            return DEFAULT_CLOUDINARY;
         }
 
+        async function uploadReceiptImageSmart(file) {
+            const compressedDataUrl = await compressImageTo1000px(file);
+            const cld = getCloudinaryConfig();
+            if (!cld || !cld.cloudName || !cld.uploadPreset) {
+                return compressedDataUrl;
+            }
+            try {
+                const formData = new FormData();
+                formData.append('file', compressedDataUrl);
+                formData.append('upload_preset', cld.uploadPreset);
+                formData.append('folder', cld.folder || 'sayaan-receipts');
+
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${cld.cloudName}/image/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.secure_url) return data.secure_url;
+                }
+            } catch (e) {}
+            return compressedDataUrl;
+        }
+
+        function previewSelectedReceipt(inputEl, boxId, imgId) {
+            const box = document.getElementById(boxId);
+            const img = document.getElementById(imgId);
+            if (inputEl.files && inputEl.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    img.src = e.target.result;
+                    box.classList.remove('hidden');
+                };
+                reader.readAsDataURL(inputEl.files[0]);
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        // =========================================================
+        // المزامنة السحابية (Firebase + GitHub)
+        // =========================================================
+        function getFirebaseBaseUrl() {
+            const saved = (safeStorageGet(FB_URL_KEY) || DEFAULT_FIREBASE_URL).trim().replace(/\/+$/, '');
+            return saved || DEFAULT_FIREBASE_URL;
+        }
+
+        function updateSyncBadge(connected, label) {
+            const dot = document.getElementById('syncDot');
+            const txt = document.getElementById('syncText');
+            if (dot) {
+                dot.className = connected
+                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot'
+                    : 'w-2.5 h-2.5 rounded-full bg-amber-400';
+            }
+            if (txt) txt.textContent = label || (connected ? 'متصل بالسحابة' : 'وضع محلي');
+        }
+
+        function updateClockDisplay() {
+            const el = document.getElementById('cloudReportClock');
+            if (el) {
+                const now = new Date();
+                el.textContent = now.toTimeString().split(' ')[0];
+            }
+        }
+
+        async function saveStateToCloud(silent = true) {
+            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+            const baseUrl = getFirebaseBaseUrl();
+            try {
+                const payload = {
+                    paymentAccounts: appState.paymentAccounts,
+                    cases: appState.cases,
+                    transactions: appState.transactions,
+                    cloudinaryConfig: getCloudinaryConfig(),
+                    updatedAt: Date.now()
+                };
+                const res = await fetch(`${baseUrl}/sayaanFund/main.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    updateSyncBadge(true, 'متزامن لحظياً');
+                    updateClockDisplay();
+                    await pushToGithubIfConfigured();
+                    if (!silent) showToast('✓ تمت المزامنة السحابية بنجاح', 'success');
+                }
+            } catch (e) {
+                updateSyncBadge(false, 'محفوظ محلياً');
+            }
+        }
+
+        async function pushPendingItemToFirebase(item) {
+            appState.pendingContributions.unshift(item);
+            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+            const baseUrl = getFirebaseBaseUrl();
+            try {
+                await fetch(`${baseUrl}/sayaanFund/pending/${item.id}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(item)
+                });
+                updateSyncBadge(true, 'تم الرفع للسحابة');
+            } catch (e) {}
+        }
+
+        async function removePendingItemFromFirebase(id) {
+            appState.pendingContributions = appState.pendingContributions.filter(p => p.id !== id);
+            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+            const baseUrl = getFirebaseBaseUrl();
+            try {
+                await fetch(`${baseUrl}/sayaanFund/pending/${id}.json`, { method: 'DELETE' });
+            } catch (e) {}
+        }
+
+        async function pullStateFromCloud(showMsg = false) {
+            if (isSyncingNow) return;
+            isSyncingNow = true;
+            const baseUrl = getFirebaseBaseUrl();
+            try {
+                const [mainRes, pendingRes] = await Promise.all([
+                    fetch(`${baseUrl}/sayaanFund/main.json`),
+                    fetch(`${baseUrl}/sayaanFund/pending.json`)
+                ]);
+                let changed = false;
+                if (mainRes.ok) {
+                    const mainData = await mainRes.json();
+                    if (mainData && typeof mainData === 'object') {
+                        if (mainData.paymentAccounts) appState.paymentAccounts = mainData.paymentAccounts;
+                        if (Array.isArray(mainData.cases)) appState.cases = mainData.cases;
+                        if (Array.isArray(mainData.transactions)) appState.transactions = mainData.transactions;
+                        if (mainData.cloudinaryConfig && mainData.cloudinaryConfig.cloudName) {
+                            appState.cloudinaryConfig = mainData.cloudinaryConfig;
+                            safeStorageSet(CLD_CFG_KEY, JSON.stringify(mainData.cloudinaryConfig));
+                        }
+                        changed = true;
+                    }
+                }
+                if (pendingRes.ok) {
+                    const pData = await pendingRes.json();
+                    if (pData && typeof pData === 'object') {
+                        appState.pendingContributions = Object.values(pData).filter(Boolean);
+                    } else {
+                        appState.pendingContributions = [];
+                    }
+                    changed = true;
+                }
+                if (changed) {
+                    safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+                    renderAll();
+                    updateCloudinaryReportUI();
+                }
+                updateSyncBadge(true, 'متصل بالسحابة');
+                updateClockDisplay();
+                if (showMsg) showToast('✓ تم فحص ومزامنة جميع القنوات السحابية بنجاح', 'success');
+            } catch (e) {
+                updateSyncBadge(false, 'تعذر الاتصال بالسحابة');
+            } finally {
+                isSyncingNow = false;
+            }
+        }
+
+        function startLiveCloudStream() {
+            try {
+                if (liveEventSource) liveEventSource.close();
+                const baseUrl = getFirebaseBaseUrl();
+                liveEventSource = new EventSource(`${baseUrl}/sayaanFund.json`);
+                liveEventSource.addEventListener('put', () => pullStateFromCloud(false));
+                liveEventSource.addEventListener('patch', () => pullStateFromCloud(false));
+            } catch (e) {}
+        }
+
+        async function syncAndVerifyAllCloud(manual = false) {
+            const icon = document.getElementById('syncSpinIcon');
+            if (icon) {
+                icon.style.transition = 'transform 0.6s ease';
+                icon.style.transform = 'rotate(360deg)';
+                setTimeout(() => { icon.style.transition = 'none'; icon.style.transform = 'rotate(0deg)'; }, 650);
+            }
+            await pullStateFromCloud(manual);
+        }
+
+        // إعدادات Firebase
+        function saveFirebaseConfigAndSync() {
+            const url = document.getElementById('firebaseUrlInput').value.trim().replace(/\/+$/, '');
+            if (!url) return;
+            safeStorageSet(FB_URL_KEY, url);
+            closeModal('firebaseConfigModal');
+            startLiveCloudStream();
+            pullStateFromCloud(true);
+        }
+
+        async function pushCurrentDataToFirebase() {
+            closeModal('firebaseConfigModal');
+            await saveStateToCloud(false);
+        }
+
+        // إعدادات Cloudinary
         function openCloudinarySettingsModal() {
             const cfg = getCloudinaryConfig();
-            document.getElementById('cldCloudNameInput').value = cfg.cloudName || DEFAULT_CLOUDINARY_CONFIG.cloudName;
-            document.getElementById('cldPresetInput').value = cfg.uploadPreset || DEFAULT_CLOUDINARY_CONFIG.uploadPreset;
+            document.getElementById('cldCloudNameInput').value = cfg.cloudName || 'gccyljpr';
+            document.getElementById('cldPresetInput').value = cfg.uploadPreset || 'pdtymqpb';
             document.getElementById('cldFolderInput').value = cfg.folder || 'sayaan-receipts';
             openModal('cloudinaryConfigModal');
         }
@@ -1143,48 +1409,45 @@
             const uploadPreset = document.getElementById('cldPresetInput').value.trim();
             const folder = document.getElementById('cldFolderInput').value.trim() || 'sayaan-receipts';
             if (!cloudName || !uploadPreset) {
-                showToast('يرجى إدخال Cloud Name و Upload Preset لتفعيل Cloudinary', 'error');
+                showToast('يرجى إدخال اسم السحابة واسم الـ Upload Preset', 'error');
                 return;
             }
             const cfg = { cloudName, uploadPreset, folder };
-            safeStorageSet(CLD_CONFIG_KEY, JSON.stringify(cfg));
             appState.cloudinaryConfig = cfg;
+            safeStorageSet(CLD_CFG_KEY, JSON.stringify(cfg));
             updateCloudinaryReportUI();
             closeModal('cloudinaryConfigModal');
-            await saveStateToCloud(true);
-            showToast('✓ تم ربط حساب Cloudinary ومزامنته لجميع المساهمين بنجاح', 'success');
+            await saveStateToCloud(false);
+            showToast(`✓ تم تفعيل Cloudinary في مجلد (${folder})`, 'success');
         }
 
         function updateCloudinaryReportUI() {
             const cfg = getCloudinaryConfig();
-            const statusShort = document.getElementById('cldStatusShort');
-            const reportEl = document.getElementById('reportCloudinaryStatus');
+            const shortEl = document.getElementById('cldStatusShort');
+            const repEl = document.getElementById('reportCloudinaryStatus');
             if (cfg && cfg.cloudName && cfg.uploadPreset) {
-                if (statusShort) statusShort.textContent = 'مفعّل';
-                if (reportEl) {
-                    reportEl.textContent = `✓ مفعّل (${cfg.folder || 'sayaan-receipts'})`;
-                    reportEl.className = 'text-emerald-400 text-left';
+                if (shortEl) shortEl.textContent = 'مفعّل';
+                if (repEl) {
+                    repEl.textContent = `✓ مفعّل (${cfg.folder || 'sayaan-receipts'})`;
+                    repEl.className = 'text-emerald-400 text-left';
                 }
             } else {
-                if (statusShort) statusShort.textContent = 'غير مفعّل';
-                if (reportEl) {
-                    reportEl.textContent = 'وضع الضغط المدمج (1000px)';
-                    reportEl.className = 'text-sky-300 text-left';
+                if (shortEl) shortEl.textContent = 'مدمج';
+                if (repEl) {
+                    repEl.textContent = 'وضع الضغط المدمج (1000px)';
+                    repEl.className = 'text-amber-300 text-left';
                 }
             }
         }
 
-        function getGithubConfig() {
-            try { return JSON.parse(safeStorageGet(GH_CONFIG_KEY) || 'null'); } catch (_) { return null; }
-        }
-
+        // إعدادات GitHub
         function openGithubSettingsModal() {
-            const cfg = getGithubConfig();
-            if (cfg) {
-                document.getElementById('ghRepoInput').value = cfg.repo || '';
-                document.getElementById('ghTokenInput').value = cfg.token || '';
-                document.getElementById('ghPathInput').value = cfg.path || 'sayaan-data.json';
-            }
+            try {
+                const gh = JSON.parse(safeStorageGet(GH_CFG_KEY) || '{}');
+                document.getElementById('ghRepoInput').value = gh.repo || '';
+                document.getElementById('ghTokenInput').value = gh.token || '';
+                document.getElementById('ghPathInput').value = gh.path || 'sayaan-data.json';
+            } catch (e) {}
             openModal('githubConfigModal');
         }
 
@@ -1192,448 +1455,469 @@
             const repo = document.getElementById('ghRepoInput').value.trim();
             const token = document.getElementById('ghTokenInput').value.trim();
             const path = document.getElementById('ghPathInput').value.trim() || 'sayaan-data.json';
-            if (!repo || !token) {
-                showToast('يرجى إدخال اسم المستودع ورمز الوصول Token', 'error');
-                return;
-            }
-            safeStorageSet(GH_CONFIG_KEY, JSON.stringify({ repo, token, path }));
-            closeModal('githubConfigModal');
+            safeStorageSet(GH_CFG_KEY, JSON.stringify({ repo, token, path }));
             updateGithubReportUI();
-            await pushDataToGithub(true);
+            closeModal('githubConfigModal');
+            if (repo && token) {
+                await pushToGithubIfConfigured(true);
+            } else {
+                showToast('تم حفظ إعدادات GitHub', 'info');
+            }
         }
 
         function updateGithubReportUI() {
-            const cfg = getGithubConfig();
-            const shortLabel = document.getElementById('ghRepoShortLabel');
-            const reportEl = document.getElementById('reportGithubStatus');
-            if (cfg && cfg.repo && cfg.token) {
-                const repoName = cfg.repo.split('/').pop() || cfg.repo;
-                if (shortLabel) shortLabel.textContent = repoName;
-                if (reportEl) {
-                    reportEl.textContent = `✓ متصل (${cfg.repo})`;
-                    reportEl.className = 'text-emerald-400 text-left';
+            try {
+                const gh = JSON.parse(safeStorageGet(GH_CFG_KEY) || '{}');
+                const shortLbl = document.getElementById('ghRepoShortLabel');
+                const repLbl = document.getElementById('reportGithubStatus');
+                if (gh.repo && gh.token) {
+                    if (shortLbl) shortLbl.textContent = gh.repo.split('/').pop() || 'متصل';
+                    if (repLbl) {
+                        repLbl.textContent = `✓ متصل (${gh.repo})`;
+                        repLbl.className = 'text-emerald-400 text-left';
+                    }
+                } else {
+                    if (shortLbl) shortLbl.textContent = 'sayaan-fund';
+                    if (repLbl) {
+                        repLbl.textContent = 'غير مضبوط (اختياري)';
+                        repLbl.className = 'text-amber-300 text-left';
+                    }
                 }
-            } else {
-                if (shortLabel) shortLabel.textContent = 'sayaan-fund';
-                if (reportEl) {
-                    reportEl.textContent = 'غير مضبوط (اختياري)';
-                    reportEl.className = 'text-amber-300 text-left';
-                }
-            }
+            } catch (e) {}
         }
 
-        async function pushDataToGithub(notify = false) {
-            const cfg = getGithubConfig();
-            if (!cfg || !cfg.repo || !cfg.token) return false;
+        async function pushToGithubIfConfigured(showFeedback = false) {
             try {
-                const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.path || 'sayaan-data.json'}`;
+                const gh = JSON.parse(safeStorageGet(GH_CFG_KEY) || '{}');
+                if (!gh.repo || !gh.token) return;
+                const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${gh.path || 'sayaan-data.json'}`;
                 let sha = undefined;
                 const getRes = await fetch(apiUrl, {
-                    headers: { 'Authorization': `token ${cfg.token}`, 'Accept': 'application/vnd.github.v3+json' }
+                    headers: { Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json' }
                 });
                 if (getRes.ok) {
                     const existing = await getRes.json();
                     sha = existing.sha;
                 }
-                const jsonString = JSON.stringify(appState, null, 2);
-                const base64Content = btoa(unescape(encodeURIComponent(jsonString)));
+                const jsonStr = JSON.stringify(appState, null, 2);
+                const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
                 const putRes = await fetch(apiUrl, {
                     method: 'PUT',
                     headers: {
-                        'Authorization': `token ${cfg.token}`,
-                        'Accept': 'application/vnd.github.v3+json',
+                        Authorization: `Bearer ${gh.token}`,
+                        Accept: 'application/vnd.github+json',
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        message: `تحديث بيانات صندوق التكافل - ${new Date().toISOString()}`,
-                        content: base64Content,
+                        message: `تحديث بيانات صندوق التكافل (${getFormattedNow()})`,
+                        content: encoded,
                         sha
                     })
                 });
-                if (!putRes.ok) throw new Error('GitHub HTTP ' + putRes.status);
-                if (notify) showToast('✓ تمت المزامنة مع مستودع GitHub بنجاح', 'success');
-                return true;
-            } catch (_) {
-                if (notify) showToast('تعذر الاتصال بمستودع GitHub، تحقق من التوكن والمستودع', 'error');
-                return false;
-            }
-        }
-
-        function setSyncIndicator(status, label) {
-            const dot = document.getElementById('syncDot');
-            const text = document.getElementById('syncText');
-            const reportFb = document.getElementById('reportFirebaseStatus');
-            const reportUnified = document.getElementById('reportUnifiedStatus');
-            if (!dot || !text) return;
-
-            if (status === 'connected') {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot';
-                text.textContent = label || 'متصل بالسحابة';
-                if (reportFb) { reportFb.textContent = '✓ متصل وجاهز للمزامنة'; reportFb.className = 'text-emerald-400 text-left'; }
-                if (reportUnified) { reportUnified.textContent = '✓ متصل عبر القنوات السحابية'; reportUnified.className = 'text-emerald-400 text-left'; }
-            } else if (status === 'syncing') {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
-                text.textContent = label || 'جاري المزامنة...';
-            } else {
-                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
-                text.textContent = label || 'حفظ محلي';
-                if (reportFb) { reportFb.textContent = 'وضع العمل المحلي المؤقت'; reportFb.className = 'text-amber-300 text-left'; }
-            }
-            const clock = document.getElementById('cloudReportClock');
-            if (clock) clock.textContent = new Date().toLocaleTimeString('en-GB');
-        }
-
-        function normalizeIncomingCloudState(raw) {
-            if (!raw || typeof raw !== 'object') return null;
-            const pendingList = Array.isArray(raw.pendingContributions)
-                ? raw.pendingContributions
-                : (raw.pendingContributions && typeof raw.pendingContributions === 'object'
-                    ? Object.values(raw.pendingContributions)
-                    : []);
-            return {
-                updatedAt: Number(raw.updatedAt) || Date.now(),
-                cloudinaryConfig: raw.cloudinaryConfig || getCloudinaryConfig() || { ...DEFAULT_CLOUDINARY_CONFIG },
-                paymentAccounts: raw.paymentAccounts || DEFAULT_STATE.paymentAccounts,
-                cases: Array.isArray(raw.cases) ? raw.cases : [],
-                transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
-                pendingContributions: pendingList.filter(Boolean)
-            };
-        }
-
-        function mergePendingContributions(localList, remoteList) {
-            const map = new Map();
-            (Array.isArray(remoteList) ? remoteList : []).forEach(item => {
-                if (item && item.id) map.set(item.id, item);
-            });
-            (Array.isArray(localList) ? localList : []).forEach(item => {
-                if (item && item.id && inFlightPendingIds.has(item.id)) {
-                    map.set(item.id, item);
+                if (putRes.ok && showFeedback) {
+                    showToast('✓ تمت مزامنة البيانات مع مستودع GitHub بنجاح', 'success');
                 }
-            });
-            return Array.from(map.values());
-        }
-
-        async function saveStateToCloud(notify = false) {
-            appState.updatedAt = Date.now();
-            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-            setSyncIndicator('syncing', 'جاري الحفظ السحابي...');
-            try {
-                const res = await fetch(`${getFirebaseUrl()}/sayaanFundState.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(appState)
-                });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                pushDataToGithub(false);
-                setSyncIndicator('connected', 'متصل بالسحابة');
-                if (notify) showToast('✓ تمت المزامنة السحابية الفورية بنجاح', 'success');
-                return true;
-            } catch (_) {
-                setSyncIndicator('offline', 'حفظ محلي (غير متصل)');
-                if (notify) showToast('تم الحفظ محلياً، تعذر الوصول للسحابة حالياً', 'info');
-                return false;
+            } catch (e) {
+                if (showFeedback) showToast('تعذر الاتصال بمستودع GitHub، تحقق من البيانات', 'error');
             }
         }
 
-        async function pushPendingItemToFirebase(item) {
-            inFlightPendingIds.add(item.id);
-            const existingIdx = appState.pendingContributions.findIndex(p => p.id === item.id);
-            if (existingIdx !== -1) appState.pendingContributions[existingIdx] = item;
-            else appState.pendingContributions.unshift(item);
-
-            appState.updatedAt = Date.now();
-            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-            setSyncIndicator('syncing', 'جاري الرفع لقاعدة البيانات...');
-
-            try {
-                const base = getFirebaseUrl();
-                const [itemRes, fullRes] = await Promise.all([
-                    fetch(`${base}/sayaanFundState/pendingContributions/${encodeURIComponent(item.id)}.json`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(item)
-                    }),
-                    fetch(`${base}/sayaanFundState.json`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(appState)
-                    })
-                ]);
-                if (!itemRes.ok && !fullRes.ok) throw new Error('Firebase Write Failed');
-                pushDataToGithub(false);
-                setSyncIndicator('connected', 'متصل بالسحابة');
-                setTimeout(() => inFlightPendingIds.delete(item.id), 4000);
-                return true;
-            } catch (err) {
-                setTimeout(() => inFlightPendingIds.delete(item.id), 4000);
-                setSyncIndicator('offline', 'حفظ محلي مؤقت');
-                return false;
-            }
-        }
-
-        async function pullStateFromCloud(forceApply = false) {
-            try {
-                const res = await fetch(`${getFirebaseUrl()}/sayaanFundState.json?t=${Date.now()}`);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const raw = await res.json();
-                const cloudData = normalizeIncomingCloudState(raw);
-                if (cloudData) {
-                    const mergedPending = mergePendingContributions(appState.pendingContributions, cloudData.pendingContributions);
-                    const hasPendingDiff = mergedPending.length !== appState.pendingContributions.length;
-                    if (forceApply || hasPendingDiff || (cloudData.updatedAt && cloudData.updatedAt > (appState.updatedAt || 0))) {
-                        cloudData.pendingContributions = mergedPending;
-                        if (cloudData.cloudinaryConfig && cloudData.cloudinaryConfig.cloudName) {
-                            safeStorageSet(CLD_CONFIG_KEY, JSON.stringify(cloudData.cloudinaryConfig));
-                        }
-                        checkNewPendingAlert(cloudData.pendingContributions);
-                        appState = cloudData;
-                        safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-                        renderAll();
-                    }
-                } else {
-                    await saveStateToCloud(false);
-                }
-                setSyncIndicator('connected', 'متصل بالسحابة');
-                return true;
-            } catch (_) {
-                setSyncIndicator('offline', 'حفظ محلي');
-                return false;
-            }
-        }
-
-        function checkNewPendingAlert(newPendingList) {
-            const list = Array.isArray(newPendingList) ? newPendingList : [];
-            if (isAdminMode) {
-                const hasNew = list.some(p => !lastKnownPendingIds.has(p.id));
-                if (hasNew && list.length > 0) {
-                    showToast(`🔔 وصلت مساهمة جديدة بانتظار اعتمادك (${list.length})`, 'info');
-                }
-            }
-            lastKnownPendingIds = new Set(list.map(p => p.id));
-        }
-
-        function startLiveCloudStream() {
-            if (liveEventSource) {
-                try { liveEventSource.close(); } catch (_) {}
-            }
-            try {
-                liveEventSource = new EventSource(`${getFirebaseUrl()}/sayaanFundState.json`);
-                liveEventSource.addEventListener('put', (e) => {
-                    try {
-                        const payload = JSON.parse(e.data);
-                        if (!payload) return;
-                        if (payload.path === '/' && payload.data) {
-                            const cloudData = normalizeIncomingCloudState(payload.data);
-                            if (cloudData) {
-                                cloudData.pendingContributions = mergePendingContributions(appState.pendingContributions, cloudData.pendingContributions);
-                                if (cloudData.cloudinaryConfig && cloudData.cloudinaryConfig.cloudName) {
-                                    safeStorageSet(CLD_CONFIG_KEY, JSON.stringify(cloudData.cloudinaryConfig));
-                                }
-                                checkNewPendingAlert(cloudData.pendingContributions);
-                                appState = cloudData;
-                                safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-                                renderAll();
-                            }
-                        } else if (payload.path && payload.path.startsWith('/pendingContributions')) {
-                            pullStateFromCloud(true);
-                        }
-                        setSyncIndicator('connected', 'متصل بالسحابة');
-                    } catch (_) {}
-                });
-                liveEventSource.addEventListener('patch', () => pullStateFromCloud(true));
-                liveEventSource.onerror = () => setSyncIndicator('offline', 'إعادة الاتصال...');
-            } catch (_) {}
-        }
-
-        async function syncAndVerifyAllCloud(notify = true) {
-            const spinIcon = document.getElementById('syncSpinIcon');
-            if (spinIcon) {
-                spinIcon.style.transition = 'transform 0.5s ease';
-                spinIcon.style.transform = 'rotate(360deg)';
-            }
-            await pullStateFromCloud(true);
-            await saveStateToCloud(false);
-            updateGithubReportUI();
-            updateCloudinaryReportUI();
-            if (spinIcon) {
-                setTimeout(() => {
-                    spinIcon.style.transition = 'none';
-                    spinIcon.style.transform = 'rotate(0deg)';
-                }, 550);
-            }
-            if (notify) showToast('✓ تم فحص ومزامنة جميع القنوات السحابية بنجاح', 'success');
-        }
-
-        async function saveFirebaseConfigAndSync() {
-            const url = document.getElementById('firebaseUrlInput').value.trim().replace(/\/+$/, '');
-            if (!url.startsWith('https://')) {
-                showToast('يرجى إدخال رابط Firebase صحيح يبدأ بـ https://', 'error');
-                return;
-            }
-            safeStorageSet(FIREBASE_URL_KEY, url);
-            startLiveCloudStream();
-            await pullStateFromCloud(true);
-            closeModal('firebaseConfigModal');
-            showToast('✓ تم الربط والمزامنة مع Firebase بنجاح', 'success');
-        }
-
-        async function pushCurrentDataToFirebase() {
-            await saveStateToCloud(true);
-            closeModal('firebaseConfigModal');
-        }
-
+        // النسخ الاحتياطي والاستعادة
         function downloadBackupJson() {
-            const dataStr = JSON.stringify(appState, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `sayaan-fund-backup-${new Date().toISOString().split('T')[0]}.json`;
-            document.body.appendChild(a);
+            a.download = `sayaan-fund-backup-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
-            document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('✓ تم تنزيل ملف النسخة الاحتياطية بنجاح', 'success');
+            showToast('✓ تم تنزيل ملف النسخة الاحتياطية', 'success');
         }
 
-        function handleRestoreBackupFile(event) {
-            const file = event.target.files[0];
+        function handleRestoreBackupFile(e) {
+            const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = async (e) => {
+            reader.onload = async (ev) => {
                 try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (!parsed || !Array.isArray(parsed.cases) || !Array.isArray(parsed.transactions)) {
-                        throw new Error('صيغة ملف غير صالحة');
-                    }
-                    appState = {
-                        updatedAt: Date.now(),
-                        cloudinaryConfig: parsed.cloudinaryConfig || getCloudinaryConfig(),
-                        paymentAccounts: parsed.paymentAccounts || DEFAULT_STATE.paymentAccounts,
-                        cases: parsed.cases,
-                        transactions: parsed.transactions,
-                        pendingContributions: Array.isArray(parsed.pendingContributions) ? parsed.pendingContributions : []
-                    };
+                    const data = JSON.parse(ev.target.result);
+                    if (!data || !Array.isArray(data.cases)) throw new Error('invalid');
+                    appState = data;
                     closeModal('backupRestoreModal');
                     renderAll();
-                    await saveStateToCloud(true);
-                    showToast('✓ تمت استعادة النسخة الاحتياطية ومزامنتها سحابياً بنجاح', 'success');
-                } catch (_) {
-                    showToast('تعذر قراءة الملف: تأكد من اختيار ملف نسخة احتياطية JSON صحيح', 'error');
+                    await saveStateToCloud(false);
+                    showToast('✓ تمت استعادة النسخة الاحتياطية ومزامنتها سحابياً', 'success');
+                } catch (err) {
+                    showToast('ملف النسخة الاحتياطية غير صالح', 'error');
                 }
             };
             reader.readAsText(file);
-            event.target.value = '';
         }
 
         // =========================================================
-        // وضع الإدارة (دخول / خروج)
+        // وضع الإدارة وتسجيل الدخول
         // =========================================================
         function handleAdminButtonClick() {
             if (isAdminMode) {
                 isAdminMode = false;
-                updateAdminUI();
+                updateAdminUIState();
                 renderAll();
                 showToast('تم الخروج من وضع الإدارة', 'info');
             } else {
-                document.getElementById('adminEmailInput').value = ADMIN_EMAIL;
-                document.getElementById('adminPassInput').value = ADMIN_PASS;
                 openModal('adminLoginModal');
             }
         }
 
         function handleAdminLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('adminEmailInput').value.trim();
+            const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
             const pass = document.getElementById('adminPassInput').value.trim();
-            if (email === ADMIN_EMAIL && pass === ADMIN_PASS) {
+            if (email === 'admin@alsian.ly' && pass === 'alsian2026') {
                 isAdminMode = true;
                 closeModal('adminLoginModal');
-                updateAdminUI();
-                pullStateFromCloud(true);
+                updateAdminUIState();
                 renderAll();
-                showToast('✓ مرحباً بك في وضع الإدارة', 'success');
+                updateClockDisplay();
+                showToast('✓ تم تفعيل وضع الإدارة بنجاح', 'success');
             } else {
                 showToast('بيانات الدخول غير صحيحة', 'error');
             }
         }
 
-        function updateAdminUI() {
+        function updateAdminUIState() {
             const btn = document.getElementById('adminToggleBtn');
-            const label = document.getElementById('adminBtnLabel');
+            const lbl = document.getElementById('adminBtnLabel');
+            const cloudPanel = document.getElementById('adminCloudControlPanel');
             const editAccBtn = document.getElementById('editAccountsBtn');
             const addCaseBtn = document.getElementById('addCaseBtn');
-            const cloudPanel = document.getElementById('adminCloudControlPanel');
 
             if (isAdminMode) {
-                btn.className = 'h-11 bg-red-700 hover:bg-red-800 active:scale-[0.99] text-white font-bold px-3 rounded-xl shadow border border-red-300/30 flex items-center justify-center gap-2 text-sm transition cursor-pointer';
-                label.textContent = 'خروج الإدارة';
+                btn.className = 'h-11 bg-red-800 hover:bg-red-900 active:scale-[0.99] text-white font-bold px-3 rounded-xl shadow border border-red-300/30 flex items-center justify-center gap-2 text-sm transition cursor-pointer';
+                lbl.textContent = 'خروج الإدارة';
+                cloudPanel.classList.remove('hidden');
                 editAccBtn.classList.remove('hidden');
                 addCaseBtn.classList.remove('hidden');
-                cloudPanel.classList.remove('hidden');
-                updateGithubReportUI();
-                updateCloudinaryReportUI();
             } else {
                 btn.className = 'h-11 bg-[#b87409] hover:bg-[#9c6106] active:scale-[0.99] text-white font-bold px-3 rounded-xl shadow border border-amber-300/30 flex items-center justify-center gap-2 text-sm transition cursor-pointer';
-                label.textContent = 'وضع الإدارة';
+                lbl.textContent = 'وضع الإدارة';
+                cloudPanel.classList.add('hidden');
                 editAccBtn.classList.add('hidden');
                 addCaseBtn.classList.add('hidden');
-                cloudPanel.classList.add('hidden');
             }
         }
 
         // =========================================================
-        // الحسابات المالية والرصيد العام
+        // تسجيل مساهمة جديدة واعتمادها
+        // =========================================================
+        function openDonateModal(defaultTarget = 'general') {
+            document.getElementById('donateForm').reset();
+            document.getElementById('newReceiptPreviewBox').classList.add('hidden');
+            handlePaymentMethodChange();
+
+            const targetSelect = document.getElementById('donationTarget');
+            const openCases = appState.cases.filter(c => {
+                const target = Number(c.targetAmount) || 0;
+                const funded = (Number(c.collectedAmount) || 0) + (Number(c.fromFundAmount) || 0);
+                return target <= 0 || funded < target;
+            });
+
+            targetSelect.innerHTML = `<option value="general">خزانة الصندوق العامة</option>` +
+                openCases.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
+
+            if (defaultTarget !== 'general' && openCases.some(c => c.id === defaultTarget)) {
+                targetSelect.value = defaultTarget;
+            } else {
+                targetSelect.value = 'general';
+            }
+            openModal('donateModal');
+        }
+
+        function handlePaymentMethodChange() {
+            const method = document.getElementById('paymentMethod').value;
+            const bankField = document.getElementById('bankReceiptField');
+            const phoneField = document.getElementById('phoneSenderField');
+            const phoneInput = document.getElementById('senderPhone');
+            if (method.includes('المصرف')) {
+                bankField.classList.remove('hidden');
+                phoneField.classList.add('hidden');
+                phoneInput.required = false;
+            } else {
+                bankField.classList.add('hidden');
+                phoneField.classList.remove('hidden');
+                phoneInput.required = true;
+            }
+        }
+
+        async function handleDonationSubmit(e) {
+            e.preventDefault();
+            const donorName = document.getElementById('donorName').value.trim();
+            const branch = document.getElementById('donorBranch').value;
+            const amount = Number(document.getElementById('donationAmount').value);
+            const targetVal = document.getElementById('donationTarget').value;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const senderPhone = document.getElementById('senderPhone').value.trim();
+            const note = document.getElementById('donationNote').value.trim();
+
+            if (!donorName || !branch || amount <= 0) {
+                showToast('يرجى إكمال جميع الحقول المطلوبة بشكل صحيح', 'error');
+                return;
+            }
+
+            let targetType = 'general';
+            let targetId = '';
+            let targetTitle = 'خزانة الصندوق العامة';
+            if (targetVal !== 'general') {
+                const c = appState.cases.find(x => x.id === targetVal);
+                if (c) {
+                    targetType = 'case';
+                    targetId = c.id;
+                    targetTitle = c.title;
+                }
+            }
+
+            closeModal('donateModal');
+            showCloudUploadOverlay('جاري رفع المساهمة إلى سحابة Firebase...', 'يرجى الانتظار لحظة حتى يكتمل التحميل وتظهر رسالة التأكيد.', 35);
+
+            let receiptData = '';
+            const fileInput = document.getElementById('receiptFile');
+            if (paymentMethod.includes('المصرف') && fileInput.files && fileInput.files[0]) {
+                showCloudUploadOverlay('جاري معالجة ورفع صورة الإيصال...', 'يتم تحسين حجم الصورة ورفعها بأمان إلى السحابة...', 60);
+                receiptData = await uploadReceiptImageSmart(fileInput.files[0]);
+            }
+
+            const newPending = {
+                id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                donorName,
+                branch,
+                amount,
+                targetType,
+                targetId,
+                targetTitle,
+                paymentMethod,
+                senderPhone,
+                note,
+                receiptData,
+                timestamp: getFormattedNow()
+            };
+
+            const myContribs = JSON.parse(safeStorageGet(MY_CONTRIBS_KEY) || '{}');
+            if (myContribs[newPending.id] === undefined) {
+                myContribs[newPending.id] = 0;
+                safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(myContribs));
+            }
+
+            showCloudUploadOverlay('جاري تثبيت البيانات في سحابة Firebase...', 'لحظات قليلة لاكتمال المزامنة...', 85);
+            await pushPendingItemToFirebase(newPending);
+
+            document.getElementById('cloudUploadProgressBar').style.width = '100%';
+            renderAll();
+
+            setTimeout(() => {
+                hideCloudUploadOverlay();
+                const detailsBox = document.getElementById('submissionSuccessDetails');
+                if (detailsBox) {
+                    detailsBox.innerHTML = `
+                        <div class="flex justify-between"><span>المساهم:</span><span class="text-[#114b29]">${escapeHtml(newPending.donorName)}</span></div>
+                        <div class="flex justify-between"><span>الانتماء:</span><span>${escapeHtml(newPending.branch)}</span></div>
+                        <div class="flex justify-between"><span>المبلغ:</span><span class="text-emerald-800">${formatNumber(newPending.amount)} د.ل</span></div>
+                        <div class="flex justify-between"><span>الوجهة:</span><span>${escapeHtml(newPending.targetTitle)}</span></div>
+                        <div class="flex justify-between"><span>التوقيت:</span><span dir="ltr" class="font-mono">${escapeHtml(newPending.timestamp)}</span></div>
+                    `;
+                }
+                openModal('submissionSuccessModal');
+            }, 350);
+        }
+
+        async function approvePendingContribution(id) {
+            const item = appState.pendingContributions.find(p => p.id === id);
+            if (!item) return;
+
+            let surplusToFund = 0;
+            if (item.targetType === 'case' && item.targetId) {
+                const c = appState.cases.find(x => x.id === item.targetId);
+                if (c) {
+                    const target = Number(c.targetAmount) || 0;
+                    const currentTotal = (Number(c.collectedAmount) || 0) + (Number(c.fromFundAmount) || 0);
+                    const needed = Math.max(0, target - currentTotal);
+                    if (Number(item.amount) > needed) {
+                        surplusToFund = Number(item.amount) - needed;
+                        c.collectedAmount = (Number(c.collectedAmount) || 0) + needed;
+                    } else {
+                        c.collectedAmount = (Number(c.collectedAmount) || 0) + Number(item.amount);
+                    }
+                }
+            }
+
+            const approvedTx = {
+                ...item,
+                surplusToFund,
+                approvedAt: getFormattedNow()
+            };
+
+            appState.transactions.unshift(approvedTx);
+            await removePendingItemFromFirebase(id);
+            renderAll();
+            await saveStateToCloud(false);
+
+            if (surplusToFund > 0) {
+                showToast(`✓ تم الاعتماد وتحويل الفائض (${formatNumber(surplusToFund)} د.ل) لخزانة الصندوق`, 'success');
+            } else {
+                showToast('✓ تم اعتماد المساهمة وإضافتها للرصيد والسجل العام', 'success');
+            }
+        }
+
+        function rejectPendingContribution(id) {
+            showCustomConfirm('رفض وحذف المساهمة', 'هل أنت متأكد من رفض هذه المساهمة وحذفها نهائياً؟', async () => {
+                await removePendingItemFromFirebase(id);
+                renderAll();
+                showToast('تم رفض وحذف المساهمة', 'info');
+            });
+        }
+
+        // =========================================================
+        // نظام التصويت (مرة واحدة + سبب الرفض + تعديل وحذف)
+        // =========================================================
+        async function voteOnCase(caseId, choice) {
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+            const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
+            if (userVotes[caseId]) {
+                showToast('لقد قمت بالتصويت مسبقاً على هذه الحالة (مرة واحدة فقط)', 'info');
+                return;
+            }
+
+            if (choice === 'no') {
+                document.getElementById('voteNoCaseIdInput').value = caseId;
+                document.getElementById('voteNoAuthorInput').value = '';
+                document.getElementById('voteNoReasonInput').value = '';
+                openModal('voteNoReasonModal');
+                return;
+            }
+
+            c.yesVotes = (Number(c.yesVotes) || 0) + 1;
+            userVotes[caseId] = { choice: 'yes', timestamp: getFormattedNow() };
+            safeStorageSet(VOTES_KEY, JSON.stringify(userVotes));
+            renderAll();
+            await saveStateToCloud(true);
+            showToast('✓ تم تسجيل تصويتك بالموافقة', 'success');
+        }
+
+        async function submitNoVoteReason(e) {
+            e.preventDefault();
+            const caseId = document.getElementById('voteNoCaseIdInput').value;
+            const author = document.getElementById('voteNoAuthorInput').value.trim() || 'عضو مصوّت';
+            const reason = document.getElementById('voteNoReasonInput').value.trim();
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c || !reason) return;
+
+            const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
+            if (userVotes[caseId]) {
+                closeModal('voteNoReasonModal');
+                return;
+            }
+
+            if (!Array.isArray(c.noReasons)) c.noReasons = [];
+            const reasonId = 'nr_' + Date.now();
+            c.noVotes = (Number(c.noVotes) || 0) + 1;
+            c.noReasons.unshift({
+                id: reasonId,
+                author,
+                reason,
+                timestamp: getFormattedNow()
+            });
+
+            userVotes[caseId] = { choice: 'no', reasonId, timestamp: getFormattedNow() };
+            safeStorageSet(VOTES_KEY, JSON.stringify(userVotes));
+            closeModal('voteNoReasonModal');
+            renderAll();
+            await saveStateToCloud(true);
+            showToast('✓ تم تسجيل صوتك وإدراج السبب في بطاقة الحالة', 'success');
+        }
+
+        async function deleteMyVoteOnCase(caseId, silent = false) {
+            const c = appState.cases.find(x => x.id === caseId);
+            const userVotes = JSON.parse(safeStorageGet(VOTES_KEY) || '{}');
+            const myVote = userVotes[caseId];
+            if (!c || !myVote) return;
+
+            if (myVote.choice === 'yes') {
+                c.yesVotes = Math.max(0, (Number(c.yesVotes) || 0) - 1);
+            } else if (myVote.choice === 'no') {
+                c.noVotes = Math.max(0, (Number(c.noVotes) || 0) - 1);
+                if (myVote.reasonId && Array.isArray(c.noReasons)) {
+                    c.noReasons = c.noReasons.filter(r => r.id !== myVote.reasonId);
+                }
+            }
+            delete userVotes[caseId];
+            safeStorageSet(VOTES_KEY, JSON.stringify(userVotes));
+            renderAll();
+            await saveStateToCloud(true);
+            if (!silent) showToast('تم حذف تصويتك ويمكنك التصويت مجدداً', 'info');
+        }
+
+        async function editMyVoteOnCase(caseId) {
+            await deleteMyVoteOnCase(caseId, true);
+            showToast('تم إلغاء صوتك السابق، اختر تصويتك الجديد الآن', 'info');
+        }
+
+        function deleteNoReasonComment(caseId, reasonId) {
+            showCustomConfirm('حذف التعليق', 'هل تريد حذف سبب عدم الموافقة هذا من بطاقة الحالة؟', async () => {
+                const c = appState.cases.find(x => x.id === caseId);
+                if (!c || !Array.isArray(c.noReasons)) return;
+                c.noReasons = c.noReasons.filter(r => r.id !== reasonId);
+                renderAll();
+                await saveStateToCloud(true);
+                showToast('تم حذف التعليق بنجاح', 'info');
+            });
+        }
+
+        // =========================================================
+        // الحسابات المالية والعرض
         // =========================================================
         function computeFinancials() {
             let totalCollected = 0;
-            let generalInflow = 0;
-            let surplusInflow = 0;
+            let generalContributions = 0;
+            let surplusFromCases = 0;
 
             appState.transactions.forEach(tx => {
                 const amt = Number(tx.amount) || 0;
+                const surplus = Number(tx.surplusToFund) || 0;
                 totalCollected += amt;
                 if (tx.targetType === 'general') {
-                    generalInflow += amt;
-                } else if (tx.surplusToFund && Number(tx.surplusToFund) > 0) {
-                    surplusInflow += Number(tx.surplusToFund);
+                    generalContributions += amt;
+                } else {
+                    surplusFromCases += surplus;
                 }
             });
 
             let totalAllocatedFromFund = 0;
-            let totalSpentOnCases = 0;
-            let completedCases = 0;
+            let completedCasesCount = 0;
 
             appState.cases.forEach(c => {
-                const target = Number(c.targetAmount) || 0;
-                const collected = Number(c.collectedAmount) || 0;
                 const fromFund = Number(c.fromFundAmount) || 0;
+                const collected = Number(c.collectedAmount) || 0;
+                const target = Number(c.targetAmount) || 0;
                 totalAllocatedFromFund += fromFund;
-                totalSpentOnCases += Math.min(target, collected + fromFund);
                 if (target > 0 && (collected + fromFund) >= target) {
-                    completedCases++;
+                    completedCasesCount++;
                 }
             });
 
-            const availableGeneralBalance = Math.max(0, (generalInflow + surplusInflow) - totalAllocatedFromFund);
+            const availableGeneralBalance = Math.max(0, (generalContributions + surplusFromCases) - totalAllocatedFromFund);
             return {
-                availableGeneralBalance,
                 totalCollected,
-                totalSpentOnCases,
-                completedCases,
-                surplusInflow
+                availableGeneralBalance,
+                totalAllocatedFromFund,
+                completedCasesCount
             };
         }
 
-        // =========================================================
-        // العرض الرئيسي لجميع الأقسام
-        // =========================================================
         function renderAll() {
             const fin = computeFinancials();
             document.getElementById('availableBalanceDisplay').textContent = formatNumber(fin.availableGeneralBalance);
             document.getElementById('totalCollectedDisplay').textContent = `${formatNumber(fin.totalCollected)} د.ل`;
-            document.getElementById('totalAllocatedDisplay').textContent = `${formatNumber(fin.totalSpentOnCases)} د.ل`;
-            document.getElementById('completedCasesCountDisplay').textContent = fin.completedCases;
+            document.getElementById('totalAllocatedDisplay').textContent = `${formatNumber(fin.totalAllocatedFromFund)} د.ل`;
+            document.getElementById('completedCasesCountDisplay').textContent = fin.completedCasesCount;
 
             document.getElementById('bankNameLabel').textContent = appState.paymentAccounts.bankName;
             document.getElementById('bankAccountDisplay').textContent = appState.paymentAccounts.bankAccount;
@@ -1646,26 +1930,26 @@
         }
 
         function renderPendingSection() {
-            const section = document.getElementById('adminPendingSection');
-            const listEl = document.getElementById('pendingList');
+            const sec = document.getElementById('adminPendingSection');
+            const list = document.getElementById('pendingList');
             const badge = document.getElementById('pendingCountBadge');
 
-            if (!isAdminMode || !appState.pendingContributions || appState.pendingContributions.length === 0) {
-                section.classList.add('hidden');
+            if (!isAdminMode || !appState.pendingContributions.length) {
+                sec.classList.add('hidden');
                 return;
             }
 
-            section.classList.remove('hidden');
+            sec.classList.remove('hidden');
             badge.textContent = appState.pendingContributions.length;
 
-            listEl.innerHTML = appState.pendingContributions.map(item => `
-                <div class="bg-white border border-amber-300 rounded-2xl p-3.5 shadow-xs space-y-2.5">
+            list.innerHTML = appState.pendingContributions.map(item => `
+                <div class="bg-white border-2 border-amber-300 rounded-2xl p-3.5 shadow-xs space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <div class="font-extrabold text-sm text-[#114b29]">${escapeHtml(item.donorName)} <span class="text-xs font-bold text-gray-500">(${escapeHtml(item.branch)})</span></div>
-                            <div class="text-xs text-gray-600 mt-0.5">الوجهة: <strong>${escapeHtml(item.targetTitle)}</strong></div>
-                            <div class="text-[11px] text-gray-500 mt-0.5">الدفع: ${escapeHtml(item.paymentMethod)} ${item.senderPhone ? `• هاتف: <span dir="ltr" class="font-mono font-bold">${escapeHtml(item.senderPhone)}</span>` : ''}</div>
-                            ${item.note ? `<div class="text-[11px] text-amber-800 mt-0.5">ملاحظة: ${escapeHtml(item.note)}</div>` : ''}
+                            <div class="font-extrabold text-sm text-[#114b29]">${escapeHtml(item.donorName)}</div>
+                            <div class="text-xs font-bold text-gray-600">الانتماء: <span class="text-gray-800">${escapeHtml(item.branch)}</span> • الوجهة: <span class="text-emerald-800">${escapeHtml(item.targetTitle)}</span></div>
+                            <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(item.paymentMethod)}${item.senderPhone ? ` • هاتف: <span dir="ltr" class="font-mono font-bold text-gray-700">${escapeHtml(item.senderPhone)}</span>` : ''}</div>
+                            ${item.note ? `<div class="text-[11px] text-amber-900 bg-amber-50 px-2 py-0.5 rounded-md mt-1">ملاحظة: ${escapeHtml(item.note)}</div>` : ''}
                         </div>
                         <div class="text-left shrink-0">
                             <span class="inline-block bg-emerald-100 text-emerald-900 font-black text-sm px-3 py-1 rounded-xl">${formatNumber(item.amount)} د.ل</span>
@@ -1934,7 +2218,7 @@
                 const canViewReceipt = Boolean(tx.receiptData) && (isAdminMode || editCount !== null);
 
                 return `
-                <div class="bg-[#f8faf8] border border-gray-200 rounded-2xl p-3.5 space-y-2">
+                <div class="bg-[#f8faf8] ledger-item-frame rounded-2xl p-3.5 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="font-extrabold text-sm text-[#114b29]">${escapeHtml(tx.donorName)}</div>
@@ -2124,12 +2408,13 @@
             }
 
             closeModal('editMyContributionModal');
-            showCloudUploadOverlay('جاري رفع التعديل إلى السحابة...', 'يرجى الانتظار حتى يكتمل رفع التعديل وإرساله للاعتماد...', 45);
+            showCloudUploadOverlay('جاري رفع التعديل إلى سحابة Firebase...', 'يرجى الانتظار لحظة حتى يكتمل التحميل وتظهر رسالة التأكيد.', 35);
 
             const fileInput = document.getElementById('editMyReceiptFile');
             const removeFlag = document.getElementById('editMyRemoveReceiptFlag').value === '1';
             let receiptData = removeFlag ? '' : (oldTx.receiptData || '');
             if (fileInput.files && fileInput.files[0]) {
+                showCloudUploadOverlay('جاري معالجة ورفع صورة الإيصال...', 'يتم تحسين حجم الصورة ورفعها بأمان إلى السحابة...', 60);
                 receiptData = await uploadReceiptImageSmart(fileInput.files[0]);
             }
 
@@ -2154,10 +2439,26 @@
             myContribs[txId] = (Number(myContribs[txId]) || 0) + 1;
             safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(myContribs));
 
+            showCloudUploadOverlay('جاري تثبيت البيانات في سحابة Firebase...', 'لحظات قليلة لاكتمال المزامنة...', 85);
             await pushPendingItemToFirebase(updatedPending);
+
+            document.getElementById('cloudUploadProgressBar').style.width = '100%';
             renderAll();
-            hideCloudUploadOverlay();
-            showToast('✓ تم إرسال تعديل مساهمتك للإدارة لاعتماده', 'success');
+
+            setTimeout(() => {
+                hideCloudUploadOverlay();
+                const detailsBox = document.getElementById('submissionSuccessDetails');
+                if (detailsBox) {
+                    detailsBox.innerHTML = `
+                        <div class="flex justify-between"><span>المساهم:</span><span class="text-[#114b29]">${escapeHtml(updatedPending.donorName)}</span></div>
+                        <div class="flex justify-between"><span>الانتماء:</span><span>${escapeHtml(updatedPending.branch)}</span></div>
+                        <div class="flex justify-between"><span>المبلغ المعدّل:</span><span class="text-emerald-800">${formatNumber(updatedPending.amount)} د.ل</span></div>
+                        <div class="flex justify-between"><span>الوجهة:</span><span>${escapeHtml(updatedPending.targetTitle)}</span></div>
+                        <div class="flex justify-between"><span>التوقيت:</span><span dir="ltr" class="font-mono">${escapeHtml(updatedPending.timestamp)}</span></div>
+                    `;
+                }
+                openModal('submissionSuccessModal');
+            }, 350);
         }
 
         // =========================================================
@@ -2211,6 +2512,7 @@
                     fromFundAmount: 0,
                     yesVotes: 0,
                     noVotes: 0,
+                    noReasons: [],
                     createdAt: new Date().toISOString().split('T')[0]
                 });
             }
