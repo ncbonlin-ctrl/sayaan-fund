@@ -1975,11 +1975,11 @@
             list.innerHTML = appState.pendingContributions.map(item => `
                 <div class="bg-white border-2 border-amber-300 rounded-2xl p-3.5 shadow-xs space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="font-extrabold text-sm text-[#114b29]">${escapeHtml(item.donorName)}</div>
-                            <div class="text-xs font-bold text-gray-600">الانتماء: <span class="text-gray-800">${escapeHtml(item.branch)}</span> • الوجهة: <span class="text-emerald-800">${escapeHtml(item.targetTitle)}</span></div>
-                            <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(item.paymentMethod)}${item.senderPhone ? ` • هاتف: <span dir="ltr" class="font-mono font-bold text-gray-700">${escapeHtml(item.senderPhone)}</span>` : ''}</div>
-                            ${item.note ? `<div class="text-[11px] text-amber-900 bg-amber-50 px-2 py-0.5 rounded-md mt-1">ملاحظة: ${escapeHtml(item.note)}</div>` : ''}
+                        <!-- العنوان في المنتصف فقط وبجانبه النسبة والقيمة المطلوبة -->
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-sm font-black text-[#114b29]">
+                            <span>نسبة التغطية: <span class="text-base text-emerald-700">${percent}%</span></span>
+                            <span class="text-gray-300">|</span>
+                            <span class="text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">المطلوب: ${formatNumber(target)} د.ل</span>
                         </div>
                         <div class="text-left shrink-0">
                             <span class="inline-block bg-emerald-100 text-emerald-900 font-black text-sm px-3 py-1 rounded-xl">${formatNumber(item.amount)} د.ل</span>
