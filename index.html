@@ -1752,7 +1752,7 @@
                         <div class="text-xs font-extrabold text-[#114b29]">المساهمون في هذه الحالة (${caseTxs.length}):</div>
                         <div class="${caseTxs.length > 4 ? 'max-h-44 overflow-y-auto pr-1' : ''} space-y-1.5">
                             ${caseTxs.map((tx, idx) => {
-                                const canViewReceipt = tx.receiptData && (isAdminMode || myContribs[tx.id] !== undefined);
+                                const canViewReceipt = tx.receiptData && isAdminMode;
                                 const surplusVal = Number(tx.surplusToGeneral) || 0;
                                 const palette = segmentColors[idx % segmentColors.length];
                                 return `
@@ -1924,7 +1924,7 @@
                 const editCount = myContribs[tx.id];
                 const isMine = editCount !== undefined;
                 const remainingEdits = isMine ? Math.max(0, 2 - Number(editCount)) : 0;
-                const canSeeReceipt = tx.receiptData && (isAdminMode || isMine);
+                const canSeeReceipt = tx.receiptData && isAdminMode;
                 const surplusVal = Number(tx.surplusToGeneral) || 0;
 
                 return `
