@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -290,18 +291,6 @@
                     </div>
                 </div>
 
-                <!-- أزرار الطباعة الرسمية وحفظ ملف إكسل -->
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="printOfficialStatement()" class="h-10 bg-[#14532d] hover:bg-[#166534] text-white font-extrabold rounded-xl border border-[#d4af37]/60 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer">
-                        <span>🖨️</span>
-                        <span>طباعة الكشف الرسمي</span>
-                    </button>
-                    <button type="button" onclick="exportStatementToExcel()" class="h-10 bg-[#b45309] hover:bg-[#92400e] text-white font-extrabold rounded-xl border border-amber-300/60 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer">
-                        <span>📊</span>
-                        <span>حفظ ملف إكسل</span>
-                    </button>
-                </div>
-
                 <!-- جدول كشف الحساب الشهري -->
                 <div class="overflow-x-auto rounded-xl border border-emerald-500/30">
                     <table class="w-full text-right border-collapse text-[11px] sm:text-xs">
@@ -318,9 +307,15 @@
                         </tbody>
                     </table>
                 </div>
-                <p id="monthlyStatementNote" class="text-[11px] text-emerald-200/75 leading-relaxed">
-                    • كشف مالي رسمي معتمد يتحدث تلقائياً كل شهر بناءً على الحركات المالية المعتمدة في الصندوق.
-                </p>
+
+                <!-- تذييل الكشف وزر الطباعة الرسمي على اليسار -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <span id="monthlyStatementNote" class="text-xs font-extrabold text-emerald-200/85">كشف مالي للصندوق</span>
+                    <button type="button" onclick="printOfficialStatement()" class="h-10 px-4 bg-[#14532d] hover:bg-[#166534] text-white font-extrabold rounded-xl border border-[#d4af37]/60 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer shrink-0">
+                        <span>🖨️</span>
+                        <span>طباعة الكشف الرسمي</span>
+                    </button>
+                </div>
             </div>
 
             <!-- تقرير حالة الربط السحابي الفعلي -->
@@ -1835,41 +1830,6 @@
                     </tr>
                 `;
             }).join('');
-        }
-
-        function exportStatementToExcel() {
-            const stats = calculateFinancialStats();
-            const rows = buildOfficialMonthlyRows();
-            const todayStr = new Date().toISOString().slice(0, 10);
-
-            const csvLines = [];
-            csvLines.push('"كشف الحساب المالي الرسمي - صندوق التكافل الاجتماعي لقبيلة الصيعان"');
-            csvLines.push(`"تاريخ استخراج الكشف:","${todayStr}"`);
-            csvLines.push('');
-            csvLines.push('"ملخص الخزانة العام"');
-            csvLines.push(`"إجمالي وارد الصندوق العام","${stats.totalFundInflow} د.ل"`);
-            csvLines.push(`"إجمالي المصروف من الخزانة","${stats.totalDisbursedFromFund} د.ل"`);
-            csvLines.push(`"إجمالي دعم الحالات","${stats.totalAllocated} د.ل"`);
-            csvLines.push(`"صافي رصيد الخزانة المتاح","${stats.availableBalance} د.ل"`);
-            csvLines.push('');
-            csvLines.push('"الشهر / الفترة","عدد الحركات","إجمالي المساهمات (د.ل)","المصروف من الصندوق (د.ل)","المدفوع للحالات (د.ل)","صافي رصيد الشهر (د.ل)"');
-
-            rows.forEach(r => {
-                const netMonth = r.fundInflow - r.fundDisbursed;
-                csvLines.push(`"${r.monthLabel}","${r.txCount}","${r.totalContributions}","${r.fundDisbursed}","${r.casesPaid}","${netMonth}"`);
-            });
-
-            const bom = '\uFEFF';
-            const blob = new Blob([bom + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `كشف-حساب-صندوق-الصيعان-${todayStr}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('✓ تم حفظ وتنزيل ملف كشف الحساب بصيغة إكسل بنجاح', 'success');
         }
 
         function printOfficialStatement() {
