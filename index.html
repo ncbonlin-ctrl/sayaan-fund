@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -554,28 +555,6 @@
 
             <div id="ledgerList" class="space-y-3"></div>
             <div id="ledgerPaginationControls" class="hidden pt-1"></div>
-        </section>
-
-        <!-- سجل المساهمات والعمليات المعتمدة -->
-        <section class="bg-white rounded-3xl p-5 glow-section-frame space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-6 rounded-full bg-[#114b29]"></span>
-                    <h2 class="text-base sm:text-lg font-extrabold text-[#114b29]">سجل المساهمات والعمليات المعتمدة</h2>
-                </div>
-                <span id="ledgerCountLabel" class="text-xs font-bold text-gray-500">0 عملية</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input id="ledgerSearchInput" type="text" oninput="renderLedger()" placeholder="ابحث بالاسم أو الانتماء أو الحالة..." class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-[#114b29]">
-                <select id="ledgerFilterSelect" onchange="renderLedger()" class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
-                    <option value="all">الكل</option>
-                    <option value="general">مساهمات الصندوق العامة</option>
-                    <option value="cases">مساهمات الحالات</option>
-                </select>
-            </div>
-
-            <div id="ledgerList" class="space-y-3"></div>
         </section>
 
     </main>
