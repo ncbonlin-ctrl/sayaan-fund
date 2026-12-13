@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -290,6 +291,18 @@
                     </div>
                 </div>
 
+                <!-- أزرار الطباعة الرسمية وحفظ ملف إكسل -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="printOfficialStatement()" class="h-10 bg-[#14532d] hover:bg-[#166534] text-white font-extrabold rounded-xl border border-[#d4af37]/60 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer">
+                        <span>🖨️</span>
+                        <span>طباعة الكشف الرسمي</span>
+                    </button>
+                    <button type="button" onclick="exportStatementToExcel()" class="h-10 bg-[#b45309] hover:bg-[#92400e] text-white font-extrabold rounded-xl border border-amber-300/60 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer">
+                        <span>📊</span>
+                        <span>حفظ ملف إكسل</span>
+                    </button>
+                </div>
+
                 <!-- جدول كشف الحساب الشهري -->
                 <div class="overflow-x-auto rounded-xl border border-emerald-500/30">
                     <table class="w-full text-right border-collapse text-[11px] sm:text-xs">
@@ -307,7 +320,7 @@
                     </table>
                 </div>
                 <p id="monthlyStatementNote" class="text-[11px] text-emerald-200/75 leading-relaxed">
-                    • يتم تحديث هذا الكشف تلقائياً كل شهر مع كل مساهمة معتمدة أو عملية صرف من خزانة الصندوق العام.
+                    • كشف مالي رسمي معتمد يتحدث تلقائياً كل شهر بناءً على الحركات المالية المعتمدة في الصندوق.
                 </p>
             </div>
 
@@ -1742,32 +1755,19 @@
             };
         }
 
-        function renderAdminMonthlyStatement(stats) {
-            const tbody = document.getElementById('monthlyStatementBody');
-            if (!tbody) return;
-
-            const stmtTotalIn = document.getElementById('stmtTotalIn');
-            const stmtTotalOut = document.getElementById('stmtTotalOut');
-            const stmtCasesSupport = document.getElementById('stmtCasesSupport');
-            const stmtNetBalance = document.getElementById('stmtNetBalance');
-
-            if (stmtTotalIn) stmtTotalIn.textContent = `${formatNumber(stats.totalFundInflow)} د.ل`;
-            if (stmtTotalOut) stmtTotalOut.textContent = `${formatNumber(stats.totalDisbursedFromFund)} د.ل`;
-            if (stmtCasesSupport) stmtCasesSupport.textContent = `${formatNumber(stats.totalAllocated)} د.ل`;
-            if (stmtNetBalance) stmtNetBalance.textContent = `${formatNumber(stats.availableBalance)} د.ل`;
-
+        function buildOfficialMonthlyRows() {
             const monthlyMap = {};
             appState.transactions.forEach(tx => {
                 const mKey = extractMonthKey(tx.timestamp);
                 if (!monthlyMap[mKey]) {
                     monthlyMap[mKey] = {
                         monthKey: mKey,
+                        monthLabel: formatArabicMonthLabel(mKey),
                         totalContributions: 0,
                         fundInflow: 0,
                         fundDisbursed: 0,
                         casesPaid: 0,
-                        txCount: 0,
-                        isSample: false
+                        txCount: 0
                     };
                 }
                 const row = monthlyMap[mKey];
@@ -1790,41 +1790,44 @@
                 }
             });
 
-            const rows = Object.values(monthlyMap).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+            return Object.values(monthlyMap).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+        }
 
-            // إدراج صف كشف مؤقت توضيحي للشهر السابق إذا كان هناك شهر واحد فقط لإظهار الشكل التنظيمي الكامل
-            if (rows.length <= 1) {
-                const refKey = rows.length === 1 ? rows[0].monthKey : extractMonthKey('');
-                const [yStr, mStr] = refKey.split('-');
-                let prevY = Number(yStr);
-                let prevM = Number(mStr) - 1;
-                if (prevM < 1) {
-                    prevM = 12;
-                    prevY -= 1;
-                }
-                const sampleKey = `${prevY}-${String(prevM).padStart(2, '0')}`;
-                rows.push({
-                    monthKey: sampleKey,
-                    totalContributions: 25000,
-                    fundInflow: 15000,
-                    fundDisbursed: 5000,
-                    casesPaid: 15000,
-                    txCount: 4,
-                    isSample: true
-                });
+        function renderAdminMonthlyStatement(stats) {
+            const tbody = document.getElementById('monthlyStatementBody');
+            if (!tbody) return;
+
+            const stmtTotalIn = document.getElementById('stmtTotalIn');
+            const stmtTotalOut = document.getElementById('stmtTotalOut');
+            const stmtCasesSupport = document.getElementById('stmtCasesSupport');
+            const stmtNetBalance = document.getElementById('stmtNetBalance');
+
+            if (stmtTotalIn) stmtTotalIn.textContent = `${formatNumber(stats.totalFundInflow)} د.ل`;
+            if (stmtTotalOut) stmtTotalOut.textContent = `${formatNumber(stats.totalDisbursedFromFund)} د.ل`;
+            if (stmtCasesSupport) stmtCasesSupport.textContent = `${formatNumber(stats.totalAllocated)} د.ل`;
+            if (stmtNetBalance) stmtNetBalance.textContent = `${formatNumber(stats.availableBalance)} د.ل`;
+
+            const rows = buildOfficialMonthlyRows();
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr class="bg-[#082417]">
+                        <td colspan="5" class="py-4 px-3 text-center text-emerald-200/80 text-xs font-bold">
+                            لا توجد حركات مالية معتمدة مسجلة حتى الآن.
+                        </td>
+                    </tr>
+                `;
+                return;
             }
 
             tbody.innerHTML = rows.map(r => {
                 const netMonth = r.fundInflow - r.fundDisbursed;
                 const netColor = netMonth >= 0 ? 'text-emerald-300' : 'text-red-300';
                 return `
-                    <tr class="${r.isSample ? 'bg-amber-950/30' : 'bg-[#082417] hover:bg-[#0d3321]'} transition-colors">
+                    <tr class="bg-[#082417] hover:bg-[#0d3321] transition-colors">
                         <td class="py-2.5 px-3">
-                            <div class="font-extrabold text-white">${formatArabicMonthLabel(r.monthKey)}</div>
-                            ${r.isSample
-                                ? `<span class="inline-block mt-0.5 text-[9px] bg-amber-500/20 text-amber-300 border border-amber-400/40 px-1.5 py-0.2 rounded">كشف مؤقت توضيحي</span>`
-                                : `<span class="text-[10px] text-emerald-300/75">${r.txCount} حركة مالية</span>`
-                            }
+                            <div class="font-extrabold text-white">${escapeHtml(r.monthLabel)}</div>
+                            <span class="text-[10px] text-emerald-300/80">${r.txCount} حركة مالية معتمدة</span>
                         </td>
                         <td class="py-2.5 px-2.5 text-emerald-300">${formatNumber(r.totalContributions)} د.ل</td>
                         <td class="py-2.5 px-2.5 text-red-300">-${formatNumber(r.fundDisbursed)} د.ل</td>
@@ -1833,6 +1836,145 @@
                     </tr>
                 `;
             }).join('');
+        }
+
+        function exportStatementToExcel() {
+            const stats = calculateFinancialStats();
+            const rows = buildOfficialMonthlyRows();
+            const todayStr = new Date().toISOString().slice(0, 10);
+
+            const csvLines = [];
+            csvLines.push('"كشف الحساب المالي الرسمي - صندوق التكافل الاجتماعي لقبيلة الصيعان"');
+            csvLines.push(`"تاريخ استخراج الكشف:","${todayStr}"`);
+            csvLines.push('');
+            csvLines.push('"ملخص الخزانة العام"');
+            csvLines.push(`"إجمالي وارد الصندوق العام","${stats.totalFundInflow} د.ل"`);
+            csvLines.push(`"إجمالي المصروف من الخزانة","${stats.totalDisbursedFromFund} د.ل"`);
+            csvLines.push(`"إجمالي دعم الحالات","${stats.totalAllocated} د.ل"`);
+            csvLines.push(`"صافي رصيد الخزانة المتاح","${stats.availableBalance} د.ل"`);
+            csvLines.push('');
+            csvLines.push('"الشهر / الفترة","عدد الحركات","إجمالي المساهمات (د.ل)","المصروف من الصندوق (د.ل)","المدفوع للحالات (د.ل)","صافي رصيد الشهر (د.ل)"');
+
+            rows.forEach(r => {
+                const netMonth = r.fundInflow - r.fundDisbursed;
+                csvLines.push(`"${r.monthLabel}","${r.txCount}","${r.totalContributions}","${r.fundDisbursed}","${r.casesPaid}","${netMonth}"`);
+            });
+
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `كشف-حساب-صندوق-الصيعان-${todayStr}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('✓ تم حفظ وتنزيل ملف كشف الحساب بصيغة إكسل بنجاح', 'success');
+        }
+
+        function printOfficialStatement() {
+            const stats = calculateFinancialStats();
+            const rows = buildOfficialMonthlyRows();
+            const nowStr = getFormattedNow();
+
+            const printWindow = window.open('', '_blank', 'width=900,height=750');
+            if (!printWindow) {
+                showToast('يرجى السماح بفتح النوافذ المنبثقة لإتمام الطباعة', 'error');
+                return;
+            }
+
+            const rowsHtml = rows.length > 0 ? rows.map(r => {
+                const netMonth = r.fundInflow - r.fundDisbursed;
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(r.monthLabel)}</strong></td>
+                        <td>${r.txCount}</td>
+                        <td>${formatNumber(r.totalContributions)} د.ل</td>
+                        <td style="color:#b91c1c;">-${formatNumber(r.fundDisbursed)} د.ل</td>
+                        <td>${formatNumber(r.casesPaid)} د.ل</td>
+                        <td dir="ltr" style="font-weight:bold;color:${netMonth >= 0 ? '#114b29' : '#b91c1c'};">${netMonth >= 0 ? '+' : ''}${formatNumber(netMonth)} د.ل</td>
+                    </tr>
+                `;
+            }).join('') : `<tr><td colspan="6">لا توجد حركات مالية مسجلة حتى الآن.</td></tr>`;
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>كشف الحساب المالي الرسمي - صندوق التكافل الاجتماعي لقبيلة الصيعان</title>
+                    <style>
+                        body { font-family: 'Cairo', Tahoma, Arial, sans-serif; padding: 28px; color: #111827; direction: rtl; }
+                        .header { text-align: center; border-bottom: 3px solid #114b29; padding-bottom: 14px; margin-bottom: 22px; }
+                        .header h1 { margin: 0; color: #114b29; font-size: 22px; }
+                        .header p { margin: 6px 0 0; color: #92400e; font-weight: bold; font-size: 13px; }
+                        .meta { display: flex; justify-content: space-between; font-size: 12px; color: #374151; margin-bottom: 18px; background: #f9fafb; padding: 10px 14px; border-radius: 8px; border: 1px solid #d1d5db; }
+                        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+                        .summary-card { border: 1.5px solid #114b29; border-radius: 10px; padding: 10px; text-align: center; background: #f4faf6; }
+                        .summary-card .lbl { font-size: 11px; color: #4b5563; font-weight: bold; }
+                        .summary-card .val { font-size: 15px; font-weight: 900; color: #114b29; margin-top: 4px; }
+                        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 28px; }
+                        th, td { border: 1px solid #9ca3af; padding: 10px 8px; text-align: center; }
+                        th { background-color: #114b29; color: #ffffff; font-weight: bold; }
+                        tr:nth-child(even) { background-color: #f9fafb; }
+                        .footer-sign { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 14px; border-top: 1px dashed #9ca3af; font-size: 13px; font-weight: bold; color: #114b29; }
+                        @media print { body { padding: 12px; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>صندوق التكافل الاجتماعي لقبيلة الصيعان</h1>
+                        <p>كشف الحساب المالي الشهري الرسمي المعتمد (للأورام والدية فقط)</p>
+                    </div>
+                    <div class="meta">
+                        <span><strong>صفة المستند:</strong> كشف حساب إداري رسمي</span>
+                        <span><strong>تاريخ ووقت الطباعة:</strong> <span dir="ltr">${escapeHtml(nowStr)}</span></span>
+                    </div>
+                    <div class="summary-grid">
+                        <div class="summary-card">
+                            <div class="lbl">إجمالي وارد الصندوق</div>
+                            <div class="val">${formatNumber(stats.totalFundInflow)} د.ل</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="lbl">المصروف من الخزانة</div>
+                            <div class="val" style="color:#b91c1c;">${formatNumber(stats.totalDisbursedFromFund)} د.ل</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="lbl">إجمالي دعم الحالات</div>
+                            <div class="val" style="color:#b45309;">${formatNumber(stats.totalAllocated)} د.ل</div>
+                        </div>
+                        <div class="summary-card" style="background:#ecfdf5;border-width:2px;">
+                            <div class="lbl">صافي رصيد الخزانة المتاح</div>
+                            <div class="val">${formatNumber(stats.availableBalance)} د.ل</div>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>الشهر / الفترة</th>
+                                <th>عدد الحركات</th>
+                                <th>إجمالي المساهمات</th>
+                                <th>المصروف من الصندوق</th>
+                                <th>المدفوع للحالات</th>
+                                <th>صافي الشهر</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                    <div class="footer-sign">
+                        <span>اعتماد إدارة الصندوق: ..............................</span>
+                        <span>الختم الرسمي: ..............................</span>
+                    </div>
+                    <script>
+                        window.onload = function() { window.print(); };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
         }
 
         // =========================================================
