@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -2427,16 +2428,10 @@
                 const comments = Array.isArray(c.comments) ? c.comments : [];
 
                 const activePalette = cardThemes[caseIndex % cardThemes.length];
-                const themeClass = isCompleted
-                    ? 'bg-gradient-to-b from-[#f0fdf4] via-white to-[#ecfdf5] border-2 border-[#10b981] shadow-xl ring-2 ring-[#d4af37]/40'
-                    : activePalette.frame;
-                const catBadgeClass = isCompleted
-                    ? 'bg-gradient-to-l from-[#114b29] to-emerald-600 text-white border-[#d4af37] shadow-sm'
-                    : activePalette.catBadge;
-                const titleColorClass = isCompleted ? 'text-[#114b29]' : activePalette.titleColor;
-                const headerBoxClass = isCompleted
-                    ? 'bg-emerald-100/70 border-emerald-300'
-                    : activePalette.headerBg;
+                const themeClass = activePalette.frame;
+                const catBadgeClass = activePalette.catBadge;
+                const titleColorClass = activePalette.titleColor;
+                const headerBoxClass = activePalette.headerBg;
 
                 let segmentsHtml = '';
                 if (caseTxs.length > 0 && target > 0) {
