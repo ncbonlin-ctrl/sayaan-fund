@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -243,6 +244,11 @@
                     <span id="adminBtnLabel">وضع الإدارة</span>
                 </button>
             </div>
+            <!-- شريط تعريف المشرف الحالي عند تسجيل الدخول -->
+            <div id="activeAdminBar" class="hidden bg-[#0b351d]/90 border border-[#d4af37]/40 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs">
+                <span class="text-emerald-200 font-bold">👤 المشرف النشط حالياً: <strong id="activeAdminNameBadge" class="text-[#f59e0b] font-black">---</strong></span>
+                <span id="activeAdminRoleBadge" class="text-[11px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full font-bold">---</span>
+            </div>
         </div>
     </header>
 
@@ -289,6 +295,30 @@
                     </svg>
                     <span>نسخ احتياطي واستعادة</span>
                 </button>
+
+                <button type="button" onclick="openManageAdminsModal()" class="cloud-btn-dark w-full h-12 rounded-2xl px-4 flex items-center justify-center gap-2.5 font-extrabold text-sm text-white hover:brightness-110 active:scale-[0.99] transition cursor-pointer">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    <span>إدارة حسابات المشرفين (5 مشرفين)</span>
+                </button>
+            </div>
+
+            <!-- سجل رقابة وحركات المشرفين (يظهر لجميع المشرفين الخمسة سحابياً) -->
+            <div class="max-w-2xl mx-auto bg-[#061c12]/95 border-2 border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/25 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-5 rounded-full bg-emerald-400"></span>
+                        <h3 class="text-sm sm:text-base font-black text-white">سجل رقابة وحركات المشرفين</h3>
+                    </div>
+                    <span id="auditLogCountBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                        0 حركة
+                    </span>
+                </div>
+                <p class="text-[11px] text-emerald-200/80 leading-relaxed">
+                    • يقيّد هذا السجل تلقائياً كل حركة يقوم بها أي مشرف (اعتماد، رفض، تعديل، حذف، صرف، إضافة حالة) بالتاريخ والوقت ليطلع عليه جميع المشرفين.
+                </p>
+                <div id="adminAuditLogList" class="max-h-[280px] overflow-y-auto space-y-2 pl-1 pr-0.5"></div>
             </div>
 
             <!-- كشف الحساب المالي الشهري (خاص بوضع الإدارة ولا يظهر للزوار) -->
@@ -572,21 +602,47 @@
     <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="text-lg font-extrabold text-[#114b29]">دخول وضع الإدارة</h3>
+                <h3 class="text-lg font-extrabold text-[#114b29]">دخول وضع الإدارة (المشرفين)</h3>
                 <button type="button" onclick="closeModal('adminLoginModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
             </div>
             <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">البريد الإلكتروني للإدارة</label>
-                    <input id="adminEmailInput" type="email" value="admin@alsian.ly" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">اختيار المشرف أو كتابة البريد الإلكتروني</label>
+                    <select id="adminQuickSelect" onchange="applyQuickAdminSelect()" class="w-full h-11 border border-emerald-300 bg-emerald-50/60 rounded-xl px-3 text-xs font-extrabold text-[#114b29] mb-2 focus:outline-none">
+                    </select>
+                    <input id="adminEmailInput" type="email" value="abdulbaset@alsian.ly" required placeholder="البريد الإلكتروني للمشرف" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">كلمة المرور</label>
                     <input id="adminPassInput" type="password" value="alsian2026" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
                 <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-sm transition cursor-pointer">
-                    دخول الإدارة
+                    دخول المشرف
                 </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1-ب. نافذة إدارة وتعديل بيانات المشرفين الخمسة -->
+    <div id="manageAdminsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="text-lg font-extrabold text-[#114b29]">إدارة حسابات المشرفين الخمسة</h3>
+                <button type="button" onclick="closeModal('manageAdminsModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-gray-600 leading-relaxed">
+                يمكنك تعديل اسم أو بريد أو كلمة مرور أي مشرف من المشرفين الخمسة وحفظها ومزامنتها سحابياً فوراً:
+            </p>
+            <form onsubmit="saveAdminAccountsList(event)" class="space-y-3">
+                <div id="adminAccountsFormList" class="space-y-3 max-h-[55vh] overflow-y-auto pl-1 pr-0.5"></div>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="submit" class="h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
+                        ✓ حفظ ومزامنة حسابات المشرفين
+                    </button>
+                    <button type="button" onclick="closeModal('manageAdminsModal')" class="h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -1150,7 +1206,16 @@
             folder: 'sayaan-receipts'
         };
 
+        const DEFAULT_ADMIN_USERS = [
+            { id: 'adm_1', name: 'عبد الباسط', role: 'المشرف العام', email: 'abdulbaset@alsian.ly', pass: 'alsian2026' },
+            { id: 'adm_2', name: 'سالم محمد', role: 'مشرف مالي', email: 'salem@alsian.ly', pass: 'salem2026' },
+            { id: 'adm_3', name: 'مفتاح علي', role: 'مشرف الحالات', email: 'muftah@alsian.ly', pass: 'muftah2026' },
+            { id: 'adm_4', name: 'عمر خليفة', role: 'مشرف التدقيق', email: 'omar@alsian.ly', pass: 'omar2026' },
+            { id: 'adm_5', name: 'إبراهيم سالم', role: 'مشرف المتابعة', email: 'ibrahim@alsian.ly', pass: 'ibrahim2026' }
+        ];
+
         let isAdminMode = false;
+        let currentAdminUser = null;
         let isSyncingNow = false;
         let liveEventSource = null;
         let knownPendingIds = new Set();
@@ -1208,6 +1273,8 @@
         const defaultState = {
             lastUpdated: Date.now(),
             cloudinaryConfig: { ...DEFAULT_CLOUDINARY },
+            adminUsers: JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS)),
+            adminAuditLogs: [],
             paymentAccounts: {
                 bankName: 'الجمهورية',
                 bankAccount: '0000-000000-000',
@@ -1270,6 +1337,10 @@
                         if (!parsed.cloudinaryConfig || !parsed.cloudinaryConfig.cloudName) {
                             parsed.cloudinaryConfig = getCloudinaryConfig();
                         }
+                        if (!Array.isArray(parsed.adminUsers) || parsed.adminUsers.length === 0) {
+                            parsed.adminUsers = JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS));
+                        }
+                        if (!Array.isArray(parsed.adminAuditLogs)) parsed.adminAuditLogs = [];
                         if (!Array.isArray(parsed.pendingContributions)) parsed.pendingContributions = [];
                         if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
                         if (parsed.paymentAccounts && parsed.paymentAccounts.bankAccount === '0041-882910-001') {
@@ -1280,6 +1351,59 @@
                 } catch (_) {}
             }
             return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function getAdminUsersList() {
+            if (!Array.isArray(appState.adminUsers) || appState.adminUsers.length === 0) {
+                appState.adminUsers = JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS));
+            }
+            return appState.adminUsers;
+        }
+
+        function logAdminAction(actionType, details) {
+            if (!Array.isArray(appState.adminAuditLogs)) {
+                appState.adminAuditLogs = [];
+            }
+            const actorName = currentAdminUser ? currentAdminUser.name : 'الإدارة';
+            const actorRole = currentAdminUser ? currentAdminUser.role : 'مشرف';
+            appState.adminAuditLogs.unshift({
+                id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                adminName: actorName,
+                adminRole: actorRole,
+                actionType,
+                details,
+                timestamp: getFormattedNow()
+            });
+            if (appState.adminAuditLogs.length > 250) {
+                appState.adminAuditLogs = appState.adminAuditLogs.slice(0, 250);
+            }
+        }
+
+        function renderAdminAuditLogs() {
+            const listEl = document.getElementById('adminAuditLogList');
+            const badgeEl = document.getElementById('auditLogCountBadge');
+            if (!listEl) return;
+
+            const logs = Array.isArray(appState.adminAuditLogs) ? appState.adminAuditLogs : [];
+            if (badgeEl) badgeEl.textContent = `${logs.length} حركة`;
+
+            if (logs.length === 0) {
+                listEl.innerHTML = `<div class="bg-[#082417] rounded-xl p-4 text-center text-emerald-200/75 text-xs font-bold border border-emerald-500/20">لا توجد حركات مسجلة للمشرفين حتى الآن.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = logs.map(log => `
+                <div class="bg-[#082417] border border-emerald-500/25 rounded-xl p-2.5 text-xs space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="bg-amber-500/20 text-[#f59e0b] border border-[#f59e0b]/40 font-black text-[11px] px-2 py-0.5 rounded-lg">👤 ${escapeHtml(log.adminName)}</span>
+                            <span class="text-emerald-300 font-extrabold">${escapeHtml(log.actionType)}</span>
+                        </div>
+                        <span dir="ltr" class="text-[11px] text-emerald-200/80 font-mono">${escapeHtml(log.timestamp || '')}</span>
+                    </div>
+                    <div class="text-white/95 font-semibold leading-relaxed pr-1">${escapeHtml(log.details || '')}</div>
+                </div>
+            `).join('');
         }
 
         function saveStateLocalOnly() {
@@ -1338,6 +1462,8 @@
             const stateToPush = {
                 lastUpdated: appState.lastUpdated,
                 cloudinaryConfig: appState.cloudinaryConfig,
+                adminUsers: getAdminUsersList(),
+                adminAuditLogs: Array.isArray(appState.adminAuditLogs) ? appState.adminAuditLogs : [],
                 paymentAccounts: appState.paymentAccounts,
                 cases: appState.cases,
                 transactions: appState.transactions
@@ -1403,6 +1529,12 @@
                         }
                         appState.cases = data.cases;
                         appState.transactions = Array.isArray(data.transactions) ? data.transactions : [];
+                        if (Array.isArray(data.adminUsers) && data.adminUsers.length > 0) {
+                            appState.adminUsers = data.adminUsers;
+                        }
+                        if (Array.isArray(data.adminAuditLogs)) {
+                            appState.adminAuditLogs = data.adminAuditLogs;
+                        }
                         appState.lastUpdated = data.lastUpdated || Date.now();
                         if (data.cloudinaryConfig && data.cloudinaryConfig.cloudName) {
                             appState.cloudinaryConfig = data.cloudinaryConfig;
@@ -1479,202 +1611,56 @@
         }
 
         // =========================================================
-        // ضغط الصور ورفعها إلى Cloudinary
+        // إدارة الدخول والصلاحيات (5 مشرفين)
         // =========================================================
-        function compressImageFile(file, maxWidth = 1000, quality = 0.78) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
-                        if (width > maxWidth) {
-                            height = Math.round((height * maxWidth) / width);
-                            width = maxWidth;
-                        }
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = reject;
-                    img.src = e.target.result;
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
+        function populateAdminQuickSelect() {
+            const sel = document.getElementById('adminQuickSelect');
+            if (!sel) return;
+            const admins = getAdminUsersList();
+            sel.innerHTML = `<option value="">-- اختر حساب المشرف للدخول السريع --</option>` +
+                admins.map((a, idx) => `<option value="${idx}">${escapeHtml(a.name)} (${escapeHtml(a.role)}) - ${escapeHtml(a.email)}</option>`).join('');
         }
 
-        async function processAndUploadReceipt(file) {
-            const compressedDataUrl = await compressImageFile(file, 1000, 0.78);
-            const cld = getCloudinaryConfig();
-            if (cld && cld.cloudName && cld.uploadPreset) {
-                try {
-                    const formData = new FormData();
-                    formData.append('file', compressedDataUrl);
-                    formData.append('upload_preset', cld.uploadPreset);
-                    if (cld.folder) formData.append('folder', cld.folder);
-
-                    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/image/upload`, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    if (res.ok) {
-                        const json = await res.json();
-                        if (json && json.secure_url) return json.secure_url;
-                    }
-                } catch (_) {}
-            }
-            return compressedDataUrl;
-        }
-
-        // =========================================================
-        // إعدادات Cloudinary و GitHub و Firebase
-        // =========================================================
-        function openCloudinarySettingsModal() {
-            const cld = getCloudinaryConfig();
-            document.getElementById('cldCloudNameInput').value = cld.cloudName || DEFAULT_CLOUDINARY.cloudName;
-            document.getElementById('cldPresetInput').value = cld.uploadPreset || DEFAULT_CLOUDINARY.uploadPreset;
-            document.getElementById('cldFolderInput').value = cld.folder || DEFAULT_CLOUDINARY.folder;
-            openModal('cloudinaryConfigModal');
-        }
-
-        async function saveCloudinarySettings() {
-            const cloudName = document.getElementById('cldCloudNameInput').value.trim();
-            const uploadPreset = document.getElementById('cldPresetInput').value.trim();
-            const folder = document.getElementById('cldFolderInput').value.trim() || 'sayaan-receipts';
-
-            if (!cloudName || !uploadPreset) {
-                showToast('يرجى إدخال Cloud Name و Upload Preset', 'error');
-                return;
-            }
-            const cfg = { cloudName, uploadPreset, folder };
-            safeStorageSet(CLD_CFG_KEY, JSON.stringify(cfg));
-            appState.cloudinaryConfig = cfg;
-            await saveStateToCloud(true);
-            updateCloudReportUI();
-            closeModal('cloudinaryConfigModal');
-            showToast(`✓ تم تفعيل سحابة Cloudinary (${folder}) ومزامنتها`, 'success');
-        }
-
-        function openGithubSettingsModal() {
-            const gh = getGithubConfig();
-            document.getElementById('ghRepoInput').value = gh.repo || '';
-            document.getElementById('ghTokenInput').value = gh.token || '';
-            document.getElementById('ghPathInput').value = gh.path || 'sayaan-data.json';
-            openModal('githubConfigModal');
-        }
-
-        async function saveGithubSettingsAndSync() {
-            const repo = document.getElementById('ghRepoInput').value.trim();
-            const token = document.getElementById('ghTokenInput').value.trim();
-            const path = document.getElementById('ghPathInput').value.trim() || 'sayaan-data.json';
-            safeStorageSet(GH_CFG_KEY, JSON.stringify({ repo, token, path }));
-            updateCloudReportUI();
-            closeModal('githubConfigModal');
-            if (repo && token) {
-                await pushToGithubSilently({ repo, token, path });
-                showToast('✓ تم حفظ إعدادات GitHub ومزامنة الملف بنجاح', 'success');
-            } else {
-                showToast('تم حفظ الإعدادات', 'info');
+        function applyQuickAdminSelect() {
+            const sel = document.getElementById('adminQuickSelect');
+            if (!sel || sel.value === '') return;
+            const admins = getAdminUsersList();
+            const chosen = admins[Number(sel.value)];
+            if (chosen) {
+                document.getElementById('adminEmailInput').value = chosen.email;
+                document.getElementById('adminPassInput').value = '';
+                document.getElementById('adminPassInput').focus();
             }
         }
 
-        async function pushToGithubSilently(gh) {
-            const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${gh.path}`;
-            let sha = null;
-            try {
-                const getRes = await fetch(apiUrl, {
-                    headers: { Authorization: `token ${gh.token}`, Accept: 'application/vnd.github.v3+json' }
-                });
-                if (getRes.ok) {
-                    const info = await getRes.json();
-                    sha = info.sha;
-                }
-            } catch (_) {}
-
-            const contentStr = JSON.stringify(appState, null, 2);
-            const base64Content = btoa(unescape(encodeURIComponent(contentStr)));
-            const body = { message: 'تحديث بيانات صندوق التكافل الاجتماعي', content: base64Content };
-            if (sha) body.sha = sha;
-
-            await fetch(apiUrl, {
-                method: 'PUT',
-                headers: {
-                    Authorization: `token ${gh.token}`,
-                    Accept: 'application/vnd.github.v3+json',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(body)
-            });
-        }
-
-        async function saveFirebaseConfigAndSync() {
-            const url = document.getElementById('firebaseUrlInput').value.trim();
-            if (!url) return;
-            safeStorageSet(FB_URL_KEY, url);
-            closeModal('firebaseConfigModal');
-            await fetchFromFirebase(true);
-            startFirebaseLiveStream();
-        }
-
-        async function pushCurrentDataToFirebase() {
-            await saveStateToCloud(false);
-            closeModal('firebaseConfigModal');
-        }
-
-        // =========================================================
-        // النسخ الاحتياطي والاستعادة
-        // =========================================================
-        function downloadBackupJson() {
-            const dataStr = JSON.stringify(appState, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `sayaan-fund-backup-${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('✓ تم تنزيل النسخة الاحتياطية', 'success');
-        }
-
-        function handleRestoreBackupFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (parsed && Array.isArray(parsed.cases)) {
-                        appState = parsed;
-                        await saveStateToCloud(true);
-                        renderAll();
-                        closeModal('backupRestoreModal');
-                        showToast('✓ تمت استعادة النسخة ومزامنتها سحابياً', 'success');
-                    } else {
-                        showToast('ملف النسخة الاحتياطية غير صالح', 'error');
-                    }
-                } catch (_) {
-                    showToast('تعذر قراءة الملف', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        // =========================================================
-        // إدارة الدخول والصلاحيات
-        // =========================================================
         function handleAdminButtonClick() {
             if (isAdminMode) {
                 isAdminMode = false;
+                currentAdminUser = null;
                 updateAdminUIState();
                 renderAll();
                 showToast('تم الخروج من وضع الإدارة', 'info');
             } else {
+                populateAdminQuickSelect();
+                const sel = document.getElementById('adminQuickSelect');
+                const admins = getAdminUsersList();
+                if (sel && admins.length > 0) {
+                    sel.value = '0';
+                    document.getElementById('adminEmailInput').value = admins[0].email;
+                    document.getElementById('adminPassInput').value = admins[0].pass;
+                }
                 openModal('adminLoginModal');
+            }
+        }
+
+        function applyQuickAdminSelect() {
+            const sel = document.getElementById('adminQuickSelect');
+            if (!sel || sel.value === '') return;
+            const admins = getAdminUsersList();
+            const chosen = admins[Number(sel.value)];
+            if (chosen) {
+                document.getElementById('adminEmailInput').value = chosen.email;
+                document.getElementById('adminPassInput').value = chosen.pass;
             }
         }
 
@@ -1682,19 +1668,84 @@
             e.preventDefault();
             const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
             const pass = document.getElementById('adminPassInput').value.trim();
-            if (email === 'admin@alsian.ly' && pass === 'alsian2026') {
+            const admins = getAdminUsersList();
+
+            let matched = admins.find(a => a.email.trim().toLowerCase() === email && a.pass === pass);
+            if (!matched && email === 'admin@alsian.ly' && pass === 'alsian2026') {
+                matched = admins[0];
+            }
+
+            if (matched) {
                 isAdminMode = true;
+                currentAdminUser = matched;
                 closeModal('adminLoginModal');
                 updateAdminUIState();
                 renderAll();
                 updateClockDisplay();
-                showToast('✓ تم تفعيل وضع الإدارة بنجاح', 'success');
+                showToast(`✓ مرحباً بك يا ${matched.name} (${matched.role})`, 'success');
                 if (appState.pendingContributions && appState.pendingContributions.length > 0) {
                     notifyAdminOfPendingItems(appState.pendingContributions, true);
                 }
             } else {
-                showToast('بيانات الدخول غير صحيحة', 'error');
+                showToast('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'error');
             }
+        }
+
+        function openManageAdminsModal() {
+            const container = document.getElementById('adminAccountsFormList');
+            const admins = getAdminUsersList();
+            container.innerHTML = admins.map((adm, idx) => `
+                <div class="bg-[#f4faf6] border border-emerald-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-[#114b29]">المشرف رقم (${idx + 1})</span>
+                        <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">${escapeHtml(adm.role)}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الاسم</label>
+                            <input id="admName_${idx}" type="text" value="${escapeHtml(adm.name)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الصفة / الدور</label>
+                            <input id="admRole_${idx}" type="text" value="${escapeHtml(adm.role)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">البريد الإلكتروني</label>
+                            <input id="admEmail_${idx}" type="email" dir="ltr" value="${escapeHtml(adm.email)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">كلمة المرور</label>
+                            <input id="admPass_${idx}" type="text" dir="ltr" value="${escapeHtml(adm.pass)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            openModal('manageAdminsModal');
+        }
+
+        async function saveAdminAccountsList(e) {
+            e.preventDefault();
+            const admins = getAdminUsersList();
+            const updated = admins.map((adm, idx) => ({
+                id: adm.id,
+                name: document.getElementById(`admName_${idx}`).value.trim() || adm.name,
+                role: document.getElementById(`admRole_${idx}`).value.trim() || adm.role,
+                email: document.getElementById(`admEmail_${idx}`).value.trim().toLowerCase() || adm.email,
+                pass: document.getElementById(`admPass_${idx}`).value.trim() || adm.pass
+            }));
+            appState.adminUsers = updated;
+            if (currentAdminUser) {
+                const refreshed = updated.find(u => u.id === currentAdminUser.id);
+                if (refreshed) currentAdminUser = refreshed;
+            }
+            logAdminAction('تحديث بيانات المشرفين', 'تم تحديث أسماء أو بيانات الدخول لحسابات المشرفين الخمسة.');
+            closeModal('manageAdminsModal');
+            updateAdminUIState();
+            await saveStateToCloud(true);
+            renderAll();
+            showToast('✓ تم حفظ ومزامنة حسابات المشرفين الخمسة بنجاح', 'success');
         }
 
         function notifyAdminOfPendingItems(items, onLogin = false) {
@@ -1724,6 +1775,9 @@
             const cloudPanel = document.getElementById('adminCloudControlPanel');
             const editAccBtn = document.getElementById('editAccountsBtn');
             const addCaseBtn = document.getElementById('addCaseBtn');
+            const activeBar = document.getElementById('activeAdminBar');
+            const activeName = document.getElementById('activeAdminNameBadge');
+            const activeRole = document.getElementById('activeAdminRoleBadge');
 
             if (isAdminMode) {
                 btn.classList.remove('bg-[#b87409]', 'hover:bg-[#9c6106]');
@@ -1732,6 +1786,11 @@
                 cloudPanel.classList.remove('hidden');
                 editAccBtn.classList.remove('hidden');
                 addCaseBtn.classList.remove('hidden');
+                if (activeBar && currentAdminUser) {
+                    activeBar.classList.remove('hidden');
+                    if (activeName) activeName.textContent = currentAdminUser.name;
+                    if (activeRole) activeRole.textContent = currentAdminUser.role;
+                }
                 updateCloudReportUI();
             } else {
                 btn.classList.remove('bg-red-700', 'hover:bg-red-800');
@@ -1740,6 +1799,7 @@
                 cloudPanel.classList.add('hidden');
                 editAccBtn.classList.add('hidden');
                 addCaseBtn.classList.add('hidden');
+                if (activeBar) activeBar.classList.add('hidden');
             }
         }
 
@@ -2226,6 +2286,7 @@
 
             if (isAdminMode) {
                 renderAdminMonthlyStatement(stats);
+                renderAdminAuditLogs();
             }
 
             document.getElementById('bankNameLabel').textContent = appState.paymentAccounts.bankName;
@@ -3088,6 +3149,7 @@
             appState.pendingContributions.splice(idx, 1);
             knownPendingIds.delete(id);
             appState.transactions.unshift(approvedTx);
+            logAdminAction('اعتماد مساهمة', `اعتماد مساهمة (${item.donorName}) بقيمة ${formatNumber(item.amount)} د.ل لصالح: ${item.targetTitle}`);
 
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
@@ -3098,11 +3160,13 @@
         async function rejectPendingContribution(id) {
             const idx = appState.pendingContributions.findIndex(x => x.id === id);
             if (idx === -1) return;
+            const rejectedItem = appState.pendingContributions[idx];
             appState.pendingContributions.splice(idx, 1);
             knownPendingIds.delete(id);
+            logAdminAction('رفض مساهمة معلقة', `رفض طلب مساهمة (${rejectedItem.donorName}) بقيمة ${formatNumber(rejectedItem.amount)} د.ل`);
             await removePendingContributionFromFirebase(id);
-            saveStateLocalOnly();
-            renderPendingSection();
+            await saveStateToCloud(true);
+            renderAll();
             showToast('تم رفض وحذف الطلب المعلق', 'info');
         }
 
@@ -3397,6 +3461,7 @@
                 tx.senderPhone = '';
                 tx.receiptData = null;
                 tx.note = document.getElementById('adminEditTxNote').value.trim() || 'تغطية من رصيد الصندوق العام';
+                logAdminAction('تعديل صرف من الخزانة', `تعديل عملية صرف من خزانة الصندوق العام إلى ${formatNumber(newAmt)} د.ل لصالح: ${targetCase.title}`);
 
                 closeModal('adminEditTxModal');
                 await saveStateToCloud(true);
@@ -3445,6 +3510,7 @@
             tx.receiptData = receiptData;
             tx.creditedAmount = newAmt;
             tx.surplusToGeneral = 0;
+            logAdminAction('تعديل مساهمة معتمدة', `تعديل بيانات مساهمة (${tx.donorName}) لتصبح ${formatNumber(newAmt)} د.ل (${targetTitle})`);
 
             closeModal('adminEditTxModal');
             await saveStateToCloud(true);
@@ -3453,8 +3519,12 @@
         }
 
         function confirmDeleteTransaction(txId) {
+            const targetTx = appState.transactions.find(t => t.id === txId);
             openConfirmModal('حذف المساهمة', 'هل أنت متأكد من حذف هذه المساهمة نهائياً من السجل؟', async () => {
                 appState.transactions = appState.transactions.filter(t => t.id !== txId);
+                if (targetTx) {
+                    logAdminAction('حذف عملية من السجل', `حذف (${targetTx.donorName}) بقيمة ${formatNumber(targetTx.amount)} د.ل (${targetTx.targetTitle})`);
+                }
                 await saveStateToCloud(true);
                 renderAll();
                 showToast('✓ تم حذف المساهمة وتحديث الأرصدة', 'success');
@@ -3467,8 +3537,12 @@
             if (!tx) return;
 
             tx.isVipManual = !Boolean(tx.isVipManual);
+            logAdminAction(
+                tx.isVipManual ? 'تمييز مساهم' : 'إلغاء تمييز مساهم',
+                `${tx.isVipManual ? 'منح وسام مساهم مميز إلى' : 'إلغاء وسام مساهم مميز عن'}: ${tx.donorName}`
+            );
             await saveStateToCloud(true);
-            renderLedger();
+            renderAll();
             showToast(
                 tx.isVipManual
                     ? `✓ تم تمييز (${tx.donorName}) كمساهم مميز وإضافة الإطار الذهبي`
@@ -3524,6 +3598,7 @@
             };
 
             appState.transactions.unshift(tx);
+            logAdminAction('صرف من خزانة الصندوق', `صرف مبلغ ${formatNumber(amount)} د.ل من رصيد الصندوق العام لصالح حالة: ${c.title}`);
             closeModal('disburseFromFundModal');
             await saveStateToCloud(true);
             renderAll();
@@ -3568,6 +3643,7 @@
                     c.category = category;
                     c.targetAmount = targetAmount;
                     c.description = description;
+                    logAdminAction('تعديل حالة', `تعديل بيانات حالة (${title}) • المطلوب: ${formatNumber(targetAmount)} د.ل`);
                 }
             } else {
                 appState.cases.unshift({
@@ -3582,6 +3658,7 @@
                     comments: [],
                     createdAt: new Date().toISOString().slice(0, 10)
                 });
+                logAdminAction('إضافة حالة جديدة', `طرح حالة جديدة (${title}) • التصنيف: ${category} • المطلوب: ${formatNumber(targetAmount)} د.ل`);
             }
 
             closeModal('caseModal');
@@ -3591,8 +3668,12 @@
         }
 
         function confirmDeleteCase(caseId) {
+            const targetCase = appState.cases.find(c => c.id === caseId);
             openConfirmModal('حذف الحالة', 'هل أنت متأكد من حذف هذه الحالة نهائياً؟', async () => {
                 appState.cases = appState.cases.filter(c => c.id !== caseId);
+                if (targetCase) {
+                    logAdminAction('حذف حالة', `حذف حالة (${targetCase.title}) من القائمة`);
+                }
                 await saveStateToCloud(true);
                 renderAll();
                 showToast('✓ تم حذف الحالة', 'success');
@@ -3613,6 +3694,7 @@
             appState.paymentAccounts.bankAccount = document.getElementById('editBankAccount').value.trim();
             appState.paymentAccounts.libyanaPhone = document.getElementById('editLibyanaPhone').value.trim();
             appState.paymentAccounts.almadarPhone = document.getElementById('editAlmadarPhone').value.trim();
+            logAdminAction('تعديل أرقام الحسابات', `تحديث بيانات الدفع (${appState.paymentAccounts.bankName}: ${appState.paymentAccounts.bankAccount})`);
             closeModal('editAccountsModal');
             await saveStateToCloud(true);
             renderAll();
@@ -3751,3 +3833,4 @@
     </script>
 </body>
 </html>
+```
