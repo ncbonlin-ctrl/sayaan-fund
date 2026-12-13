@@ -2053,12 +2053,8 @@
             printWindow.document.close();
         }
 
-        // =========================================================
-        // عرض وتحديث واجهة المستخدم
-        // =========================================================
         function renderAll() {
             const stats = calculateFinancialStats();
-
             document.getElementById('availableBalanceDisplay').textContent = formatNumber(stats.availableBalance);
             document.getElementById('totalCollectedDisplay').textContent = `${formatNumber(stats.totalCollected)} د.ل`;
             document.getElementById('totalAllocatedDisplay').textContent = `${formatNumber(stats.totalAllocated)} د.ل`;
@@ -2296,7 +2292,8 @@
                                     ${isCompleted ? `<span class="bg-[#114b29] text-[#f59e0b] font-extrabold text-xs px-3.5 py-1 rounded-full border border-[#d4af37]">🔒 ملف مغلق • تم السداد بالكامل</span>` : ''}
                                 </div>
                                 ${isAdminMode ? `
-                                    <div class="flex items-center gap-1.5 mr-auto">
+                                    <div class="flex flex-wrap items-center gap-1.5 mr-auto">
+                                        ${isCompleted ? `<button type="button" onclick="printCompletedCaseStatement('${c.id}')" class="h-8 px-3 bg-[#114b29] hover:bg-[#0d3b20] text-white border border-[#d4af37] font-extrabold rounded-xl text-xs shadow-xs cursor-pointer">🖨️ طباعة كشف الحالة</button>` : ''}
                                         ${!isCompleted ? `<button type="button" onclick="openDisburseModal('${c.id}')" class="h-8 px-3 bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs cursor-pointer">💰 صرف من الصندوق</button>` : ''}
                                         <button type="button" onclick="openCaseModal('${c.id}')" class="h-8 px-3 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-xl text-xs cursor-pointer">تعديل</button>
                                         <button type="button" onclick="confirmDeleteCase('${c.id}')" class="h-8 px-3 bg-red-100 hover:bg-red-200 text-red-900 font-bold rounded-xl text-xs cursor-pointer">حذف</button>
