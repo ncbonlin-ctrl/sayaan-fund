@@ -167,9 +167,32 @@
             border: 1.5px solid #485633;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         }
+
+        /* تنسيق الطباعة المدمجة المباشرة (تعمل على الجوال والحاسوب دون حظر النوافذ المنبثقة) */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #directPrintSheet, #directPrintSheet * {
+                visibility: visible !important;
+            }
+            #directPrintSheet {
+                display: block !important;
+                position: absolute !important;
+                inset: 0 !important;
+                width: 100% !important;
+                background: #ffffff !important;
+                color: #111827 !important;
+                padding: 16px !important;
+                z-index: 99999 !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+    <!-- حاوية الطباعة المباشرة المدمجة -->
+    <div id="directPrintSheet" class="hidden" dir="rtl"></div>
 
     <!-- إشعار عائم أعلى الشاشة -->
     <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
@@ -1905,29 +1928,23 @@
             const txs = Array.isArray(appState.transactions) ? appState.transactions : [];
             const nowStr = getFormattedNow();
 
-            const printWindow = window.open('', '_blank', 'width=1000,height=800');
-            if (!printWindow) {
-                showToast('يرجى السماح بفتح النوافذ المنبثقة لإتمام الطباعة', 'error');
-                return;
-            }
-
             const rowsHtml = rows.length > 0 ? rows.map(r => {
                 const netMonth = r.fundInflow - r.fundDisbursed;
                 return `
                     <tr>
-                        <td><strong>${escapeHtml(r.monthLabel)}</strong></td>
-                        <td>${r.txCount}</td>
-                        <td style="color:#114b29;font-weight:bold;">${formatNumber(r.totalContributions)} د.ل</td>
-                        <td style="color:#b91c1c;font-weight:bold;">-${formatNumber(r.fundDisbursed)} د.ل</td>
-                        <td style="color:#92400e;font-weight:bold;">${formatNumber(r.casesPaid)} د.ل</td>
-                        <td dir="ltr" style="font-weight:900;color:${netMonth >= 0 ? '#114b29' : '#b91c1c'};">${netMonth >= 0 ? '+' : ''}${formatNumber(netMonth)} د.ل</td>
+                        <td style="border:1px solid #9ca3af;padding:8px;text-align:center;"><strong>${escapeHtml(r.monthLabel)}</strong></td>
+                        <td style="border:1px solid #9ca3af;padding:8px;text-align:center;">${r.txCount}</td>
+                        <td style="border:1px solid #9ca3af;padding:8px;text-align:center;color:#114b29;font-weight:bold;">${formatNumber(r.totalContributions)} د.ل</td>
+                        <td style="border:1px solid #9ca3af;padding:8px;text-align:center;color:#b91c1c;font-weight:bold;">-${formatNumber(r.fundDisbursed)} د.ل</td>
+                        <td style="border:1px solid #9ca3af;padding:8px;text-align:center;color:#92400e;font-weight:bold;">${formatNumber(r.casesPaid)} د.ل</td>
+                        <td dir="ltr" style="border:1px solid #9ca3af;padding:8px;text-align:center;font-weight:900;color:${netMonth >= 0 ? '#114b29' : '#b91c1c'};">${netMonth >= 0 ? '+' : ''}${formatNumber(netMonth)} د.ل</td>
                     </tr>
                 `;
-            }).join('') : `<tr><td colspan="6">لا توجد حركات مالية مسجلة حتى الآن.</td></tr>`;
+            }).join('') : `<tr><td colspan="6" style="border:1px solid #9ca3af;padding:8px;text-align:center;">لا توجد حركات مالية مسجلة حتى الآن.</td></tr>`;
 
             const detailsRowsHtml = txs.length > 0 ? txs.map((tx, idx) => {
                 const isFundTx = isFundDisbursementTx(tx);
-                const rowBg = isFundTx ? 'background-color:#ecfdf5;' : '';
+                const rowBg = isFundTx ? 'background-color:#ecfdf5;' : (idx % 2 === 1 ? 'background-color:#f9fafb;' : '');
                 const nameText = isFundTx
                     ? `<strong style="color:#0f766e;">🏛️ صرف من خزانة الصندوق العام</strong>`
                     : `<strong>${escapeHtml(tx.donorName)}</strong>`;
@@ -1941,116 +1958,199 @@
 
                 return `
                     <tr style="${rowBg}">
-                        <td>${idx + 1}</td>
-                        <td style="text-align:right;">${nameText}</td>
-                        <td>${branchText}</td>
-                        <td style="text-align:right;">${escapeHtml(tx.targetTitle || '')}</td>
-                        <td>${amountText}</td>
-                        <td>${methodText}</td>
-                        <td dir="ltr" style="white-space:nowrap;">${escapeHtml(tx.timestamp || '')}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${idx + 1}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:right;">${nameText}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${branchText}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:right;">${escapeHtml(tx.targetTitle || '')}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${amountText}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${methodText}</td>
+                        <td dir="ltr" style="border:1px solid #9ca3af;padding:7px;text-align:center;white-space:nowrap;">${escapeHtml(tx.timestamp || '')}</td>
                     </tr>
                 `;
-            }).join('') : `<tr><td colspan="7">لا توجد حركات مالية مسجلة حتى الآن.</td></tr>`;
+            }).join('') : `<tr><td colspan="7" style="border:1px solid #9ca3af;padding:8px;text-align:center;">لا توجد حركات مالية مسجلة حتى الآن.</td></tr>`;
 
-            printWindow.document.write(`
-                <!DOCTYPE html>
-                <html lang="ar" dir="rtl">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>كشف الحساب المالي الرسمي - صندوق التكافل الاجتماعي لقبيلة الصيعان</title>
-                    <style>
-                        body { font-family: 'Cairo', Tahoma, Arial, sans-serif; padding: 24px; color: #111827; direction: rtl; background: #fff; }
-                        .header { text-align: center; border-bottom: 3px solid #114b29; padding-bottom: 14px; margin-bottom: 18px; position: relative; }
-                        .header h1 { margin: 0; color: #114b29; font-size: 22px; font-weight: 900; }
-                        .header p { margin: 5px 0 0; color: #92400e; font-weight: bold; font-size: 13px; }
-                        .meta { display: flex; justify-content: space-between; font-size: 12px; color: #1f2937; margin-bottom: 18px; background: #f4faf6; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #10b981; }
-                        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
-                        .summary-card { border: 1.5px solid #114b29; border-radius: 10px; padding: 10px; text-align: center; background: #f9fafb; }
-                        .summary-card .lbl { font-size: 11px; color: #4b5563; font-weight: bold; }
-                        .summary-card .val { font-size: 15px; font-weight: 900; color: #114b29; margin-top: 4px; }
-                        .sec-title { font-size: 14px; font-weight: 900; color: #114b29; margin: 18px 0 8px; border-right: 4px solid #d4af37; padding-right: 8px; }
-                        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; }
-                        th, td { border: 1px solid #9ca3af; padding: 8px 6px; text-align: center; }
-                        th { background-color: #114b29; color: #ffffff; font-weight: bold; }
-                        tr:nth-child(even) { background-color: #f9fafb; }
-                        .footer-sign { display: flex; justify-content: space-between; margin-top: 36px; padding-top: 14px; border-top: 1.5px dashed #9ca3af; font-size: 13px; font-weight: bold; color: #114b29; }
-                        @media print { body { padding: 10px; } }
-                    </style>
-                </head>
-                <body>
-                    <div class="header">
-                        <h1>صندوق التكافل الاجتماعي لقبيلة الصيعان</h1>
-                        <p>كشف الحساب المالي الرسمي المعتمد (للأورام والدية فقط)</p>
+            const htmlContent = `
+                <div style="font-family:'Cairo',Tahoma,Arial,sans-serif;direction:rtl;color:#111827;">
+                    <div style="text-align:center;border-bottom:3px solid #114b29;padding-bottom:14px;margin-bottom:16px;">
+                        <h1 style="margin:0;color:#114b29;font-size:22px;font-weight:900;">صندوق التكافل الاجتماعي لقبيلة الصيعان</h1>
+                        <p style="margin:5px 0 0;color:#92400e;font-weight:bold;font-size:13px;">كشف الحساب المالي الرسمي المعتمد (للأورام والدية فقط)</p>
                     </div>
-                    <div class="meta">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:#1f2937;margin-bottom:16px;background:#f4faf6;padding:10px 14px;border-radius:8px;border:1.5px solid #10b981;">
                         <span><strong>نوع المستند:</strong> كشف مالي للصندوق (ملخص شهري + سجل الحركات التفصيلي)</span>
                         <span><strong>تاريخ ووقت الإصدار:</strong> <span dir="ltr">${escapeHtml(nowStr)}</span></span>
                     </div>
-                    <div class="summary-grid">
-                        <div class="summary-card">
-                            <div class="lbl">إجمالي وارد الصندوق</div>
-                            <div class="val">${formatNumber(stats.totalFundInflow)} د.ل</div>
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;">
+                        <div style="border:1.5px solid #114b29;border-radius:10px;padding:10px;text-align:center;background:#f9fafb;">
+                            <div style="font-size:11px;color:#4b5563;font-weight:bold;">إجمالي وارد الصندوق</div>
+                            <div style="font-size:15px;font-weight:900;color:#114b29;margin-top:4px;">${formatNumber(stats.totalFundInflow)} د.ل</div>
                         </div>
-                        <div class="summary-card">
-                            <div class="lbl">المصروف من الخزانة</div>
-                            <div class="val" style="color:#b91c1c;">${formatNumber(stats.totalDisbursedFromFund)} د.ل</div>
+                        <div style="border:1.5px solid #114b29;border-radius:10px;padding:10px;text-align:center;background:#f9fafb;">
+                            <div style="font-size:11px;color:#4b5563;font-weight:bold;">المصروف من الخزانة</div>
+                            <div style="font-size:15px;font-weight:900;color:#b91c1c;margin-top:4px;">${formatNumber(stats.totalDisbursedFromFund)} د.ل</div>
                         </div>
-                        <div class="summary-card">
-                            <div class="lbl">إجمالي دعم الحالات</div>
-                            <div class="val" style="color:#b45309;">${formatNumber(stats.totalAllocated)} د.ل</div>
+                        <div style="border:1.5px solid #114b29;border-radius:10px;padding:10px;text-align:center;background:#f9fafb;">
+                            <div style="font-size:11px;color:#4b5563;font-weight:bold;">إجمالي دعم الحالات</div>
+                            <div style="font-size:15px;font-weight:900;color:#b45309;margin-top:4px;">${formatNumber(stats.totalAllocated)} د.ل</div>
                         </div>
-                        <div class="summary-card" style="background:#ecfdf5;border:2px solid #d4af37;">
-                            <div class="lbl">صافي رصيد الخزانة المتاح</div>
-                            <div class="val">${formatNumber(stats.availableBalance)} د.ل</div>
+                        <div style="border:2px solid #d4af37;border-radius:10px;padding:10px;text-align:center;background:#ecfdf5;">
+                            <div style="font-size:11px;color:#4b5563;font-weight:bold;">صافي رصيد الخزانة المتاح</div>
+                            <div style="font-size:15px;font-weight:900;color:#114b29;margin-top:4px;">${formatNumber(stats.availableBalance)} د.ل</div>
                         </div>
                     </div>
-
-                    <div class="sec-title">أولاً: الملخص المالي الشهري للصندوق</div>
-                    <table>
+                    <div style="font-size:14px;font-weight:900;color:#114b29;margin:16px 0 8px;border-right:4px solid #d4af37;padding-right:8px;">أولاً: الملخص المالي الشهري للصندوق</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;">
                         <thead>
-                            <tr>
-                                <th>الشهر / الفترة</th>
-                                <th>عدد الحركات</th>
-                                <th>إجمالي المساهمات</th>
-                                <th>المصروف من الصندوق</th>
-                                <th>المدفوع للحالات</th>
-                                <th>صافي الشهر</th>
+                            <tr style="background-color:#114b29;color:#ffffff;">
+                                <th style="border:1px solid #9ca3af;padding:8px;">الشهر / الفترة</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">عدد الحركات</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">إجمالي المساهمات</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">المصروف من الصندوق</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">المدفوع للحالات</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">صافي الشهر</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${rowsHtml}
-                        </tbody>
+                        <tbody>${rowsHtml}</tbody>
                     </table>
-
-                    <div class="sec-title">ثانياً: الكشف التفصيلي للمساهمات ومصروفات الصندوق (${txs.length} حركة)</div>
-                    <table>
+                    <div style="font-size:14px;font-weight:900;color:#114b29;margin:16px 0 8px;border-right:4px solid #d4af37;padding-right:8px;">ثانياً: الكشف التفصيلي للمساهمات ومصروفات الصندوق (${txs.length} حركة)</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;">
                         <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>الاسم / مصدر الصرف</th>
-                                <th>الانتماء</th>
-                                <th>الوجهة</th>
-                                <th>القيمة</th>
-                                <th>طريقة التحويل / الدفع</th>
-                                <th>التاريخ والوقت</th>
+                            <tr style="background-color:#114b29;color:#ffffff;">
+                                <th style="border:1px solid #9ca3af;padding:8px;">#</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">الاسم / مصدر الصرف</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">الانتماء</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">الوجهة</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">القيمة</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">طريقة التحويل / الدفع</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">التاريخ والوقت</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${detailsRowsHtml}
-                        </tbody>
+                        <tbody>${detailsRowsHtml}</tbody>
                     </table>
-
-                    <div class="footer-sign">
+                    <div style="display:flex;justify-content:space-between;margin-top:32px;padding-top:14px;border-top:1.5px dashed #9ca3af;font-size:13px;font-weight:bold;color:#114b29;">
                         <span>اعتماد إدارة الصندوق: ..............................</span>
                         <span>الختم الرسمي: ..............................</span>
                     </div>
-                    <script>
-                        window.onload = function() { window.print(); };
-                    <\/script>
-                </body>
-                </html>
-            `);
-            printWindow.document.close();
+                </div>
+            `;
+
+            triggerDirectPrint(htmlContent);
+        }
+
+        function printCompletedCaseStatement(caseId) {
+            if (!isAdminMode) return;
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            const target = Number(c.targetAmount) || 0;
+            const collected = Number(c.collectedAmount) || 0;
+            if (collected < target) {
+                showToast('لا يمكن طباعة الكشف إلا بعد اكتمال سداد قيمة الحالة بالكامل', 'error');
+                return;
+            }
+
+            const caseTxs = appState.transactions.filter(tx => tx.targetType === 'case' && tx.targetId === c.id);
+            const nowStr = getFormattedNow();
+
+            const donorsRowsHtml = caseTxs.length > 0 ? caseTxs.map((tx, idx) => {
+                const isFundTx = isFundDisbursementTx(tx);
+                const credited = tx.creditedAmount !== undefined ? Number(tx.creditedAmount) : Number(tx.amount);
+                const surplus = Number(tx.surplusToGeneral) || 0;
+                const rowBg = isFundTx ? 'background-color:#ecfdf5;' : (idx % 2 === 1 ? 'background-color:#f9fafb;' : '');
+                const donorLabel = isFundTx
+                    ? `<strong style="color:#0f766e;">🏛️ تغطية من خزانة الصندوق العام</strong>`
+                    : `<strong>${escapeHtml(tx.donorName)}</strong>`;
+                const branchLabel = isFundTx ? 'إدارة الصندوق' : escapeHtml(tx.branch || '—');
+                const methodLabel = isFundTx
+                    ? 'تحويل داخلي من الخزانة'
+                    : `${escapeHtml(tx.paymentMethod || '')}${tx.senderPhone ? ` (<span dir="ltr">${escapeHtml(tx.senderPhone)}</span>)` : ''}`;
+
+                return `
+                    <tr style="${rowBg}">
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${idx + 1}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:right;">${donorLabel}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${branchLabel}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;font-weight:900;color:#114b29;">${formatNumber(credited)} د.ل${surplus > 0 ? `<div style="font-size:10px;color:#92400e;">(إجمالي الدفع ${formatNumber(tx.amount)} د.ل • فائض ${formatNumber(surplus)} د.ل للصندوق)</div>` : ''}</td>
+                        <td style="border:1px solid #9ca3af;padding:7px;text-align:center;">${methodLabel}</td>
+                        <td dir="ltr" style="border:1px solid #9ca3af;padding:7px;text-align:center;white-space:nowrap;">${escapeHtml(tx.timestamp || '')}</td>
+                    </tr>
+                `;
+            }).join('') : `<tr><td colspan="6" style="border:1px solid #9ca3af;padding:8px;text-align:center;">لا توجد مساهمات مسجلة لهذه الحالة.</td></tr>`;
+
+            const htmlContent = `
+                <div style="font-family:'Cairo',Tahoma,Arial,sans-serif;direction:rtl;color:#111827;">
+                    <div style="text-align:center;border-bottom:3px solid #114b29;padding-bottom:14px;margin-bottom:16px;">
+                        <h1 style="margin:0;color:#114b29;font-size:22px;font-weight:900;">صندوق التكافل الاجتماعي لقبيلة الصيعان</h1>
+                        <p style="margin:5px 0 0;color:#92400e;font-weight:bold;font-size:14px;">كشف إتمام وسداد حالة معتمدة بالكامل</p>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:#1f2937;margin-bottom:16px;background:#f4faf6;padding:10px 14px;border-radius:8px;border:1.5px solid #10b981;">
+                        <span><strong>تصنيف الحالة:</strong> ${escapeHtml(c.category)}</span>
+                        <span><strong>تاريخ إدراج الحالة:</strong> <span dir="ltr">${escapeHtml(c.createdAt || '—')}</span></span>
+                        <span><strong>تاريخ ووقت الطباعة:</strong> <span dir="ltr">${escapeHtml(nowStr)}</span></span>
+                    </div>
+
+                    <div style="border:2px solid #114b29;border-radius:12px;padding:14px;margin-bottom:18px;background:#ffffff;">
+                        <div style="font-size:17px;font-weight:900;color:#114b29;margin-bottom:6px;">اسم الحالة / المستحق: ${escapeHtml(c.title)}</div>
+                        <div style="font-size:13px;color:#374151;line-height:1.7;">${escapeHtml(c.description || '')}</div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;">
+                        <div style="border:1.5px solid #114b29;border-radius:10px;padding:10px;text-align:center;background:#f9fafb;">
+                            <div style="font-size:11px;color:#4b5563;font-weight:bold;">القيمة المطلوبة للحالة</div>
+                            <div style="font-size:16px;font-weight:900;color:#114b29;margin-top:4px;">${formatNumber(target)} د.ل</div>
+                        </div>
+                        <div style="border:2px solid #d4af37;border-radius:10px;padding:10px;text-align:center;background:#ecfdf5;">
+                            <div style="font-size:11px;color:#065f46;font-weight:bold;">إجمالي القيمة المسددة</div>
+                            <div style="font-size:16px;font-weight:900;color:#047857;margin-top:4px;">${formatNumber(collected)} د.ل</div>
+                        </div>
+                        <div style="border:1.5px solid #114b29;border-radius:10px;padding:10px;text-align:center;background:#fffbeb;">
+                            <div style="font-size:11px;color:#92400e;font-weight:bold;">حالة الملف المالي</div>
+                            <div style="font-size:14px;font-weight:900;color:#b45309;margin-top:4px;">✓ مكتمل ومُسدّد 100%</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size:14px;font-weight:900;color:#114b29;margin:16px 0 8px;border-right:4px solid #d4af37;padding-right:8px;">بيانات المساهمين والتمويل للحالة (${caseTxs.length} مساهمة):</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:22px;">
+                        <thead>
+                            <tr style="background-color:#114b29;color:#ffffff;">
+                                <th style="border:1px solid #9ca3af;padding:8px;">#</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">اسم المساهم / المصدر</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">الانتماء</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">القيمة المسددة للحالة</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">طريقة التحويل / الدفع</th>
+                                <th style="border:1px solid #9ca3af;padding:8px;">التاريخ والوقت</th>
+                            </tr>
+                        </thead>
+                        <tbody>${donorsRowsHtml}</tbody>
+                    </table>
+
+                    <div style="display:flex;justify-content:space-between;margin-top:34px;padding-top:14px;border-top:1.5px dashed #9ca3af;font-size:13px;font-weight:bold;color:#114b29;">
+                        <span>اعتماد إدارة الصندوق: ..............................</span>
+                        <span>توقيع لجنة الحالة / الختم: ..............................</span>
+                    </div>
+                </div>
+            `;
+
+            triggerDirectPrint(htmlContent);
+        }
+
+        function triggerDirectPrint(htmlContent) {
+            const sheet = document.getElementById('directPrintSheet');
+            if (!sheet) return;
+            sheet.innerHTML = htmlContent;
+            sheet.classList.remove('hidden');
+
+            const cleanup = () => {
+                sheet.classList.add('hidden');
+                sheet.innerHTML = '';
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+
+            setTimeout(() => {
+                window.print();
+                setTimeout(cleanup, 1500);
+            }, 80);
         }
 
         function renderAll() {
@@ -2287,16 +2387,33 @@
                     <article class="${themeClass} rounded-3xl p-5 space-y-4 transition-all">
                         <!-- شريط الإدارة وشارة الإغلاق (إن وجدت) -->
                         ${(isCompleted || isAdminMode) ? `
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    ${isCompleted ? `<span class="bg-[#114b29] text-[#f59e0b] font-extrabold text-xs px-3.5 py-1 rounded-full border border-[#d4af37]">🔒 ملف مغلق • تم السداد بالكامل</span>` : ''}
-                                </div>
+                            <div class="space-y-2.5">
+                                ${isCompleted ? `
+                                    <div class="flex justify-start">
+                                        <span class="bg-[#114b29] text-[#f59e0b] font-extrabold text-xs px-3.5 py-1 rounded-full border border-[#d4af37]">🔒 ملف مغلق • تم السداد بالكامل</span>
+                                    </div>
+                                ` : ''}
                                 ${isAdminMode ? `
-                                    <div class="flex flex-wrap items-center gap-1.5 mr-auto">
-                                        ${isCompleted ? `<button type="button" onclick="printCompletedCaseStatement('${c.id}')" class="h-8 px-3 bg-[#114b29] hover:bg-[#0d3b20] text-white border border-[#d4af37] font-extrabold rounded-xl text-xs shadow-xs cursor-pointer">🖨️ طباعة كشف الحالة</button>` : ''}
-                                        ${!isCompleted ? `<button type="button" onclick="openDisburseModal('${c.id}')" class="h-8 px-3 bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs cursor-pointer">💰 صرف من الصندوق</button>` : ''}
-                                        <button type="button" onclick="openCaseModal('${c.id}')" class="h-8 px-3 bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold rounded-xl text-xs cursor-pointer">تعديل</button>
-                                        <button type="button" onclick="confirmDeleteCase('${c.id}')" class="h-8 px-3 bg-red-100 hover:bg-red-200 text-red-900 font-bold rounded-xl text-xs cursor-pointer">حذف</button>
+                                    <div class="grid grid-cols-3 gap-2 w-full">
+                                        ${isCompleted ? `
+                                            <button type="button" onclick="printCompletedCaseStatement('${c.id}')" class="w-full h-10 px-2 bg-[#114b29] hover:bg-[#0d3b20] text-white border border-[#d4af37] font-extrabold rounded-xl text-xs shadow-xs flex items-center justify-center gap-1 transition cursor-pointer">
+                                                <span>🖨️</span>
+                                                <span class="truncate">طباعة الكشف</span>
+                                            </button>
+                                        ` : `
+                                            <button type="button" onclick="openDisburseModal('${c.id}')" class="w-full h-10 px-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer">
+                                                <span>💰</span>
+                                                <span class="truncate">صرف من الصندوق</span>
+                                            </button>
+                                        `}
+                                        <button type="button" onclick="openCaseModal('${c.id}')" class="w-full h-10 px-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer">
+                                            <span>✏️</span>
+                                            <span>تعديل</span>
+                                        </button>
+                                        <button type="button" onclick="confirmDeleteCase('${c.id}')" class="w-full h-10 px-2 bg-red-100 hover:bg-red-200 text-red-900 border border-red-300 font-extrabold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer">
+                                            <span>🗑️</span>
+                                            <span>حذف</span>
+                                        </button>
                                     </div>
                                 ` : ''}
                             </div>
