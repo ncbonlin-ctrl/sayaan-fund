@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -871,16 +872,21 @@
     <div id="adminEditTxModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 my-auto">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="text-lg font-extrabold text-[#114b29]">تعديل سجل المساهمة (الإدارة)</h3>
+                <h3 id="adminEditTxModalTitle" class="text-lg font-extrabold text-[#114b29]">تعديل سجل المساهمة (الإدارة)</h3>
                 <button type="button" onclick="closeModal('adminEditTxModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
+            </div>
+            <div id="adminEditFundBanner" class="hidden bg-teal-50 border border-teal-300 text-teal-950 rounded-2xl p-3 text-xs font-extrabold flex items-center gap-2">
+                <span class="text-base">🏛️</span>
+                <span>تعديل عملية صرف من خزانة الصندوق العام (يُخصم المبلغ مباشرة من الخزانة).</span>
             </div>
             <form onsubmit="saveAdminTxEdit(event)" class="space-y-3">
                 <input id="adminEditTxId" type="hidden">
-                <div>
+                <input id="adminEditIsFundFlag" type="hidden" value="0">
+                <div id="adminEditTxNameBox">
                     <label class="block text-xs font-bold text-gray-700 mb-1">اسم المساهم</label>
                     <input id="adminEditTxName" type="text" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm">
                 </div>
-                <div>
+                <div id="adminEditTxBranchBox">
                     <label class="block text-xs font-bold text-gray-700 mb-1">اختيار الانتماء *</label>
                     <select id="adminEditTxBranch" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
                         <option value="" disabled>اختر الانتماء...</option>
@@ -902,7 +908,7 @@
                         <select id="adminEditTxTarget" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-xs font-bold"></select>
                     </div>
                 </div>
-                <div>
+                <div id="adminEditTxMethodBox">
                     <label class="block text-xs font-bold text-gray-700 mb-1">طريقة الدفع</label>
                     <select id="adminEditTxPaymentMethod" onchange="toggleAdminEditPaymentFields()" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold">
                         <option value="المصرف (تحويل مصرفي)">المصرف (تحويل مصرفي)</option>
@@ -2750,27 +2756,63 @@
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx) return;
 
+            const isFundTx = isFundDisbursementTx(tx);
             document.getElementById('adminEditTxId').value = tx.id;
-            document.getElementById('adminEditTxName').value = tx.donorName;
-            document.getElementById('adminEditTxBranch').value = tx.branch;
+            document.getElementById('adminEditIsFundFlag').value = isFundTx ? '1' : '0';
+
+            const modalTitle = document.getElementById('adminEditTxModalTitle');
+            const fundBanner = document.getElementById('adminEditFundBanner');
+            const nameBox = document.getElementById('adminEditTxNameBox');
+            const branchBox = document.getElementById('adminEditTxBranchBox');
+            const methodBox = document.getElementById('adminEditTxMethodBox');
+            const phoneBox = document.getElementById('adminEditTxPhoneBox');
+            const receiptBox = document.getElementById('adminEditTxReceiptBox');
+            const nameInput = document.getElementById('adminEditTxName');
+            const branchInput = document.getElementById('adminEditTxBranch');
+
             document.getElementById('adminEditTxAmount').value = tx.amount;
             populateTargetSelect(document.getElementById('adminEditTxTarget'), tx.targetType === 'case' ? tx.targetId : 'general');
-            document.getElementById('adminEditTxPaymentMethod').value = tx.paymentMethod.includes('النقال') ? 'النقال (تحويل رصيد)' : 'المصرف (تحويل مصرفي)';
-            document.getElementById('adminEditTxPhone').value = tx.senderPhone || '';
             document.getElementById('adminEditTxNote').value = tx.note || '';
-            document.getElementById('adminEditRemoveReceiptFlag').value = '0';
-            document.getElementById('adminEditTxReceiptFile').value = '';
 
-            const previewBox = document.getElementById('adminEditCurrentReceiptPreview');
-            const previewImg = document.getElementById('adminEditCurrentReceiptImg');
-            if (tx.receiptData) {
-                previewImg.src = tx.receiptData;
-                previewBox.classList.remove('hidden');
+            if (isFundTx) {
+                modalTitle.textContent = 'تعديل صرف من خزانة الصندوق العام';
+                fundBanner.classList.remove('hidden');
+                nameBox.classList.add('hidden');
+                branchBox.classList.add('hidden');
+                methodBox.classList.add('hidden');
+                phoneBox.classList.add('hidden');
+                receiptBox.classList.add('hidden');
+                nameInput.required = false;
+                branchInput.required = false;
+                nameInput.value = 'صرف من خزانة الصندوق العام';
             } else {
-                previewBox.classList.add('hidden');
+                modalTitle.textContent = 'تعديل سجل المساهمة (الإدارة)';
+                fundBanner.classList.add('hidden');
+                nameBox.classList.remove('hidden');
+                branchBox.classList.remove('hidden');
+                methodBox.classList.remove('hidden');
+                nameInput.required = true;
+                branchInput.required = true;
+
+                nameInput.value = tx.donorName;
+                branchInput.value = tx.branch;
+                document.getElementById('adminEditTxPaymentMethod').value = tx.paymentMethod.includes('النقال') ? 'النقال (تحويل رصيد)' : 'المصرف (تحويل مصرفي)';
+                document.getElementById('adminEditTxPhone').value = tx.senderPhone || '';
+                document.getElementById('adminEditRemoveReceiptFlag').value = '0';
+                document.getElementById('adminEditTxReceiptFile').value = '';
+
+                const previewBox = document.getElementById('adminEditCurrentReceiptPreview');
+                const previewImg = document.getElementById('adminEditCurrentReceiptImg');
+                if (tx.receiptData) {
+                    previewImg.src = tx.receiptData;
+                    previewBox.classList.remove('hidden');
+                } else {
+                    previewBox.classList.add('hidden');
+                }
+
+                toggleAdminEditPaymentFields();
             }
 
-            toggleAdminEditPaymentFields();
             openModal('adminEditTxModal');
         }
 
@@ -2806,6 +2848,48 @@
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx) return;
 
+            const isFundTx = document.getElementById('adminEditIsFundFlag').value === '1' || isFundDisbursementTx(tx);
+            const newAmt = Number(document.getElementById('adminEditTxAmount').value);
+            const targetVal = document.getElementById('adminEditTxTarget').value;
+
+            if (isFundTx) {
+                if (targetVal === 'general') {
+                    showToast('يرجى اختيار الحالة المستفيدة من الصرف', 'error');
+                    return;
+                }
+                const targetCase = appState.cases.find(x => x.id === targetVal);
+                if (!targetCase) {
+                    showToast('الحالة المختارة غير موجودة', 'error');
+                    return;
+                }
+
+                const stats = calculateFinancialStats();
+                const maxAvailableForEdit = stats.availableBalance + (Number(tx.amount) || 0);
+                if (newAmt > maxAvailableForEdit) {
+                    showToast('القيمة أكبر من الرصيد المتاح في خزانة الصندوق العام', 'error');
+                    return;
+                }
+
+                tx.donorName = 'صرف من خزانة الصندوق العام';
+                tx.branch = 'إدارة الصندوق';
+                tx.amount = newAmt;
+                tx.creditedAmount = newAmt;
+                tx.surplusToGeneral = 0;
+                tx.targetType = 'case';
+                tx.targetId = targetCase.id;
+                tx.targetTitle = targetCase.title;
+                tx.paymentMethod = 'تحويل داخلي من الخزانة';
+                tx.senderPhone = '';
+                tx.receiptData = null;
+                tx.note = document.getElementById('adminEditTxNote').value.trim() || 'تغطية من رصيد الصندوق العام';
+
+                closeModal('adminEditTxModal');
+                await saveStateToCloud(true);
+                renderAll();
+                showToast('✓ تم تعديل صرف الصندوق العام ومزامنته بنجاح', 'success');
+                return;
+            }
+
             const method = document.getElementById('adminEditTxPaymentMethod').value;
             const phone = document.getElementById('adminEditTxPhone').value.trim();
             if (method.includes('النقال') && !isValidLibyanPhone(phone)) {
@@ -2813,7 +2897,6 @@
                 return;
             }
 
-            const targetVal = document.getElementById('adminEditTxTarget').value;
             let targetType = 'general';
             let targetId = 'general';
             let targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
@@ -2826,7 +2909,6 @@
                 }
             }
 
-            const newAmt = Number(document.getElementById('adminEditTxAmount').value);
             let receiptData = tx.receiptData || null;
             if (document.getElementById('adminEditRemoveReceiptFlag').value === '1' || method.includes('النقال')) {
                 receiptData = null;
