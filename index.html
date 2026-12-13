@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -2445,7 +2446,7 @@
                         <p class="text-sm sm:text-base text-gray-800 font-medium leading-relaxed px-1">${escapeHtml(c.description)}</p>
                         <div class="bg-white/90 border border-emerald-200/80 rounded-2xl p-3.5 space-y-2.5">
                             ${isCompleted ? `
-                                <div class="text-center font-black text-sm text-[#114b29]">تمت تغطية كامل القيمة ودفعها للمستحق</div>
+                                <div class="text-center font-black text-sm sm:text-base text-[#114b29]">تمت التغطية <span class="text-emerald-700">${formatNumber(collected)} د.ل</span></div>
                             ` : `
                                 <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-black text-[#114b29]">
                                     <span>نسبة التغطية: <span class="text-emerald-700">%${pct}</span></span>
