@@ -462,7 +462,7 @@
                         <span>نسخ الحساب</span>
                     </button>
                     <div class="text-xs font-extrabold text-gray-600">حساب المصرف (<span id="bankNameLabel">الجمهورية</span>)</div>
-                    <div id="bankAccountDisplay" dir="ltr" class="font-mono font-black text-sm sm:text-base text-[#114b29] tracking-wide bg-white px-3 py-1 rounded-xl border border-gray-200 w-full">0041-882910-001</div>
+                    <div id="bankAccountDisplay" dir="ltr" class="font-mono font-black text-sm sm:text-base text-[#114b29] tracking-wide bg-white px-3 py-1 rounded-xl border border-gray-200 w-full">0000-000000-000</div>
                 </div>
 
                 <!-- ليبيانا -->
@@ -700,12 +700,12 @@
 
             <form id="donateForm" onsubmit="handleDonationSubmit(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">اسم المساهم الكامل *</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">اسم المساهم الكامل <span class="text-red-600 font-black">*</span></label>
                     <input id="donorName" type="text" required placeholder="مثال: محمد سالم الصيعاني" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-[#114b29]">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">اختيار الانتماء *</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">اختيار الانتماء <span class="text-red-600 font-black">*</span></label>
                     <select id="donorBranch" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
                         <option value="" disabled selected>اختر الانتماء...</option>
                         <option value="الهمايلة">الهمايلة</option>
@@ -719,33 +719,33 @@
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">المبلغ (د.ل) *</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">المبلغ (د.ل) <span class="text-red-600 font-black">*</span></label>
                         <input id="donationAmount" type="number" min="1" step="any" required placeholder="100" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold focus:outline-none focus:border-[#114b29]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">وجهة المساهمة *</label>
-                        <select id="donationTarget" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-xs font-bold text-gray-700 focus:outline-none focus:border-[#114b29]"></select>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">وجهة المساهمة <span class="text-red-600 font-black">*</span></label>
+                        <select id="donationTarget" required class="w-full h-11 border border-gray-300 rounded-xl px-3 text-xs font-bold text-gray-700 focus:outline-none focus:border-[#114b29]"></select>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">طريقة الدفع *</label>
-                    <select id="paymentMethod" onchange="handlePaymentMethodChange()" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">طريقة الدفع <span class="text-red-600 font-black">*</span></label>
+                    <select id="paymentMethod" required onchange="handlePaymentMethodChange()" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
                         <option value="المصرف (تحويل مصرفي)">المصرف (تحويل مصرفي)</option>
                         <option value="النقال (تحويل رصيد)">النقال (تحويل رصيد ليبيانا / المدار)</option>
                     </select>
                 </div>
 
                 <div id="bankReceiptField" class="space-y-1.5">
-                    <label class="block text-xs font-bold text-gray-700">صورة إيصال التحويل المصرفي</label>
-                    <input id="receiptFile" type="file" accept="image/*" onchange="previewSelectedReceipt(this, 'newReceiptPreviewBox', 'newReceiptPreviewImg')" class="w-full text-xs border border-gray-300 rounded-xl p-2 bg-gray-50">
+                    <label class="block text-xs font-bold text-gray-700">صورة إيصال التحويل المصرفي <span class="text-red-600 font-black">*</span></label>
+                    <input id="receiptFile" type="file" accept="image/*" required onchange="previewSelectedReceipt(this, 'newReceiptPreviewBox', 'newReceiptPreviewImg')" class="w-full text-xs border border-gray-300 rounded-xl p-2 bg-gray-50">
                     <div id="newReceiptPreviewBox" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/50 p-2 text-center">
                         <img id="newReceiptPreviewImg" src="" alt="معاينة الإيصال" class="max-h-36 mx-auto rounded-lg object-contain">
                     </div>
                 </div>
 
                 <div id="phoneSenderField" class="hidden space-y-1">
-                    <label class="block text-xs font-bold text-gray-700">رقم الهاتف المحوّل منه (10 أرقام تبدأ بـ 09) *</label>
+                    <label class="block text-xs font-bold text-gray-700">رقم الهاتف المحوّل منه (10 أرقام تبدأ بـ 09) <span class="text-red-600 font-black">*</span></label>
                     <input id="senderPhone" type="tel" dir="ltr" maxlength="10" inputmode="numeric" oninput="sanitizeLibyanPhoneInput(this)" placeholder="09XXXXXXXX" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono focus:outline-none focus:border-[#114b29]">
                 </div>
 
@@ -862,11 +862,11 @@
             <form onsubmit="saveMyContributionEdit(event)" class="space-y-3">
                 <input id="editMyId" type="hidden">
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">اسم المساهم</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">اسم المساهم الكامل <span class="text-red-600 font-black">*</span></label>
                     <input id="editMyName" type="text" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">اختيار الانتماء *</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">اختيار الانتماء <span class="text-red-600 font-black">*</span></label>
                     <select id="editMyBranch" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
                         <option value="" disabled>اختر الانتماء...</option>
                         <option value="الهمايلة">الهمايلة</option>
@@ -879,23 +879,23 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">المبلغ (د.ل)</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">المبلغ (د.ل) <span class="text-red-600 font-black">*</span></label>
                         <input id="editMyAmount" type="number" min="1" step="any" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">الوجهة</label>
-                        <select id="editMyTarget" class="w-full h-11 border border-gray-300 rounded-xl px-3 text-xs font-bold"></select>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">وجهة المساهمة <span class="text-red-600 font-black">*</span></label>
+                        <select id="editMyTarget" required class="w-full h-11 border border-gray-300 rounded-xl px-3 text-xs font-bold"></select>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">طريقة الدفع</label>
-                    <select id="editMyPaymentMethod" onchange="toggleEditMyPaymentFields()" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">طريقة الدفع <span class="text-red-600 font-black">*</span></label>
+                    <select id="editMyPaymentMethod" required onchange="toggleEditMyPaymentFields()" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold">
                         <option value="المصرف (تحويل مصرفي)">المصرف (تحويل مصرفي)</option>
                         <option value="النقال (تحويل رصيد)">النقال (تحويل رصيد)</option>
                     </select>
                 </div>
                 <div id="editMyReceiptBox" class="space-y-2">
-                    <label class="block text-xs font-bold text-gray-700">تحديث أو مشاهدة صورة الإيصال</label>
+                    <label class="block text-xs font-bold text-gray-700">تحديث أو مشاهدة صورة الإيصال <span class="text-red-600 font-black">*</span></label>
                     <div id="editMyCurrentReceiptPreview" class="hidden rounded-xl border border-gray-200 bg-gray-50 p-2.5 text-center space-y-2">
                         <span class="block text-[11px] font-bold text-gray-500">صورة الإيصال الحالية:</span>
                         <img id="editMyCurrentReceiptImg" src="" alt="الإيصال الحالي" class="max-h-36 mx-auto rounded-lg object-contain">
@@ -907,11 +907,11 @@
                     <input id="editMyReceiptFile" type="file" accept="image/*" onchange="handleEditMyReceiptSelect(this)" class="w-full text-xs border border-gray-300 rounded-xl p-2 bg-gray-50">
                 </div>
                 <div id="editMyPhoneBox" class="hidden">
-                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (10 أرقام تبدأ بـ 09)</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (10 أرقام تبدأ بـ 09) <span class="text-red-600 font-black">*</span></label>
                     <input id="editMyPhone" type="tel" dir="ltr" maxlength="10" inputmode="numeric" oninput="sanitizeLibyanPhoneInput(this)" placeholder="09XXXXXXXX" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-mono">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">ملاحظة</label>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">ملاحظة إضافية (اختياري)</label>
                     <input id="editMyNote" type="text" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm">
                 </div>
                 <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-sm shadow cursor-pointer">
@@ -1154,7 +1154,7 @@
             cloudinaryConfig: { ...DEFAULT_CLOUDINARY },
             paymentAccounts: {
                 bankName: 'الجمهورية',
-                bankAccount: '0041-882910-001',
+                bankAccount: '0000-000000-000',
                 libyanaPhone: '092-0000000',
                 almadarPhone: '091-0000000'
             },
@@ -1216,6 +1216,9 @@
                         }
                         if (!Array.isArray(parsed.pendingContributions)) parsed.pendingContributions = [];
                         if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
+                        if (parsed.paymentAccounts && parsed.paymentAccounts.bankAccount === '0041-882910-001') {
+                            parsed.paymentAccounts.bankAccount = '0000-000000-000';
+                        }
                         return parsed;
                     }
                 } catch (_) {}
@@ -1336,7 +1339,12 @@
                 if (mainRes.ok) {
                     const data = await mainRes.json();
                     if (data && typeof data === 'object' && Array.isArray(data.cases)) {
-                        appState.paymentAccounts = data.paymentAccounts || appState.paymentAccounts;
+                        if (data.paymentAccounts) {
+                            if (data.paymentAccounts.bankAccount === '0041-882910-001') {
+                                data.paymentAccounts.bankAccount = '0000-000000-000';
+                            }
+                            appState.paymentAccounts = data.paymentAccounts;
+                        }
                         appState.cases = data.cases;
                         appState.transactions = Array.isArray(data.transactions) ? data.transactions : [];
                         appState.lastUpdated = data.lastUpdated || Date.now();
@@ -2398,7 +2406,7 @@
                                         ${isCompleted ? `
                                             <button type="button" onclick="printCompletedCaseStatement('${c.id}')" class="w-full h-10 px-2 bg-[#114b29] hover:bg-[#0d3b20] text-white border border-[#d4af37] font-extrabold rounded-xl text-xs shadow-xs flex items-center justify-center gap-1 transition cursor-pointer">
                                                 <span>🖨️</span>
-                                                <span class="truncate">طباعة الكشف</span>
+                                                <span>طباعة</span>
                                             </button>
                                         ` : `
                                             <button type="button" onclick="openDisburseModal('${c.id}')" class="w-full h-10 px-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs flex items-center justify-center gap-1 transition cursor-pointer">
@@ -2765,15 +2773,18 @@
             const bankField = document.getElementById('bankReceiptField');
             const phoneField = document.getElementById('phoneSenderField');
             const phoneInput = document.getElementById('senderPhone');
+            const receiptInput = document.getElementById('receiptFile');
 
             if (method.includes('النقال')) {
                 bankField.classList.add('hidden');
                 phoneField.classList.remove('hidden');
                 phoneInput.required = true;
+                receiptInput.required = false;
             } else {
                 bankField.classList.remove('hidden');
                 phoneField.classList.add('hidden');
                 phoneInput.required = false;
+                receiptInput.required = true;
             }
         }
 
@@ -2816,8 +2827,12 @@
                 showToast('يرجى اختيار الانتماء', 'error');
                 return;
             }
+            if (!paymentMethod.includes('النقال') && !fileInput.files[0]) {
+                showToast('إرفاق صورة إيصال التحويل المصرفي إلزامي', 'error');
+                return;
+            }
             if (paymentMethod.includes('النقال') && !isValidLibyanPhone(senderPhone)) {
-                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                showToast('رقم الهاتف إلزامي ويجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
                 return;
             }
 
@@ -2967,12 +2982,15 @@
             const method = document.getElementById('editMyPaymentMethod').value;
             const rBox = document.getElementById('editMyReceiptBox');
             const pBox = document.getElementById('editMyPhoneBox');
+            const pInput = document.getElementById('editMyPhone');
             if (method.includes('النقال')) {
                 rBox.classList.add('hidden');
                 pBox.classList.remove('hidden');
+                pInput.required = true;
             } else {
                 rBox.classList.remove('hidden');
                 pBox.classList.add('hidden');
+                pInput.required = false;
             }
         }
 
@@ -3005,8 +3023,15 @@
 
             const editMethod = document.getElementById('editMyPaymentMethod').value;
             const editPhone = document.getElementById('editMyPhone').value.trim();
+            const hasExistingReceipt = Boolean(oldTx.receiptData) && document.getElementById('editMyRemoveReceiptFlag').value !== '1';
+            const hasNewReceipt = Boolean(document.getElementById('editMyReceiptFile').files[0]);
+
+            if (!editMethod.includes('النقال') && !hasExistingReceipt && !hasNewReceipt) {
+                showToast('إرفاق صورة إيصال التحويل المصرفي إلزامي', 'error');
+                return;
+            }
             if (editMethod.includes('النقال') && !isValidLibyanPhone(editPhone)) {
-                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                showToast('رقم الهاتف إلزامي ويجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
                 return;
             }
 
@@ -3567,4 +3592,3 @@
     </script>
 </body>
 </html>
-```
