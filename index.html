@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -165,6 +166,16 @@
             background: linear-gradient(180deg, #27321d 0%, #1c2515 100%);
             border: 1.5px solid #485633;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        /* تسريع رسم البطاقات في المتصفح أثناء التمرير */
+        .perf-card {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 280px;
+        }
+        .perf-ledger-item {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 130px;
         }
 
         /* تنسيق الطباعة المدمجة المباشرة (تعمل على الجوال والحاسوب دون حظر النوافذ المنبثقة) */
@@ -503,7 +514,47 @@
                 </button>
             </div>
 
+            <!-- تبويبات تصفية الحالات لسرعة التصفح -->
+            <div class="grid grid-cols-3 gap-2 bg-white p-1.5 rounded-2xl border border-emerald-200 shadow-2xs">
+                <button id="caseTabActive" type="button" onclick="setCasesFilterTab('active')" class="h-9 rounded-xl font-extrabold text-xs transition cursor-pointer bg-[#114b29] text-white shadow-xs">
+                    الحالات النشطة (<span id="activeCasesTabCount">0</span>)
+                </button>
+                <button id="caseTabCompleted" type="button" onclick="setCasesFilterTab('completed')" class="h-9 rounded-xl font-extrabold text-xs transition cursor-pointer bg-gray-100 text-gray-700 hover:bg-emerald-50">
+                    المكتملة (<span id="completedCasesTabCount">0</span>)
+                </button>
+                <button id="caseTabAll" type="button" onclick="setCasesFilterTab('all')" class="h-9 rounded-xl font-extrabold text-xs transition cursor-pointer bg-gray-100 text-gray-700 hover:bg-emerald-50">
+                    الكل (<span id="allCasesTabCount">0</span>)
+                </button>
+            </div>
+
             <div id="casesContainer" class="flex flex-col gap-5"></div>
+            <div id="casesLoadMoreWrap" class="hidden text-center pt-1"></div>
+        </section>
+
+        <!-- سجل المساهمات والعمليات المعتمدة -->
+        <section class="bg-white rounded-3xl p-5 glow-section-frame space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-6 rounded-full bg-[#114b29]"></span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-[#114b29]">سجل المساهمات والعمليات المعتمدة</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="ledgerScrollHint" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">مرّر لعرض المزيد ↕</span>
+                    <span id="ledgerCountLabel" class="text-xs font-bold text-gray-500">0 عملية</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="ledgerSearchInput" type="text" oninput="resetLedgerLimitAndRender()" placeholder="ابحث بالاسم أو الانتماء أو الحالة..." class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm focus:outline-none focus:border-[#114b29]">
+                <select id="ledgerFilterSelect" onchange="resetLedgerLimitAndRender()" class="w-full h-11 bg-gray-50 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-gray-700 focus:outline-none focus:border-[#114b29]">
+                    <option value="all">الكل</option>
+                    <option value="general">مساهمات الصندوق العامة</option>
+                    <option value="cases">مساهمات الحالات</option>
+                </select>
+            </div>
+
+            <div id="ledgerList" class="space-y-3"></div>
+            <div id="ledgerPaginationControls" class="hidden pt-1"></div>
         </section>
 
         <!-- سجل المساهمات والعمليات المعتمدة -->
@@ -1126,6 +1177,35 @@
         let isSyncingNow = false;
         let liveEventSource = null;
         let knownPendingIds = new Set();
+        let activeCasesTab = 'active';
+        let casesVisibleLimit = 4;
+        let ledgerVisibleLimit = 10;
+
+        function setCasesFilterTab(tab) {
+            activeCasesTab = tab;
+            casesVisibleLimit = 4;
+            renderCases();
+        }
+
+        function showMoreCases() {
+            casesVisibleLimit += 4;
+            renderCases();
+        }
+
+        function resetLedgerLimitAndRender() {
+            ledgerVisibleLimit = 10;
+            renderLedger();
+        }
+
+        function showMoreLedgerItems(step = 10) {
+            ledgerVisibleLimit += step;
+            renderLedger();
+        }
+
+        function showAllLedgerItems() {
+            ledgerVisibleLimit = appState.transactions.length || 9999;
+            renderLedger();
+        }
 
         function safeStorageGet(k) {
             try { return localStorage.getItem(k); } catch (_) { return null; }
@@ -2233,9 +2313,73 @@
 
         function renderCases() {
             const container = document.getElementById('casesContainer');
-            if (!appState.cases || appState.cases.length === 0) {
+            const loadMoreWrap = document.getElementById('casesLoadMoreWrap');
+            const allCases = Array.isArray(appState.cases) ? appState.cases : [];
+
+            const activeList = allCases.filter(c => (Number(c.collectedAmount) || 0) < (Number(c.targetAmount) || 1));
+            const completedList = allCases.filter(c => (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1));
+
+            const activeCountEl = document.getElementById('activeCasesTabCount');
+            const completedCountEl = document.getElementById('completedCasesTabCount');
+            const allCountEl = document.getElementById('allCasesTabCount');
+            if (activeCountEl) activeCountEl.textContent = activeList.length;
+            if (completedCountEl) completedCountEl.textContent = completedList.length;
+            if (allCountEl) allCountEl.textContent = allCases.length;
+
+            // إذا لم توجد حالات نشطة وتوجد حالات مكتملة، انتقل تلقائياً لتبويب المكتملة عند البداية
+            if (activeCasesTab === 'active' && activeList.length === 0 && completedList.length > 0) {
+                activeCasesTab = 'completed';
+            }
+
+            // تحديث مظهر أزرار التبويب
+            const tabMap = {
+                active: document.getElementById('caseTabActive'),
+                completed: document.getElementById('caseTabCompleted'),
+                all: document.getElementById('caseTabAll')
+            };
+            Object.entries(tabMap).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === activeCasesTab) {
+                    btn.className = 'h-9 rounded-xl font-extrabold text-xs transition cursor-pointer bg-[#114b29] text-white shadow-xs';
+                } else {
+                    btn.className = 'h-9 rounded-xl font-extrabold text-xs transition cursor-pointer bg-gray-100 text-gray-700 hover:bg-emerald-50';
+                }
+            });
+
+            if (allCases.length === 0) {
                 container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm font-bold border border-gray-200">لا توجد حالات مطروحة حالياً.</div>`;
+                if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
                 return;
+            }
+
+            const filteredCases = activeCasesTab === 'active'
+                ? activeList
+                : (activeCasesTab === 'completed' ? completedList : allCases);
+
+            if (filteredCases.length === 0) {
+                const emptyText = activeCasesTab === 'active'
+                    ? 'جميع الحالات المطروحة حالياً تمت تغطيتها بالكامل ولله الحمد.'
+                    : 'لا توجد حالات مكتملة في هذا القسم حالياً.';
+                container.innerHTML = `<div class="bg-white rounded-3xl p-7 text-center text-emerald-900 text-xs sm:text-sm font-extrabold border border-emerald-200">${emptyText}</div>`;
+                if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+                return;
+            }
+
+            const visibleCases = filteredCases.slice(0, casesVisibleLimit);
+            const remainingCasesCount = Math.max(0, filteredCases.length - visibleCases.length);
+
+            if (loadMoreWrap) {
+                if (remainingCasesCount > 0) {
+                    loadMoreWrap.classList.remove('hidden');
+                    loadMoreWrap.innerHTML = `
+                        <button type="button" onclick="showMoreCases()" class="h-10 px-5 bg-white hover:bg-emerald-50 text-[#114b29] border-2 border-[#114b29]/30 font-extrabold rounded-2xl text-xs shadow-xs transition cursor-pointer">
+                            عرض المزيد من الحالات (${remainingCasesCount} متبقي) ↓
+                        </button>
+                    `;
+                } else {
+                    loadMoreWrap.classList.add('hidden');
+                    loadMoreWrap.innerHTML = '';
+                }
             }
 
             const userVotes = getUserVotesMap();
@@ -2289,7 +2433,7 @@
                 { bg: 'linear-gradient(270deg, #0d9488 0%, #2dd4bf 100%)', badge: 'bg-teal-100 text-teal-900 border-teal-400', dot: 'bg-teal-500' }
             ];
 
-            container.innerHTML = appState.cases.map((c, caseIndex) => {
+            container.innerHTML = visibleCases.map((c, caseIndex) => {
                 const target = Number(c.targetAmount) || 1;
                 const collected = Number(c.collectedAmount) || 0;
                 const pct = Math.min(100, Math.round((collected / target) * 100));
@@ -2328,10 +2472,12 @@
                             rawPct = Math.max(0, 100 - accumulatedPct);
                         }
                         accumulatedPct += rawPct;
-                        return `<div style="width: ${rawPct}%; background: ${segCol.bg};" class="h-full relative overflow-hidden transition-all duration-500"><div class="progress-shimmer-wave"></div></div>`;
+                        const waveHtml = isCompleted ? '' : '<div class="progress-shimmer-wave"></div>';
+                        return `<div style="width: ${rawPct}%; background: ${segCol.bg};" class="h-full relative overflow-hidden transition-all duration-500">${waveHtml}</div>`;
                     }).join('');
                 } else if (pct > 0) {
-                    segmentsHtml = `<div style="width: ${pct}%; background: linear-gradient(270deg, #059669 0%, #34d399 100%);" class="h-full relative overflow-hidden"><div class="progress-shimmer-wave"></div></div>`;
+                    const waveHtml = isCompleted ? '' : '<div class="progress-shimmer-wave"></div>';
+                    segmentsHtml = `<div style="width: ${pct}%; background: linear-gradient(270deg, #059669 0%, #34d399 100%);" class="h-full relative overflow-hidden">${waveHtml}</div>`;
                 }
 
                 const donorsListHtml = caseTxs.length > 0 ? `
@@ -2391,7 +2537,7 @@
                 ` : '';
 
                 return `
-                    <article class="${themeClass} rounded-3xl p-5 space-y-4 transition-all">
+                    <article class="perf-card ${themeClass} rounded-3xl p-5 space-y-4 transition-all">
                         <!-- شريط الإدارة وشارة الإغلاق (إن وجدت) -->
                         ${(isCompleted || isAdminMode) ? `
                             <div class="space-y-2.5">
@@ -2520,6 +2666,8 @@
         function renderLedger() {
             const list = document.getElementById('ledgerList');
             const countLabel = document.getElementById('ledgerCountLabel');
+            const scrollHint = document.getElementById('ledgerScrollHint');
+            const paginationWrap = document.getElementById('ledgerPaginationControls');
             const query = (document.getElementById('ledgerSearchInput').value || '').trim().toLowerCase();
             const filter = document.getElementById('ledgerFilterSelect').value;
 
@@ -2536,11 +2684,52 @@
             countLabel.textContent = `${filtered.length} عملية`;
 
             if (filtered.length === 0) {
+                list.className = 'space-y-3';
+                if (scrollHint) scrollHint.classList.add('hidden');
+                if (paginationWrap) paginationWrap.classList.add('hidden');
                 list.innerHTML = `<div class="text-center text-gray-500 text-xs font-bold py-6">لا توجد عمليات مطابقة للبحث.</div>`;
                 return;
             }
 
-            list.innerHTML = filtered.map(tx => {
+            // تفعيل وضع التمرير الداخلي عند تجاوز 10 عمليات
+            if (filtered.length > 10) {
+                list.className = 'space-y-3 max-h-[580px] overflow-y-auto pl-1.5 pr-0.5';
+                if (scrollHint) scrollHint.classList.remove('hidden');
+            } else {
+                list.className = 'space-y-3';
+                if (scrollHint) scrollHint.classList.add('hidden');
+            }
+
+            const visibleTxs = filtered.slice(0, ledgerVisibleLimit);
+            const remainingCount = Math.max(0, filtered.length - visibleTxs.length);
+
+            if (paginationWrap) {
+                if (remainingCount > 0) {
+                    paginationWrap.classList.remove('hidden');
+                    paginationWrap.innerHTML = `
+                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <button type="button" onclick="showMoreLedgerItems(10)" class="h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow-xs transition cursor-pointer">
+                                عرض المزيد (+${Math.min(10, remainingCount)}) ↓
+                            </button>
+                            <button type="button" onclick="showAllLedgerItems()" class="h-10 bg-emerald-50 hover:bg-emerald-100 text-[#114b29] border border-emerald-300 font-extrabold rounded-xl text-xs transition cursor-pointer">
+                                عرض الكل (${filtered.length})
+                            </button>
+                        </div>
+                    `;
+                } else if (filtered.length > 10) {
+                    paginationWrap.classList.remove('hidden');
+                    paginationWrap.innerHTML = `
+                        <button type="button" onclick="resetLedgerLimitAndRender()" class="w-full h-9 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs transition cursor-pointer">
+                            طي القائمة والعودة لأحدث 10 عمليات ↑
+                        </button>
+                    `;
+                } else {
+                    paginationWrap.classList.add('hidden');
+                    paginationWrap.innerHTML = '';
+                }
+            }
+
+            list.innerHTML = visibleTxs.map(tx => {
                 const editCount = myContribs[tx.id];
                 const isMine = editCount !== undefined;
                 const remainingEdits = isMine ? Math.max(0, 2 - Number(editCount)) : 0;
@@ -2560,7 +2749,7 @@
                     : (isVipDonor ? 'bg-gradient-to-l from-[#114b29] to-[#1e7e48] border border-[#d4af37]' : 'bg-[#114b29]');
 
                 return `
-                    <div class="${cardFrameClass} rounded-2xl p-4 space-y-2.5 transition-all">
+                    <div class="perf-ledger-item ${cardFrameClass} rounded-2xl p-4 space-y-2.5 transition-all">
                         <div class="flex items-start justify-between gap-2.5">
                             <div class="space-y-1.5 flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
