@@ -296,15 +296,15 @@
                     <span>نسخ احتياطي واستعادة</span>
                 </button>
 
-                <button type="button" onclick="openManageAdminsModal()" class="cloud-btn-dark w-full h-12 rounded-2xl px-4 flex items-center justify-center gap-2.5 font-extrabold text-sm text-white hover:brightness-110 active:scale-[0.99] transition cursor-pointer">
+                <button id="manageAdminsBtn" type="button" onclick="openManageAdminsModal()" class="hidden cloud-btn-dark w-full h-12 rounded-2xl px-4 flex items-center justify-center gap-2.5 font-extrabold text-sm text-white hover:brightness-110 active:scale-[0.99] transition cursor-pointer">
                     <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                     </svg>
-                    <span>إدارة حسابات المشرفين (5 مشرفين)</span>
+                    <span>إدارة حسابات المشرفين (<span id="adminsCountLabel">5</span> مشرفين)</span>
                 </button>
             </div>
 
-            <!-- سجل رقابة وحركات المشرفين (يظهر لجميع المشرفين الخمسة سحابياً) -->
+            <!-- سجل رقابة وحركات المشرفين (يظهر لجميع المشرفين سحابياً) -->
             <div class="max-w-2xl mx-auto bg-[#061c12]/95 border-2 border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/25 pb-2.5">
                     <div class="flex items-center gap-2">
@@ -615,26 +615,26 @@
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">كلمة المرور</label>
                     <input id="adminPassInput" type="password" value="alsian2026" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
-                </div>
-                <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-sm transition cursor-pointer">
-                    دخول المشرف
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- 1-ب. نافذة إدارة وتعديل بيانات المشرفين الخمسة -->
+    <!-- 1-ب. نافذة إدارة وتعديل بيانات المشرفين (حصري للمشرف العام عبد الباسط) -->
     <div id="manageAdminsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 my-auto">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="text-lg font-extrabold text-[#114b29]">إدارة حسابات المشرفين الخمسة</h3>
+                <div>
+                    <h3 class="text-lg font-extrabold text-[#114b29]">إدارة حسابات المشرفين</h3>
+                    <span class="text-[11px] font-bold text-amber-800">👑 صلاحية حصرية للمشرف العام (عبد الباسط)</span>
+                </div>
                 <button type="button" onclick="closeModal('manageAdminsModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
             </div>
-            <p class="text-xs text-gray-600 leading-relaxed">
-                يمكنك تعديل اسم أو بريد أو كلمة مرور أي مشرف من المشرفين الخمسة وحفظها ومزامنتها سحابياً فوراً:
-            </p>
+            <div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                <p class="text-xs text-emerald-950 font-bold leading-relaxed">
+                    يمكنك إضافة مشرف جديد، تعديل بياناته، تعطيله، أو حذفه نهائياً:
+                </p>
+                <button type="button" onclick="addNewAdminAccountRow()" class="shrink-0 h-9 px-3 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
+                    + إضافة مشرف
+                </button>
+            </div>
             <form onsubmit="saveAdminAccountsList(event)" class="space-y-3">
-                <div id="adminAccountsFormList" class="space-y-3 max-h-[55vh] overflow-y-auto pl-1 pr-0.5"></div>
+                <div id="adminAccountsFormList" class="space-y-3 max-h-[52vh] overflow-y-auto pl-1 pr-0.5"></div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="submit" class="h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
                         ✓ حفظ ومزامنة حسابات المشرفين
@@ -1618,19 +1618,10 @@
             if (!sel) return;
             const admins = getAdminUsersList();
             sel.innerHTML = `<option value="">-- اختر حساب المشرف للدخول السريع --</option>` +
-                admins.map((a, idx) => `<option value="${idx}">${escapeHtml(a.name)} (${escapeHtml(a.role)}) - ${escapeHtml(a.email)}</option>`).join('');
-        }
-
-        function applyQuickAdminSelect() {
-            const sel = document.getElementById('adminQuickSelect');
-            if (!sel || sel.value === '') return;
-            const admins = getAdminUsersList();
-            const chosen = admins[Number(sel.value)];
-            if (chosen) {
-                document.getElementById('adminEmailInput').value = chosen.email;
-                document.getElementById('adminPassInput').value = '';
-                document.getElementById('adminPassInput').focus();
-            }
+                admins.map((a, idx) => {
+                    const disabledTag = a.disabled ? ' [معطّل]' : '';
+                    return `<option value="${idx}">${escapeHtml(a.name)} (${escapeHtml(a.role)})${disabledTag} - ${escapeHtml(a.email)}</option>`;
+                }).join('');
         }
 
         function handleAdminButtonClick() {
@@ -1664,6 +1655,11 @@
             }
         }
 
+        function isSuperAdminUser(user) {
+            if (!user) return false;
+            return user.id === 'adm_1' || String(user.name || '').trim() === 'عبد الباسط';
+        }
+
         function handleAdminLogin(e) {
             e.preventDefault();
             const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
@@ -1676,6 +1672,10 @@
             }
 
             if (matched) {
+                if (matched.disabled && !isSuperAdminUser(matched)) {
+                    showToast('⛔ تم تعطيل صلاحية الإشراف لهذا الحساب من قبل المشرف العام', 'error');
+                    return;
+                }
                 isAdminMode = true;
                 currentAdminUser = matched;
                 closeModal('adminLoginModal');
@@ -1691,61 +1691,126 @@
             }
         }
 
+        let tempDraftAdmins = [];
+
         function openManageAdminsModal() {
-            const container = document.getElementById('adminAccountsFormList');
-            const admins = getAdminUsersList();
-            container.innerHTML = admins.map((adm, idx) => `
-                <div class="bg-[#f4faf6] border border-emerald-200 rounded-2xl p-3 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-black text-[#114b29]">المشرف رقم (${idx + 1})</span>
-                        <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">${escapeHtml(adm.role)}</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الاسم</label>
-                            <input id="admName_${idx}" type="text" value="${escapeHtml(adm.name)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الصفة / الدور</label>
-                            <input id="admRole_${idx}" type="text" value="${escapeHtml(adm.role)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">البريد الإلكتروني</label>
-                            <input id="admEmail_${idx}" type="email" dir="ltr" value="${escapeHtml(adm.email)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">كلمة المرور</label>
-                            <input id="admPass_${idx}" type="text" dir="ltr" value="${escapeHtml(adm.pass)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold">
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+            if (!isSuperAdminUser(currentAdminUser)) {
+                showToast('⛔ هذه الصلاحية حصرية للمشرف العام (عبد الباسط) فقط', 'error');
+                return;
+            }
+            tempDraftAdmins = JSON.parse(JSON.stringify(getAdminUsersList()));
+            renderDraftAdminsForm();
             openModal('manageAdminsModal');
+        }
+
+        function renderDraftAdminsForm() {
+            const container = document.getElementById('adminAccountsFormList');
+            if (!container) return;
+
+            container.innerHTML = tempDraftAdmins.map((adm, idx) => {
+                const isMainOwner = idx === 0 || adm.id === 'adm_1';
+                const isDisabled = Boolean(adm.disabled);
+                return `
+                    <div class="${isDisabled ? 'bg-red-50/70 border-red-300' : 'bg-[#f4faf6] border-emerald-200'} border rounded-2xl p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-black text-[#114b29]">المشرف رقم (${idx + 1})</span>
+                                ${isMainOwner ? `<span class="text-[10px] font-black bg-[#114b29] text-[#f59e0b] px-2 py-0.5 rounded-full">👑 المشرف العام</span>` : ''}
+                                ${isDisabled ? `<span class="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full">معطّل</span>` : ''}
+                            </div>
+                            ${!isMainOwner ? `
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="toggleDraftAdminDisabled(${idx})" class="h-7 px-2.5 ${isDisabled ? 'bg-emerald-600 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'} font-extrabold rounded-lg text-[11px] cursor-pointer">
+                                        ${isDisabled ? '✓ تفعيل' : '⛔ تعطيل'}
+                                    </button>
+                                    <button type="button" onclick="deleteDraftAdminAccount(${idx})" class="h-7 px-2.5 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 font-extrabold rounded-lg text-[11px] cursor-pointer">
+                                        🗑️ حذف
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الاسم</label>
+                                <input id="admName_${idx}" type="text" oninput="syncDraftAdminInput(${idx}, 'name', this.value)" value="${escapeHtml(adm.name)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الصفة / الدور</label>
+                                <input id="admRole_${idx}" type="text" oninput="syncDraftAdminInput(${idx}, 'role', this.value)" value="${escapeHtml(adm.role)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">البريد الإلكتروني</label>
+                                <input id="admEmail_${idx}" type="email" dir="ltr" oninput="syncDraftAdminInput(${idx}, 'email', this.value)" value="${escapeHtml(adm.email)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">كلمة المرور</label>
+                                <input id="admPass_${idx}" type="text" dir="ltr" oninput="syncDraftAdminInput(${idx}, 'pass', this.value)" value="${escapeHtml(adm.pass)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold bg-white">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function syncDraftAdminInput(idx, field, val) {
+            if (tempDraftAdmins[idx]) {
+                tempDraftAdmins[idx][field] = val;
+            }
+        }
+
+        function addNewAdminAccountRow() {
+            const nextNum = tempDraftAdmins.length + 1;
+            tempDraftAdmins.push({
+                id: 'adm_' + Date.now() + '_' + nextNum,
+                name: `مشرف ${nextNum}`,
+                role: 'مشرف متابعة',
+                email: `admin${nextNum}@alsian.ly`,
+                pass: `alsian2026_${nextNum}`,
+                disabled: false
+            });
+            renderDraftAdminsForm();
+            const container = document.getElementById('adminAccountsFormList');
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        function toggleDraftAdminDisabled(idx) {
+            if (idx === 0 || !tempDraftAdmins[idx]) return;
+            tempDraftAdmins[idx].disabled = !Boolean(tempDraftAdmins[idx].disabled);
+            renderDraftAdminsForm();
+        }
+
+        function deleteDraftAdminAccount(idx) {
+            if (idx === 0 || !tempDraftAdmins[idx]) return;
+            tempDraftAdmins.splice(idx, 1);
+            renderDraftAdminsForm();
         }
 
         async function saveAdminAccountsList(e) {
             e.preventDefault();
-            const admins = getAdminUsersList();
-            const updated = admins.map((adm, idx) => ({
-                id: adm.id,
-                name: document.getElementById(`admName_${idx}`).value.trim() || adm.name,
-                role: document.getElementById(`admRole_${idx}`).value.trim() || adm.role,
-                email: document.getElementById(`admEmail_${idx}`).value.trim().toLowerCase() || adm.email,
-                pass: document.getElementById(`admPass_${idx}`).value.trim() || adm.pass
+            if (!isSuperAdminUser(currentAdminUser)) return;
+
+            const updated = tempDraftAdmins.map((adm, idx) => ({
+                id: adm.id || ('adm_' + Date.now() + '_' + idx),
+                name: (document.getElementById(`admName_${idx}`)?.value || adm.name).trim(),
+                role: (document.getElementById(`admRole_${idx}`)?.value || adm.role).trim(),
+                email: (document.getElementById(`admEmail_${idx}`)?.value || adm.email).trim().toLowerCase(),
+                pass: (document.getElementById(`admPass_${idx}`)?.value || adm.pass).trim(),
+                disabled: idx === 0 ? false : Boolean(adm.disabled)
             }));
+
             appState.adminUsers = updated;
             if (currentAdminUser) {
-                const refreshed = updated.find(u => u.id === currentAdminUser.id);
+                const refreshed = updated.find(u => u.id === currentAdminUser.id) || updated[0];
                 if (refreshed) currentAdminUser = refreshed;
             }
-            logAdminAction('تحديث بيانات المشرفين', 'تم تحديث أسماء أو بيانات الدخول لحسابات المشرفين الخمسة.');
+            logAdminAction('إدارة حسابات المشرفين', `تحديث قائمة المشرفين (${updated.length} مشرفين) بواسطة المشرف العام.`);
             closeModal('manageAdminsModal');
             updateAdminUIState();
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم حفظ ومزامنة حسابات المشرفين الخمسة بنجاح', 'success');
+            showToast('✓ تم حفظ ومزامنة حسابات المشرفين بنجاح', 'success');
         }
 
         function notifyAdminOfPendingItems(items, onLogin = false) {
@@ -1778,6 +1843,8 @@
             const activeBar = document.getElementById('activeAdminBar');
             const activeName = document.getElementById('activeAdminNameBadge');
             const activeRole = document.getElementById('activeAdminRoleBadge');
+            const manageAdminsBtn = document.getElementById('manageAdminsBtn');
+            const adminsCountLabel = document.getElementById('adminsCountLabel');
 
             if (isAdminMode) {
                 btn.classList.remove('bg-[#b87409]', 'hover:bg-[#9c6106]');
@@ -1786,6 +1853,14 @@
                 cloudPanel.classList.remove('hidden');
                 editAccBtn.classList.remove('hidden');
                 addCaseBtn.classList.remove('hidden');
+                if (manageAdminsBtn) {
+                    if (isSuperAdminUser(currentAdminUser)) {
+                        manageAdminsBtn.classList.remove('hidden');
+                        if (adminsCountLabel) adminsCountLabel.textContent = getAdminUsersList().length;
+                    } else {
+                        manageAdminsBtn.classList.add('hidden');
+                    }
+                }
                 if (activeBar && currentAdminUser) {
                     activeBar.classList.remove('hidden');
                     if (activeName) activeName.textContent = currentAdminUser.name;
@@ -1799,6 +1874,7 @@
                 cloudPanel.classList.add('hidden');
                 editAccBtn.classList.add('hidden');
                 addCaseBtn.classList.add('hidden');
+                if (manageAdminsBtn) manageAdminsBtn.classList.add('hidden');
                 if (activeBar) activeBar.classList.add('hidden');
             }
         }
@@ -3833,4 +3909,3 @@
     </script>
 </body>
 </html>
-```
