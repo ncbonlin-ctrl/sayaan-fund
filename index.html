@@ -179,22 +179,35 @@
         }
 
         /* تنسيق الطباعة المدمجة المباشرة (تعمل على الجوال والحاسوب دون حظر النوافذ المنبثقة) */
+        @page {
+            size: A4 portrait;
+            margin: 0mm !important;
+        }
         @media print {
-            body * {
-                visibility: hidden !important;
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
             }
-            #directPrintSheet, #directPrintSheet * {
-                visibility: visible !important;
+            body > *:not(#directPrintSheet) {
+                display: none !important;
             }
             #directPrintSheet {
                 display: block !important;
-                position: absolute !important;
-                inset: 0 !important;
+                position: static !important;
                 width: 100% !important;
+                height: auto !important;
                 background: #ffffff !important;
                 color: #111827 !important;
-                padding: 16px !important;
-                z-index: 99999 !important;
+                padding: 12mm 14mm !important;
+                box-sizing: border-box !important;
+            }
+            table, tr, td, th {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
             }
         }
     </style>
