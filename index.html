@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -622,14 +623,14 @@
                 </div>
                 <button type="button" onclick="closeModal('adminLoginModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
             </div>
-            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5" autocomplete="on">
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5" autocomplete="off">
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">البريد الإلكتروني للمشرف *</label>
-                    <input id="adminEmailInput" type="email" dir="ltr" required autocomplete="email" placeholder="example@alsian.ly" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                    <input id="adminEmailInput" type="email" dir="ltr" required autocomplete="off" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">كلمة المرور *</label>
-                    <input id="adminPassInput" type="password" dir="ltr" required autocomplete="current-password" placeholder="••••••••" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                    <input id="adminPassInput" type="password" dir="ltr" required autocomplete="new-password" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
                 <div id="adminLoginErrorBox" class="hidden bg-red-50 border border-red-300 text-red-800 rounded-xl px-3 py-2 text-xs font-extrabold"></div>
                 <button id="adminLoginSubmitBtn" type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-sm transition cursor-pointer flex items-center justify-center gap-2">
@@ -1852,9 +1853,12 @@
                     errBox.classList.add('hidden');
                     errBox.textContent = '';
                 }
-                document.getElementById('adminPassInput').value = '';
+                const emailInput = document.getElementById('adminEmailInput');
+                const passInput = document.getElementById('adminPassInput');
+                if (emailInput) emailInput.value = '';
+                if (passInput) passInput.value = '';
                 openModal('adminLoginModal');
-                setTimeout(() => document.getElementById('adminEmailInput')?.focus(), 100);
+                setTimeout(() => emailInput?.focus(), 100);
             }
         }
 
