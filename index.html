@@ -344,9 +344,14 @@
                         <span class="w-2.5 h-5 rounded-full bg-emerald-400"></span>
                         <h3 class="text-sm sm:text-base font-black text-white">سجل رقابة وحركات المشرفين</h3>
                     </div>
-                    <span id="auditLogCountBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                        0 حركة
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearAdminAuditLogsData()" class="bg-red-500/20 hover:bg-red-500/35 text-red-200 border border-red-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full transition cursor-pointer">
+                            🗑️ مسح بيانات السجل
+                        </button>
+                        <span id="auditLogCountBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                            0 حركة
+                        </span>
+                    </div>
                 </div>
                 <p class="text-[11px] text-emerald-200/80 leading-relaxed">
                     • يقيّد هذا السجل تلقائياً كل حركة يقوم بها أي مشرف (اعتماد، رفض، تعديل، حذف، صرف، إضافة حالة) بالتاريخ والوقت ليطلع عليه جميع المشرفين.
@@ -626,6 +631,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="clearAdminChatData()" title="مسح رسائل وتسجيلات الدردشة" class="h-9 px-2.5 rounded-xl bg-red-500/25 hover:bg-red-500/40 text-red-200 border border-red-400/40 flex items-center justify-center text-[11px] font-extrabold cursor-pointer">🗑️ مسح المحادثة</button>
                     <button type="button" onclick="syncAdminChatMessages(true)" title="تحديث الرسائل" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm cursor-pointer">🔄</button>
                     <button type="button" onclick="closeAdminChatModal()" class="w-9 h-9 rounded-xl bg-red-500/20 hover:bg-red-500/40 text-red-200 flex items-center justify-center font-bold cursor-pointer">✕</button>
                 </div>
@@ -1255,8 +1261,9 @@
         const GH_CFG_KEY = 'sayaan_github_cfg_v1';
         const CLD_CFG_KEY = 'sayaan_cloudinary_cfg_v1';
         const ADMIN_CHAT_LAST_SEEN_KEY = 'sayaan_admin_chat_seen_v1';
+        const LOGS_CHAT_PURGE_V1_KEY = 'sayaan_purge_logs_chat_v1';
 
-        const DEFAULT_FIREBASE_URL = 'https://alsian-10b23-default-rtdb.firebaseio.com';
+        const DEFAULT_FIREBASE_URL = 'https://sirf-dgv-default-rtdb.firebaseio.com';
         const DEFAULT_FIREBASE_API_KEY = 'AIzaSyDlLolQZ2O_ZQsnzEmyBL2zxBMYiG5PwKM';
         const DEFAULT_CLOUDINARY = {
             cloudName: 'gccyljpr',
@@ -1381,6 +1388,21 @@
 
         let appState = loadInitialState();
         deduplicateStateRecords();
+
+        function applyOneTimeDataPurgeIfNeeded() {
+            if (safeStorageGet(LOGS_CHAT_PURGE_V1_KEY) === 'done') return;
+            appState.adminAuditLogs = [];
+            adminChatMessages = [];
+            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+            safeStorageSet(LOGS_CHAT_PURGE_V1_KEY, 'done');
+
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl) {
+                fetch(buildNoCacheUrl(`${baseUrl}/sayaan_admin_chat.json`), getNoCacheFetchOptions({ method: 'DELETE' })).catch(() => {});
+                fetch(buildNoCacheUrl(`${baseUrl}/sayaan_public_feed/adminAuditLogs.json`), getNoCacheFetchOptions({ method: 'DELETE' })).catch(() => {});
+            }
+        }
+        applyOneTimeDataPurgeIfNeeded();
 
         function saveStateLocalOnly() {
             deduplicateStateRecords();
@@ -1618,6 +1640,35 @@
                     <p class="text-[11px] text-white/90 font-medium leading-relaxed pr-1">${escapeHtml(log.details || '')}</p>
                 </div>
             `).join('');
+        }
+
+        function clearAdminAuditLogsData() {
+            if (!isAdminMode) return;
+            openCustomConfirm('مسح بيانات سجل الرقابة', 'هل تريد تفريغ جميع الحركات المسجلة في سجل رقابة المشرفين؟ سيبقى السجل نفسه موجوداً وجاهزاً.', async () => {
+                appState.adminAuditLogs = [];
+                saveStateLocalOnly();
+                renderAdminAuditLogs();
+                await pushCurrentDataToFirebase(true);
+                showToast('✓ تم تفريغ بيانات سجل رقابة وحركات المشرفين بنجاح', 'success');
+            });
+        }
+
+        function clearAdminChatData() {
+            if (!isAdminMode) return;
+            openCustomConfirm('مسح بيانات دردشة وتسجيلات المشرفين', 'هل تريد مسح جميع الرسائل الكتابية والتسجيلات الصوتية داخل غرفة الدردشة؟ ستبقى الغرفة والأزرار كما هي.', async () => {
+                adminChatMessages = [];
+                renderAdminChatMessages();
+                updateAdminChatUnreadBadge();
+                const baseUrl = getFirebaseBaseUrl();
+                if (baseUrl) {
+                    try {
+                        const token = await getValidFirebaseIdToken();
+                        const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                        await fetch(buildNoCacheUrl(`${baseUrl}/sayaan_admin_chat.json${authQuery}`), getNoCacheFetchOptions({ method: 'DELETE' }));
+                    } catch (_) {}
+                }
+                showToast('✓ تم مسح الرسائل والتسجيلات الصوتية من غرفة الدردشة بنجاح', 'success');
+            });
         }
 
         // =========================================================
@@ -3237,7 +3288,7 @@
                     ${item.receiptDataUrl ? `
                         <div class="pt-1">
                             <button type="button" onclick="openReceiptPreview('${item.id}', 'pending')" class="text-xs font-bold text-blue-700 hover:underline flex items-center gap-1 cursor-pointer">
-                                🖼️ معاينة صورة الإيصال المرفقة
+                                <span>🖼️ عرض صورة الإيصال المرفقة</span>
                             </button>
                         </div>
                     ` : ''}
@@ -3472,24 +3523,20 @@
                         </div>
 
                         <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" onclick="castVote('${c.id}', 'yes')" class="h-11 rounded-xl font-extrabold text-xs border-2 transition flex items-center justify-center gap-1.5 cursor-pointer ${myVote === 'yes' ? 'bg-[#1e7e48] text-white border-[#1e7e48] shadow' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200'}">
+                            <button type="button" onclick="castVote('${c.id}', 'yes')" ${myVote ? 'disabled' : ''} class="h-11 rounded-xl font-extrabold text-xs border-2 transition flex items-center justify-center gap-1.5 ${myVote ? 'cursor-not-allowed' : 'cursor-pointer'} ${myVote === 'yes' ? 'bg-[#1e7e48] text-white border-[#1e7e48] shadow' : (myVote ? 'bg-gray-100 text-gray-400 border-gray-200 opacity-70' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200')}">
                                 <span>👍 أوافق (${yes})</span>
                                 <span class="text-[11px] opacity-90">${yesPct}%</span>
                             </button>
 
-                            <button type="button" onclick="openNoVoteModal('${c.id}')" class="h-11 rounded-xl font-extrabold text-xs border-2 transition flex items-center justify-center gap-1.5 cursor-pointer ${myVote === 'no' ? 'bg-red-700 text-white border-red-700 shadow' : 'bg-red-50 hover:bg-red-100 text-red-900 border-red-200'}">
+                            <button type="button" onclick="openNoVoteModal('${c.id}')" ${myVote ? 'disabled' : ''} class="h-11 rounded-xl font-extrabold text-xs border-2 transition flex items-center justify-center gap-1.5 ${myVote ? 'cursor-not-allowed' : 'cursor-pointer'} ${myVote === 'no' ? 'bg-red-700 text-white border-red-700 shadow' : (myVote ? 'bg-gray-100 text-gray-400 border-gray-200 opacity-70' : 'bg-red-50 hover:bg-red-100 text-red-900 border-red-200')}">
                                 <span>👎 لا أوافق (${no})</span>
                                 <span class="text-[11px] opacity-90">${noPct}%</span>
                             </button>
                         </div>
 
                         ${myVote ? `
-                            <div class="flex items-center justify-end text-[11px] bg-white/90 px-3 py-1.5 rounded-xl border border-gray-200">
-                                <div class="flex items-center gap-2">
-                                    <button type="button" onclick="switchMyVote('${c.id}')" class="text-blue-700 hover:underline font-extrabold cursor-pointer">تعديل تصويتي</button>
-                                    <span class="text-gray-300">|</span>
-                                    <button type="button" onclick="removeMyVote('${c.id}')" class="text-red-600 hover:underline font-extrabold cursor-pointer">حذف تصويتي</button>
-                                </div>
+                            <div class="flex items-center justify-center text-[11px] font-extrabold text-[#114b29] bg-emerald-50/90 px-3 py-1.5 rounded-xl border border-emerald-200">
+                                <span>✓ تم تسجيل تصويتك (${myVote === 'yes' ? 'موافق' : 'غير موافق'}) • التصويت متاح مرة واحدة فقط</span>
                             </div>
                         ` : ''}
 
@@ -3500,9 +3547,8 @@
                                     ${comments.map(cm => `
                                         <div class="bg-white rounded-xl p-2.5 border border-red-100 text-xs flex items-start justify-between gap-2">
                                             <div>
-                                                <span class="font-extrabold text-gray-800">${escapeHtml(cm.author || 'عضو من القبيلة')}:</span>
-                                                <span class="text-gray-600">${escapeHtml(cm.text)}</span>
-                                                <div class="text-[10px] text-gray-400 mt-0.5">${escapeHtml(cm.timestamp || '')}</div>
+                                                <div class="font-extrabold text-red-800">${escapeHtml(cm.author)} <span class="text-[10px] font-normal text-gray-400">• ${escapeHtml(cm.timestamp || '')}</span></div>
+                                                <p class="text-gray-700 mt-0.5">${escapeHtml(cm.text)}</p>
                                             </div>
                                             ${isAdminMode ? `
                                                 <button type="button" onclick="deleteCaseComment('${c.id}', '${cm.id}')" class="text-[11px] bg-red-100 hover:bg-red-200 text-red-800 font-bold px-2 py-1 rounded-lg shrink-0 cursor-pointer">حذف</button>
@@ -3546,15 +3592,15 @@
             const countEl = document.getElementById('ledgerCountLabel');
             const scrollHintEl = document.getElementById('ledgerScrollHint');
             const paginationEl = document.getElementById('ledgerPaginationControls');
-            const query = (document.getElementById('ledgerSearchInput').value || '').trim().toLowerCase();
+            const query = document.getElementById('ledgerSearchInput').value.trim().toLowerCase();
             const filter = document.getElementById('ledgerFilterSelect').value;
             const myContribs = getMyContributions();
 
             const filtered = appState.transactions.filter(tx => {
-                if (filter === 'general' && (tx.targetId !== 'general' || tx.isFundDisbursement)) return false;
+                if (filter === 'general' && tx.targetId !== 'general') return false;
                 if (filter === 'cases' && tx.targetId === 'general') return false;
                 if (query) {
-                    const hay = `${tx.donorName} ${tx.donorBranch} ${tx.targetTitle} ${tx.paymentMethod} ${tx.note || ''}`.toLowerCase();
+                    const hay = `${tx.donorName} ${tx.donorBranch} ${tx.targetTitle} ${tx.note || ''}`.toLowerCase();
                     if (!hay.includes(query)) return false;
                 }
                 return true;
@@ -4804,37 +4850,58 @@
         // =========================================================
         // نظام التصويت التفاعلي (مزامن سحابياً عبر جميع المتصفحات والأجهزة)
         // =========================================================
-        async function castVote(caseId, choice) {
-            const votes = getUserVotes();
-            const currentChoice = votes[caseId];
-            if (currentChoice === choice) {
-                showToast('لقد قمت بتسجيل هذا التصويت مسبقاً', 'info');
-                return;
-            }
-
+        async function submitCaseVote(caseId, voteType, authorName = '', reasonText = '') {
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
 
-            if (currentChoice === 'yes') c.votesYes = Math.max(0, (c.votesYes || 0) - 1);
-            if (currentChoice === 'no') c.votesNo = Math.max(0, (c.votesNo || 0) - 1);
+            if (typeof c.baseVotesYes !== 'number') c.baseVotesYes = Number(c.votesYes) || 0;
+            if (typeof c.baseVotesNo !== 'number') c.baseVotesNo = Number(c.votesNo) || 0;
+            if (!Array.isArray(c.baseComments)) {
+                c.baseComments = Array.isArray(c.comments)
+                    ? c.comments.filter(cm => cm && !String(cm.id || '').startsWith('cm_ballot_'))
+                    : [];
+            }
 
+            const votes = getUserVotes();
+            const isAgree = (voteType === 'agree' || voteType === 'yes');
+            const normalizedVote = isAgree ? 'agree' : 'disagree';
+            const uiChoice = isAgree ? 'yes' : 'no';
+            const nowStr = getFormattedNow();
+            const voterId = getVoterBrowserId();
+
+            votes[caseId] = uiChoice;
+            saveUserVotes(votes);
+
+            const ballotObj = {
+                voterId: voterId,
+                vote: normalizedVote,
+                choice: uiChoice,
+                name: isAgree ? '' : (authorName || 'عضو من القبيلة'),
+                comment: isAgree ? '' : String(reasonText || '').trim(),
+                timestamp: nowStr
+            };
+
+            await pushCaseVotesToFirebase(caseId, ballotObj, false);
+            renderCases();
+        }
+
+        async function castVote(caseId, choice) {
+            const votes = getUserVotes();
+            const currentChoice = votes[caseId];
+            if (currentChoice) {
+                showToast('لقد قمت بالتصويت على هذه الحالة مسبقاً (التصويت متاح مرة واحدة فقط)', 'info');
+                return;
+            }
             if (choice === 'yes') {
-                c.votesYes = (c.votesYes || 0) + 1;
-                votes[caseId] = 'yes';
-                saveUserVotes(votes);
-                renderCases();
-                await pushCaseVotesToFirebase(caseId, {
-                    choice: 'yes',
-                    updatedAt: Date.now()
-                }, false);
+                await submitCaseVote(caseId, 'agree');
                 showToast('✓ تم تسجيل موافقتك ومزامنتها لجميع الزوار', 'success');
             }
         }
 
         function openNoVoteModal(caseId) {
             const votes = getUserVotes();
-            if (votes[caseId] === 'no') {
-                showToast('لقد سجلت عدم موافقتك على هذه الحالة مسبقاً', 'info');
+            if (votes[caseId]) {
+                showToast('لقد قمت بالتصويت على هذه الحالة مسبقاً (التصويت متاح مرة واحدة فقط)', 'info');
                 return;
             }
             document.getElementById('voteNoCaseIdInput').value = caseId;
@@ -4846,6 +4913,12 @@
         async function submitNoVoteReason(e) {
             e.preventDefault();
             const caseId = document.getElementById('voteNoCaseIdInput').value;
+            const votes = getUserVotes();
+            if (votes[caseId]) {
+                closeModal('voteNoReasonModal');
+                showToast('لقد قمت بالتصويت على هذه الحالة مسبقاً', 'info');
+                return;
+            }
             const author = document.getElementById('voteNoAuthorInput').value.trim() || 'عضو من القبيلة';
             const reason = document.getElementById('voteNoReasonInput').value.trim();
 
@@ -4854,36 +4927,8 @@
                 return;
             }
 
-            const c = appState.cases.find(x => x.id === caseId);
-            if (!c) return;
-
-            const votes = getUserVotes();
-            if (votes[caseId] === 'yes') {
-                c.votesYes = Math.max(0, (c.votesYes || 0) - 1);
-            }
-            if (votes[caseId] !== 'no') {
-                c.votesNo = (c.votesNo || 0) + 1;
-            }
-
-            const newCommentObj = {
-                id: 'cm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-                author,
-                text: reason,
-                timestamp: getFormattedNow()
-            };
-
-            if (!Array.isArray(c.comments)) c.comments = [];
-            c.comments.unshift(newCommentObj);
-
-            votes[caseId] = 'no';
-            saveUserVotes(votes);
             closeModal('voteNoReasonModal');
-            renderCases();
-            await pushCaseVotesToFirebase(caseId, {
-                choice: 'no',
-                comment: newCommentObj,
-                updatedAt: Date.now()
-            }, false);
+            await submitCaseVote(caseId, 'disagree', author, reason);
             showToast('✓ تم تسجيل عدم الموافقة وملاحظتك ومزامنتها لجميع الزوار', 'success');
         }
 
@@ -4902,15 +4947,10 @@
             const votes = getUserVotes();
             const current = votes[caseId];
             if (!current) return;
-            const c = appState.cases.find(x => x.id === caseId);
-            if (c) {
-                if (current === 'yes') c.votesYes = Math.max(0, (c.votesYes || 0) - 1);
-                if (current === 'no') c.votesNo = Math.max(0, (c.votesNo || 0) - 1);
-            }
             delete votes[caseId];
             saveUserVotes(votes);
-            renderCases();
             await pushCaseVotesToFirebase(caseId, null, true);
+            renderCases();
             showToast('تم حذف تصويتك ومزامنته للجميع', 'info');
         }
 
@@ -4920,21 +4960,38 @@
                 if (c && Array.isArray(c.comments)) {
                     registerDeletedCloudId(commentId);
                     c.comments = c.comments.filter(cm => cm.id !== commentId);
+                    if (Array.isArray(c.baseComments)) {
+                        c.baseComments = c.baseComments.filter(cm => cm.id !== commentId);
+                    }
                     if (cloudVotesMap[caseId]) {
                         if (Array.isArray(cloudVotesMap[caseId].comments)) {
                             cloudVotesMap[caseId].comments = cloudVotesMap[caseId].comments.filter(cm => cm.id !== commentId);
                         }
                         if (cloudVotesMap[caseId].ballots && typeof cloudVotesMap[caseId].ballots === 'object') {
-                            Object.values(cloudVotesMap[caseId].ballots).forEach(b => {
-                                if (b && b.comment && b.comment.id === commentId) {
-                                    delete b.comment;
+                            const baseUrl = getFirebaseBaseUrl();
+                            for (const [vid, b] of Object.entries(cloudVotesMap[caseId].ballots)) {
+                                if (!b) continue;
+                                const bCommentId = (b.comment && typeof b.comment === 'object') ? b.comment.id : ('cm_ballot_' + (b.voterId || vid));
+                                if (bCommentId === commentId) {
+                                    b.comment = '';
+                                    if (baseUrl) {
+                                        fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/ballots/${encodeURIComponent(caseId)}/${encodeURIComponent(vid)}.json`), getNoCacheFetchOptions({
+                                            method: 'PUT',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify(b)
+                                        })).catch(() => {});
+                                    }
                                 }
-                            });
+                            }
                         }
                     }
+                    applyCloudVotesToLocalCases();
                     logAdminAction('حذف تعليق تصويت', `حذف تعليق من حالة (${c.title})`);
-                    await saveStateToCloud(true);
-                    await pushCaseVotesToFirebase(caseId, null, false);
+                    if (isAdminMode) {
+                        await saveStateToCloud(true);
+                    } else {
+                        saveStateLocalOnly();
+                    }
                     renderCases();
                     showToast('تم حذف التعليق ومزامنته', 'info');
                 }
