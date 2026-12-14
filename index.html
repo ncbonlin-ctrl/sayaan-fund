@@ -1383,6 +1383,468 @@
             return appState.adminUsers;
         }
 
+        function isSuperAdminUser(user) {
+            if (!user) return false;
+            return user.id === 'adm_1' || String(user.role || '').includes('المشرف العام');
+        }
+
+        function saveStateLocalOnly() {
+            appState.lastUpdated = Date.now();
+            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        function getMyContribsMap() {
+            try {
+                const raw = safeStorageGet(MY_CONTRIBS_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (_) { return {}; }
+        }
+
+        function setMyContribEditCount(txId, count) {
+            const map = getMyContribsMap();
+            map[txId] = count;
+            safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(map));
+        }
+
+        function getUserVotesMap() {
+            try {
+                const raw = safeStorageGet(VOTES_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (_) { return {}; }
+        }
+
+        function setUserVote(caseId, voteObj) {
+            const map = getUserVotesMap();
+            if (voteObj === null) delete map[caseId];
+            else map[caseId] = voteObj;
+            safeStorageSet(VOTES_KEY, JSON.stringify(map));
+        }
+
+        function getFirebaseBaseUrl() {
+            const saved = safeStorageGet(FB_URL_KEY);
+            return (saved || DEFAULT_FIREBASE_URL).replace(/\/+$/, '');
+        }
+
+        function getGithubConfig() {
+            try {
+                const raw = safeStorageGet(GH_CFG_KEY);
+                return raw ? JSON.parse(raw) : { repo: '', token: '', path: 'sayaan-data.json' };
+            } catch (_) { return { repo: '', token: '', path: 'sayaan-data.json' }; }
+        }
+
+        async function saveStateToCloud(pushNow = true) {
+            saveStateLocalOnly();
+            if (!pushNow) return;
+            await pushCurrentDataToFirebase(true);
+            const gh = getGithubConfig();
+            if (gh && gh.repo && gh.token) {
+                pushStateToGithub(gh).catch(() => {});
+            }
+        }
+
+        async function pushCurrentDataToFirebase(silent = false) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                const res = await fetch(`${baseUrl}/sayaan_fund_state.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(appState)
+                });
+                if (res.ok) {
+                    updateSyncBadge(true, 'متصل بالسحابة');
+                    if (!silent) showToast('✓ تم رفع البيانات إلى سحابة Firebase بنجاح', 'success');
+                }
+            } catch (_) {
+                updateSyncBadge(false, 'عمل محلي');
+                if (!silent) showToast('تعذر الوصول للسحابة حالياً، تم الحفظ محلياً', 'info');
+            }
+        }
+
+        async function fetchFromFirebase(showNotify = false) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                const res = await fetch(`${baseUrl}/sayaan_fund_state.json?t=${Date.now()}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && typeof data === 'object' && Array.isArray(data.cases)) {
+                    const localTs = Number(appState.lastUpdated) || 0;
+                    const cloudTs = Number(data.lastUpdated) || 0;
+                    if (cloudTs >= localTs || !safeStorageGet(STORAGE_KEY)) {
+                        appState = {
+                            ...defaultState,
+                            ...data,
+                            cases: Array.isArray(data.cases) ? data.cases : [],
+                            transactions: Array.isArray(data.transactions) ? data.transactions : [],
+                            pendingContributions: Array.isArray(data.pendingContributions) ? data.pendingContributions : [],
+                            adminUsers: (Array.isArray(data.adminUsers) && data.adminUsers.length > 0)
+                                ? data.adminUsers
+                                : JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS)),
+                            adminAuditLogs: Array.isArray(data.adminAuditLogs) ? data.adminAuditLogs : []
+                        };
+                        safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+                        renderAll();
+                    }
+                }
+                updateSyncBadge(true, 'متصل بالسحابة');
+                if (showNotify) showToast('✓ تمت المزامنة وفحص السحابة بنجاح', 'success');
+            } catch (_) {
+                updateSyncBadge(false, 'عمل محلي');
+            }
+        }
+
+        async function pushPendingContributionToFirebase(item) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(item.id)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(item)
+                });
+            } catch (_) {}
+        }
+
+        async function removePendingContributionFromFirebase(id) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(id)}.json`, {
+                    method: 'DELETE'
+                });
+            } catch (_) {}
+        }
+
+        function startFirebaseLiveStream() {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl || typeof EventSource === 'undefined') return;
+            if (liveEventSource) {
+                try { liveEventSource.close(); } catch (_) {}
+            }
+            try {
+                liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
+                liveEventSource.addEventListener('put', (ev) => {
+                    try {
+                        const payload = JSON.parse(ev.data);
+                        if (!payload || !payload.data) return;
+                        const items = payload.path === '/'
+                            ? Object.values(payload.data)
+                            : [payload.data];
+                        let hasNew = false;
+                        const newlyArrived = [];
+                        items.forEach(it => {
+                            if (it && it.id && !appState.pendingContributions.some(p => p.id === it.id)) {
+                                appState.pendingContributions.push(it);
+                                if (!knownPendingIds.has(it.id)) {
+                                    knownPendingIds.add(it.id);
+                                    newlyArrived.push(it);
+                                }
+                                hasNew = true;
+                            }
+                        });
+                        if (hasNew) {
+                            saveStateLocalOnly();
+                            renderPendingSection();
+                            if (isAdminMode && newlyArrived.length > 0) {
+                                notifyAdminOfPendingItems(newlyArrived, false);
+                            }
+                        }
+                    } catch (_) {}
+                });
+            } catch (_) {}
+        }
+
+        async function processAndUploadReceipt(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const base64Data = ev.target.result;
+                    const cld = getCloudinaryConfig();
+                    if (cld && cld.cloudName && cld.uploadPreset) {
+                        try {
+                            const formData = new FormData();
+                            formData.append('file', base64Data);
+                            formData.append('upload_preset', cld.uploadPreset);
+                            if (cld.folder) formData.append('folder', cld.folder);
+                            const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/image/upload`, {
+                                method: 'POST',
+                                body: formData
+                            });
+                            if (upRes.ok) {
+                                const upJson = await upRes.json();
+                                if (upJson && upJson.secure_url) {
+                                    resolve(upJson.secure_url);
+                                    return;
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                    resolve(base64Data);
+                };
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function saveFirebaseConfigAndSync() {
+            const url = (document.getElementById('firebaseUrlInput')?.value || '').trim().replace(/\/+$/, '');
+            if (url) safeStorageSet(FB_URL_KEY, url);
+            closeModal('firebaseConfigModal');
+            fetchFromFirebase(true);
+            startFirebaseLiveStream();
+        }
+
+        function openCloudinarySettingsModal() {
+            const cld = getCloudinaryConfig();
+            document.getElementById('cldCloudNameInput').value = cld.cloudName || '';
+            document.getElementById('cldPresetInput').value = cld.uploadPreset || '';
+            document.getElementById('cldFolderInput').value = cld.folder || 'sayaan-receipts';
+            openModal('cloudinaryConfigModal');
+        }
+
+        async function saveCloudinarySettings() {
+            const cfg = {
+                cloudName: document.getElementById('cldCloudNameInput').value.trim(),
+                uploadPreset: document.getElementById('cldPresetInput').value.trim(),
+                folder: document.getElementById('cldFolderInput').value.trim() || 'sayaan-receipts'
+            };
+            safeStorageSet(CLD_CFG_KEY, JSON.stringify(cfg));
+            appState.cloudinaryConfig = cfg;
+            closeModal('cloudinaryConfigModal');
+            updateCloudReportUI();
+            await saveStateToCloud(true);
+            showToast('✓ تم حفظ إعدادات سحابة الصور Cloudinary', 'success');
+        }
+
+        function openGithubSettingsModal() {
+            const gh = getGithubConfig();
+            document.getElementById('ghRepoInput').value = gh.repo || '';
+            document.getElementById('ghTokenInput').value = gh.token || '';
+            document.getElementById('ghPathInput').value = gh.path || 'sayaan-data.json';
+            openModal('githubConfigModal');
+        }
+
+        async function pushStateToGithub(gh) {
+            if (!gh || !gh.repo || !gh.token) return;
+            const path = gh.path || 'sayaan-data.json';
+            const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${path}`;
+            let sha = undefined;
+            try {
+                const getRes = await fetch(apiUrl, { headers: { Authorization: `token ${gh.token}` } });
+                if (getRes.ok) {
+                    const getData = await getRes.json();
+                    sha = getData.sha;
+                }
+            } catch (_) {}
+            const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(appState, null, 2))));
+            await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    Authorization: `token ${gh.token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: 'Update Sayaan Fund Data',
+                    content: contentB64,
+                    sha
+                })
+            });
+        }
+
+        async function saveGithubSettingsAndSync() {
+            const gh = {
+                repo: document.getElementById('ghRepoInput').value.trim(),
+                token: document.getElementById('ghTokenInput').value.trim(),
+                path: document.getElementById('ghPathInput').value.trim() || 'sayaan-data.json'
+            };
+            safeStorageSet(GH_CFG_KEY, JSON.stringify(gh));
+            closeModal('githubConfigModal');
+            updateCloudReportUI();
+            await pushStateToGithub(gh);
+            showToast('✓ تم حفظ ومزامنة مستودع GitHub', 'success');
+        }
+
+        async function syncAndVerifyAllCloud(showNotify = true) {
+            const icon = document.getElementById('syncSpinIcon');
+            if (icon) icon.classList.add('animate-spin');
+            await fetchFromFirebase(false);
+            await pushCurrentDataToFirebase(true);
+            const gh = getGithubConfig();
+            if (gh && gh.repo && gh.token) {
+                await pushStateToGithub(gh).catch(() => {});
+            }
+            if (icon) icon.classList.remove('animate-spin');
+            if (showNotify) showToast('✓ اكتملت المزامنة وفحص جميع قنوات السحابة بنجاح', 'success');
+        }
+
+        function downloadBackupJson() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sayaan-fund-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('✓ تم تنزيل ملف النسخة الاحتياطية', 'success');
+        }
+
+        function handleRestoreBackupFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed && Array.isArray(parsed.cases)) {
+                        appState = parsed;
+                        await saveStateToCloud(true);
+                        renderAll();
+                        closeModal('backupRestoreModal');
+                        showToast('✓ تمت استعادة النسخة الاحتياطية ومزامنتها بنجاح', 'success');
+                    } else {
+                        showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+                    }
+                } catch (_) {
+                    showToast('تعذر قراءة ملف النسخة الاحتياطية', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function populateAdminQuickSelect() {
+            const sel = document.getElementById('adminQuickSelect');
+            if (!sel) return;
+            const admins = getAdminUsersList();
+            sel.innerHTML = admins.map((adm, idx) => `
+                <option value="${idx}">${escapeHtml(adm.name)} (${escapeHtml(adm.role)})${adm.disabled ? ' — [معطّل]' : ''}</option>
+            `).join('');
+            sel.value = '0';
+            applyQuickAdminSelect();
+        }
+
+        function applyQuickAdminSelect() {
+            const sel = document.getElementById('adminQuickSelect');
+            if (!sel) return;
+            const idx = Number(sel.value) || 0;
+            const admins = getAdminUsersList();
+            const chosen = admins[idx] || admins[0];
+            if (chosen) {
+                document.getElementById('adminEmailInput').value = chosen.email || '';
+                document.getElementById('adminPassInput').value = chosen.pass || '';
+            }
+        }
+
+        async function handleAdminButtonClick() {
+            if (isAdminMode) {
+                logAdminAction('خروج من وضع الإدارة', `تسجيل خروج المشرف (${currentAdminUser ? currentAdminUser.name : 'الإدارة'}) من لوحة التحكم`);
+                isAdminMode = false;
+                currentAdminUser = null;
+                updateAdminUIState();
+                renderAll();
+                await saveStateToCloud(true);
+                showToast('تم الخروج من وضع الإدارة', 'info');
+            } else {
+                populateAdminQuickSelect();
+                openModal('adminLoginModal');
+            }
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const email = (document.getElementById('adminEmailInput').value || '').trim().toLowerCase();
+            const pass = (document.getElementById('adminPassInput').value || '').trim();
+            const admins = getAdminUsersList();
+
+            const matched = admins.find(u =>
+                String(u.email || '').trim().toLowerCase() === email &&
+                String(u.pass || '').trim() === pass
+            );
+
+            if (!matched) {
+                showToast('بيانات الدخول غير صحيحة، يرجى التحقق', 'error');
+                return;
+            }
+            if (matched.disabled) {
+                showToast('⛔ هذا الحساب معطّل حالياً من قبل المشرف العام', 'error');
+                return;
+            }
+
+            isAdminMode = true;
+            currentAdminUser = matched;
+            logAdminAction('دخول إلى وضع الإدارة', `تسجيل دخول المشرف (${matched.name} - ${matched.role}) إلى لوحة الإدارة`);
+            closeModal('adminLoginModal');
+            updateAdminUIState();
+            renderAll();
+            await saveStateToCloud(true);
+            showToast(`✓ مرحباً بك يا ${matched.name} (${matched.role})`, 'success');
+
+            if (appState.pendingContributions && appState.pendingContributions.length > 0) {
+                notifyAdminOfPendingItems(appState.pendingContributions, true);
+            }
+        }
+
+        let tempDraftAdmins = [];
+
+        function openManageAdminsModal() {
+            if (!isSuperAdminUser(currentAdminUser)) {
+                showToast('هذه الصلاحية حصرية للمشرف العام (عبد الباسط) فقط', 'error');
+                return;
+            }
+            tempDraftAdmins = JSON.parse(JSON.stringify(getAdminUsersList()));
+            renderDraftAdminsForm();
+            openModal('manageAdminsModal');
+        }
+
+        function renderDraftAdminsForm() {
+            const list = document.getElementById('adminAccountsFormList');
+            if (!list) return;
+
+            list.innerHTML = tempDraftAdmins.map((adm, idx) => {
+                const isMain = idx === 0;
+                const isDisabled = Boolean(adm.disabled);
+                return `
+                    <div class="rounded-2xl p-3.5 border-2 ${isMain ? 'border-[#d4af37] bg-amber-50/50' : (isDisabled ? 'border-red-300 bg-red-50/40' : 'border-emerald-200 bg-gray-50')} space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black ${isMain ? 'text-amber-900' : 'text-[#114b29]'}">
+                                ${isMain ? '👑 المشرف العام الأساسي' : `🛡️ مشرف رقم ${idx + 1}`}
+                            </span>
+                            ${!isMain ? `
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="toggleDraftAdminDisabled(${idx})" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold cursor-pointer ${isDisabled ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-950'}">
+                                        ${isDisabled ? '✓ تفعيل الإشراف' : '⛔ تعطيل الإشراف'}
+                                    </button>
+                                    <button type="button" onclick="deleteDraftAdminAccount(${idx})" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold bg-red-100 hover:bg-red-200 text-red-800 cursor-pointer">
+                                        🗑️ حذف
+                                    </button>
+                                </div>
+                            ` : '<span class="text-[11px] font-bold text-amber-800">محمي</span>'}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-0.5">الاسم</label>
+                                <input id="admName_${idx}" type="text" value="${escapeHtml(adm.name)}" oninput="syncDraftAdminInput(${idx}, 'name', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-0.5">الصفة / الدور</label>
+                                <input id="admRole_${idx}" type="text" value="${escapeHtml(adm.role)}" oninput="syncDraftAdminInput(${idx}, 'role', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-0.5">البريد الإلكتروني</label>
+                                <input id="admEmail_${idx}" type="email" dir="ltr" value="${escapeHtml(adm.email)}" oninput="syncDraftAdminInput(${idx}, 'email', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-600 mb-0.5">كلمة المرور</label>
+                                <input id="admPass_${idx}" type="text" dir="ltr" value="${escapeHtml(adm.pass)}" oninput="syncDraftAdminInput(${idx}, 'pass', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono bg-white">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function logAdminAction(actionType, details) {
             if (!Array.isArray(appState.adminAuditLogs)) {
                 appState.adminAuditLogs = [];
@@ -1415,370 +1877,68 @@
                 return;
             }
 
-            listEl.innerHTML = logs.map(log => `
-                <div class="bg-[#082417] border border-emerald-500/25 rounded-xl p-2.5 text-xs space-y-1">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                        <div class="flex items-center gap-1.5">
-                            <span class="bg-amber-500/20 text-[#f59e0b] border border-[#f59e0b]/40 font-black text-[11px] px-2 py-0.5 rounded-lg">👤 ${escapeHtml(log.adminName)}</span>
-                            <span class="text-emerald-300 font-extrabold">${escapeHtml(log.actionType)}</span>
-                        </div>
-                        <span dir="ltr" class="text-[11px] text-emerald-200/80 font-mono">${escapeHtml(log.timestamp || '')}</span>
-                    </div>
-                    <div class="text-white/95 font-semibold leading-relaxed pr-1">${escapeHtml(log.details || '')}</div>
-                </div>
-            `).join('');
-        }
+            // ألوان وإطارات خاصة لكل مشرف لتمييزهم بصرياً بوضوح
+            const adminThemes = [
+                { cardBorder: 'border-amber-400/65 bg-[#122618]', badge: 'bg-amber-500/25 text-amber-300 border-amber-400/60', icon: '👑' },
+                { cardBorder: 'border-sky-400/65 bg-[#09212c]', badge: 'bg-sky-500/25 text-sky-300 border-sky-400/60', icon: '🛡️' },
+                { cardBorder: 'border-purple-400/65 bg-[#1a162b]', badge: 'bg-purple-500/25 text-purple-300 border-purple-400/60', icon: '🧭' },
+                { cardBorder: 'border-rose-400/65 bg-[#26131c]', badge: 'bg-rose-500/25 text-rose-300 border-rose-400/60', icon: '📌' },
+                { cardBorder: 'border-teal-400/65 bg-[#092724]', badge: 'bg-teal-500/25 text-teal-300 border-teal-400/60', icon: '⚖️' },
+                { cardBorder: 'border-indigo-400/65 bg-[#12192e]', badge: 'bg-indigo-500/25 text-indigo-300 border-indigo-400/60', icon: '🔷' }
+            ];
 
-        function saveStateLocalOnly() {
-            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-        }
-
-        function getFirebaseBaseUrl() {
-            const saved = safeStorageGet(FB_URL_KEY);
-            const url = (saved && saved.trim()) ? saved.trim() : DEFAULT_FIREBASE_URL;
-            return url.replace(/\/+$/, '');
-        }
-
-        function getGithubConfig() {
-            const raw = safeStorageGet(GH_CFG_KEY);
-            if (!raw) return { repo: '', token: '', path: 'sayaan-data.json' };
-            try { return JSON.parse(raw); } catch (_) { return { repo: '', token: '', path: 'sayaan-data.json' }; }
-        }
-
-        function getMyContribsMap() {
-            const raw = safeStorageGet(MY_CONTRIBS_KEY);
-            if (!raw) return {};
-            try { return JSON.parse(raw); } catch (_) { return {}; }
-        }
-
-        function setMyContribEditCount(txId, count) {
-            const map = getMyContribsMap();
-            map[txId] = count;
-            safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(map));
-        }
-
-        function getUserVotesMap() {
-            const raw = safeStorageGet(VOTES_KEY);
-            if (!raw) return {};
-            try { return JSON.parse(raw); } catch (_) { return {}; }
-        }
-
-        function setUserVote(caseId, voteData) {
-            const map = getUserVotesMap();
-            if (voteData === null) {
-                delete map[caseId];
-            } else {
-                map[caseId] = voteData;
-            }
-            safeStorageSet(VOTES_KEY, JSON.stringify(map));
-        }
-
-        // =========================================================
-        // المزامنة السحابية الفورية (Firebase + GitHub + Cloudinary)
-        // =========================================================
-        async function saveStateToCloud(silent = true) {
-            appState.lastUpdated = Date.now();
-            appState.cloudinaryConfig = getCloudinaryConfig();
-            saveStateLocalOnly();
-
-            const fbUrl = getFirebaseBaseUrl();
-            const stateToPush = {
-                lastUpdated: appState.lastUpdated,
-                cloudinaryConfig: appState.cloudinaryConfig,
-                adminUsers: getAdminUsersList(),
-                adminAuditLogs: Array.isArray(appState.adminAuditLogs) ? appState.adminAuditLogs : [],
-                paymentAccounts: appState.paymentAccounts,
-                cases: appState.cases,
-                transactions: appState.transactions
+            const adminsList = getAdminUsersList();
+            const getAdminStyle = (name) => {
+                const cleanName = String(name || '').trim();
+                const foundIdx = adminsList.findIndex(a => String(a.name || '').trim() === cleanName);
+                if (foundIdx !== -1) return adminThemes[foundIdx % adminThemes.length];
+                let hash = 0;
+                for (let i = 0; i < cleanName.length; i++) hash = cleanName.charCodeAt(i) + ((hash << 5) - hash);
+                return adminThemes[Math.abs(hash) % adminThemes.length];
             };
 
-            try {
-                const res = await fetch(`${fbUrl}/sayaan_fund.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(stateToPush)
-                });
-                if (res.ok) {
-                    updateSyncBadge(true, 'متصل ومتزامن لحظياً');
+            const getActionStyle = (actionType) => {
+                const act = String(actionType || '');
+                if (act.includes('خروج')) {
+                    return { cls: 'bg-red-500/25 text-red-300 border-red-400/60', icon: '🔴' };
                 }
-            } catch (_) {
-                updateSyncBadge(false, 'وضع محلي مؤقت');
-            }
-
-            const gh = getGithubConfig();
-            if (gh.repo && gh.token) {
-                pushToGithubSilently(gh).catch(() => {});
-            }
-
-            if (!silent) {
-                showToast('✓ تمت المزامنة السحابية بنجاح', 'success');
-            }
-        }
-
-        async function pushPendingContributionToFirebase(item) {
-            const fbUrl = getFirebaseBaseUrl();
-            const res = await fetch(`${fbUrl}/sayaan_pending/${encodeURIComponent(item.id)}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item)
-            });
-            if (!res.ok) throw new Error('Firebase pending write failed');
-        }
-
-        async function removePendingContributionFromFirebase(id) {
-            const fbUrl = getFirebaseBaseUrl();
-            await fetch(`${fbUrl}/sayaan_pending/${encodeURIComponent(id)}.json`, {
-                method: 'DELETE'
-            });
-        }
-
-        async function fetchFromFirebase(showMsg = false) {
-            const fbUrl = getFirebaseBaseUrl();
-            try {
-                const [mainRes, pendingRes] = await Promise.all([
-                    fetch(`${fbUrl}/sayaan_fund.json?t=${Date.now()}`),
-                    fetch(`${fbUrl}/sayaan_pending.json?t=${Date.now()}`)
-                ]);
-
-                let changed = false;
-                if (mainRes.ok) {
-                    const data = await mainRes.json();
-                    if (data && typeof data === 'object' && Array.isArray(data.cases)) {
-                        if (data.paymentAccounts) {
-                            if (data.paymentAccounts.bankAccount === '0041-882910-001') {
-                                data.paymentAccounts.bankAccount = '0000-000000-000';
-                            }
-                            appState.paymentAccounts = data.paymentAccounts;
-                        }
-                        appState.cases = data.cases;
-                        appState.transactions = Array.isArray(data.transactions) ? data.transactions : [];
-                        if (Array.isArray(data.adminUsers) && data.adminUsers.length > 0) {
-                            appState.adminUsers = data.adminUsers;
-                        }
-                        if (Array.isArray(data.adminAuditLogs)) {
-                            appState.adminAuditLogs = data.adminAuditLogs;
-                        }
-                        appState.lastUpdated = data.lastUpdated || Date.now();
-                        if (data.cloudinaryConfig && data.cloudinaryConfig.cloudName) {
-                            appState.cloudinaryConfig = data.cloudinaryConfig;
-                            safeStorageSet(CLD_CFG_KEY, JSON.stringify(data.cloudinaryConfig));
-                        }
-                        changed = true;
-                    }
+                if (act.includes('دخول')) {
+                    return { cls: 'bg-emerald-500/25 text-emerald-300 border-emerald-400/60', icon: '🟢' };
                 }
-                if (pendingRes.ok) {
-                    const pData = await pendingRes.json();
-                    const incomingList = (pData && typeof pData === 'object') ? Object.values(pData).filter(Boolean) : [];
-                    const newArrivals = incomingList.filter(item => !knownPendingIds.has(item.id));
-                    appState.pendingContributions = incomingList;
-                    knownPendingIds = new Set(incomingList.map(item => item.id));
-                    if (isAdminMode && newArrivals.length > 0 && !showMsg) {
-                        notifyAdminOfPendingItems(newArrivals, false);
-                    }
-                    changed = true;
+                if (act.includes('حذف') || act.includes('رفض') || act.includes('إلغاء')) {
+                    return { cls: 'bg-rose-500/25 text-rose-300 border-rose-400/55', icon: '🗑️' };
                 }
-                if (changed) {
-                    saveStateLocalOnly();
-                    renderAll();
+                if (act.includes('اعتماد') || act.includes('إضافة') || act.includes('تمييز')) {
+                    return { cls: 'bg-green-500/25 text-green-300 border-green-400/55', icon: '✅' };
                 }
-                updateSyncBadge(true, 'متصل ومتزامن لحظياً');
-                updateCloudReportUI();
-                if (showMsg) showToast('✓ تم سحب وتحديث أحدث البيانات من السحابة', 'success');
-                return true;
-            } catch (_) {
-                updateSyncBadge(false, 'تعذر الاتصال بالسحابة');
-                if (showMsg) showToast('تعذر الوصول للسحابة حالياً، يتم العمل محلياً', 'error');
-                return false;
-            }
-        }
-
-        function startFirebaseLiveStream() {
-            const fbUrl = getFirebaseBaseUrl();
-            if (liveEventSource) {
-                try { liveEventSource.close(); } catch (_) {}
-            }
-            try {
-                liveEventSource = new EventSource(`${fbUrl}/.json`);
-                liveEventSource.addEventListener('put', () => fetchFromFirebase(false));
-                liveEventSource.addEventListener('patch', () => fetchFromFirebase(false));
-            } catch (_) {}
-            setInterval(() => fetchFromFirebase(false), 12000);
-        }
-
-        async function syncAndVerifyAllCloud(showNotification = true) {
-            if (isSyncingNow) return;
-            isSyncingNow = true;
-            const icon = document.getElementById('syncSpinIcon');
-            if (icon) {
-                icon.style.transition = 'transform 0.6s ease';
-                icon.style.transform = 'rotate(360deg)';
-            }
-
-            try {
-                await fetchFromFirebase(false);
-                await saveStateToCloud(true);
-                updateCloudReportUI();
-                updateClockDisplay();
-                if (showNotification) {
-                    showToast('✓ تم فحص ومزامنة جميع القنوات السحابية بنجاح', 'success');
+                if (act.includes('صرف')) {
+                    return { cls: 'bg-teal-500/25 text-teal-200 border-teal-400/55', icon: '💰' };
                 }
-            } finally {
-                isSyncingNow = false;
-                if (icon) {
-                    setTimeout(() => {
-                        icon.style.transition = 'none';
-                        icon.style.transform = 'rotate(0deg)';
-                    }, 620);
+                if (act.includes('تعديل')) {
+                    return { cls: 'bg-amber-500/25 text-amber-200 border-amber-400/55', icon: '✏️' };
                 }
-            }
-        }
+                return { cls: 'bg-sky-500/20 text-sky-300 border-sky-400/40', icon: '🔹' };
+            };
 
-        // =========================================================
-        // إدارة الدخول والصلاحيات (5 مشرفين)
-        // =========================================================
-        function populateAdminQuickSelect() {
-            const sel = document.getElementById('adminQuickSelect');
-            if (!sel) return;
-            const admins = getAdminUsersList();
-            sel.innerHTML = `<option value="">-- اختر حساب المشرف للدخول السريع --</option>` +
-                admins.map((a, idx) => {
-                    const disabledTag = a.disabled ? ' [معطّل]' : '';
-                    return `<option value="${idx}">${escapeHtml(a.name)} (${escapeHtml(a.role)})${disabledTag} - ${escapeHtml(a.email)}</option>`;
-                }).join('');
-        }
-
-        function handleAdminButtonClick() {
-            if (isAdminMode) {
-                const exitingAdmin = currentAdminUser;
-                if (exitingAdmin) {
-                    logAdminAction('خروج من وضع الإدارة', `تسجيل خروج المشرف (${exitingAdmin.name} - ${exitingAdmin.role}) من لوحة الإدارة.`);
-                    saveStateToCloud(true);
-                }
-                isAdminMode = false;
-                currentAdminUser = null;
-                updateAdminUIState();
-                renderAll();
-                showToast('تم الخروج من وضع الإدارة', 'info');
-            } else {
-                populateAdminQuickSelect();
-                const sel = document.getElementById('adminQuickSelect');
-                const admins = getAdminUsersList();
-                if (sel && admins.length > 0) {
-                    sel.value = '0';
-                    document.getElementById('adminEmailInput').value = admins[0].email;
-                    document.getElementById('adminPassInput').value = admins[0].pass;
-                }
-                openModal('adminLoginModal');
-            }
-        }
-
-        function applyQuickAdminSelect() {
-            const sel = document.getElementById('adminQuickSelect');
-            if (!sel || sel.value === '') return;
-            const admins = getAdminUsersList();
-            const chosen = admins[Number(sel.value)];
-            if (chosen) {
-                document.getElementById('adminEmailInput').value = chosen.email;
-                document.getElementById('adminPassInput').value = chosen.pass;
-            }
-        }
-
-        function isSuperAdminUser(user) {
-            if (!user) return false;
-            return user.id === 'adm_1' || String(user.name || '').trim() === 'عبد الباسط';
-        }
-
-        function handleAdminLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
-            const pass = document.getElementById('adminPassInput').value.trim();
-            const admins = getAdminUsersList();
-
-            let matched = admins.find(a => a.email.trim().toLowerCase() === email && a.pass === pass);
-            if (!matched && email === 'admin@alsian.ly' && pass === 'alsian2026') {
-                matched = admins[0];
-            }
-
-            if (matched) {
-                if (matched.disabled && !isSuperAdminUser(matched)) {
-                    showToast('⛔ تم تعطيل صلاحية الإشراف لهذا الحساب من قبل المشرف العام', 'error');
-                    return;
-                }
-                isAdminMode = true;
-                currentAdminUser = matched;
-                logAdminAction('دخول إلى وضع الإدارة', `تسجيل دخول المشرف (${matched.name} - ${matched.role}) إلى لوحة الإدارة.`);
-                saveStateToCloud(true);
-                closeModal('adminLoginModal');
-                updateAdminUIState();
-                renderAll();
-                updateClockDisplay();
-                showToast(`✓ مرحباً بك يا ${matched.name} (${matched.role})`, 'success');
-                if (appState.pendingContributions && appState.pendingContributions.length > 0) {
-                    notifyAdminOfPendingItems(appState.pendingContributions, true);
-                }
-            } else {
-                showToast('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'error');
-            }
-        }
-
-        let tempDraftAdmins = [];
-
-        function openManageAdminsModal() {
-            if (!isSuperAdminUser(currentAdminUser)) {
-                showToast('⛔ هذه الصلاحية حصرية للمشرف العام (عبد الباسط) فقط', 'error');
-                return;
-            }
-            tempDraftAdmins = JSON.parse(JSON.stringify(getAdminUsersList()));
-            renderDraftAdminsForm();
-            openModal('manageAdminsModal');
-        }
-
-        function renderDraftAdminsForm() {
-            const container = document.getElementById('adminAccountsFormList');
-            if (!container) return;
-
-            container.innerHTML = tempDraftAdmins.map((adm, idx) => {
-                const isMainOwner = idx === 0 || adm.id === 'adm_1';
-                const isDisabled = Boolean(adm.disabled);
+            listEl.innerHTML = logs.map(log => {
+                const admStyle = getAdminStyle(log.adminName);
+                const actStyle = getActionStyle(log.actionType);
                 return `
-                    <div class="${isDisabled ? 'bg-red-50/70 border-red-300' : 'bg-[#f4faf6] border-emerald-200'} border rounded-2xl p-3 space-y-2">
+                    <div class="border-2 ${admStyle.cardBorder} rounded-xl p-2.5 text-xs space-y-1.5 shadow-xs transition-colors">
                         <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-xs font-black text-[#114b29]">المشرف رقم (${idx + 1})</span>
-                                ${isMainOwner ? `<span class="text-[10px] font-black bg-[#114b29] text-[#f59e0b] px-2 py-0.5 rounded-full">👑 المشرف العام</span>` : ''}
-                                ${isDisabled ? `<span class="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full">معطّل</span>` : ''}
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="${admStyle.badge} border font-black text-[11px] px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1">
+                                    <span>${admStyle.icon}</span>
+                                    <span>${escapeHtml(log.adminName)}</span>
+                                </span>
+                                <span class="${actStyle.cls} border font-extrabold text-[11px] px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1">
+                                    <span>${actStyle.icon}</span>
+                                    <span>${escapeHtml(log.actionType)}</span>
+                                </span>
                             </div>
-                            ${!isMainOwner ? `
-                                <div class="flex items-center gap-1.5">
-                                    <button type="button" onclick="toggleDraftAdminDisabled(${idx})" class="h-7 px-2.5 ${isDisabled ? 'bg-emerald-600 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'} font-extrabold rounded-lg text-[11px] cursor-pointer">
-                                        ${isDisabled ? '✓ تفعيل' : '⛔ تعطيل'}
-                                    </button>
-                                    <button type="button" onclick="deleteDraftAdminAccount(${idx})" class="h-7 px-2.5 bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 font-extrabold rounded-lg text-[11px] cursor-pointer">
-                                        🗑️ حذف
-                                    </button>
-                                </div>
-                            ` : ''}
+                            <span dir="ltr" class="text-[11px] text-emerald-100/90 bg-black/25 px-2 py-0.5 rounded-md font-mono">${escapeHtml(log.timestamp || '')}</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الاسم</label>
-                                <input id="admName_${idx}" type="text" oninput="syncDraftAdminInput(${idx}, 'name', this.value)" value="${escapeHtml(adm.name)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">الصفة / الدور</label>
-                                <input id="admRole_${idx}" type="text" oninput="syncDraftAdminInput(${idx}, 'role', this.value)" value="${escapeHtml(adm.role)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">البريد الإلكتروني</label>
-                                <input id="admEmail_${idx}" type="email" dir="ltr" oninput="syncDraftAdminInput(${idx}, 'email', this.value)" value="${escapeHtml(adm.email)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold bg-white">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-gray-700 mb-0.5">كلمة المرور</label>
-                                <input id="admPass_${idx}" type="text" dir="ltr" oninput="syncDraftAdminInput(${idx}, 'pass', this.value)" value="${escapeHtml(adm.pass)}" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono font-bold bg-white">
-                            </div>
-                        </div>
+                        <div class="text-white/95 font-semibold leading-relaxed pr-1">${escapeHtml(log.details || '')}</div>
                     </div>
                 `;
             }).join('');
