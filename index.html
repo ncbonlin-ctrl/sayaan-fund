@@ -3622,13 +3622,6 @@
 
                         <!-- أزرار التصويت (أوافق / لا أوافق فقط) -->
                         <div class="bg-white/90 border border-gray-200 rounded-2xl p-3.5 space-y-2.5">
-                            <div class="flex items-center justify-between text-[11px] font-bold text-gray-600 px-0.5">
-                                <span class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    <span>تصويت مباشر متزامن لجميع الزوار (${totalVotes} صوت)</span>
-                                </span>
-                                ${totalVotes > 0 ? `<span class="text-emerald-800 font-extrabold">%${yesPct} موافقة</span>` : ''}
-                            </div>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <button type="button" onclick="voteOnCase('${c.id}', 'yes')" class="h-10 rounded-xl font-extrabold text-xs border transition cursor-pointer ${myVote && myVote.choice === 'yes' ? 'bg-emerald-600 text-white border-emerald-700 shadow' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300'}">
                                     👍 أوافق (${yesCount} • %${yesPct})
@@ -3638,12 +3631,9 @@
                                 </button>
                             </div>
                             ${myVote ? `
-                                <div class="flex items-center justify-between bg-emerald-50/70 px-3 py-1.5 rounded-xl border border-emerald-200 text-[11px] font-bold">
-                                    <span class="text-emerald-900">✓ صوتك متزامن وظاهر على جميع المتصفحات</span>
-                                    <div class="flex items-center gap-2 shrink-0">
-                                        <button type="button" onclick="voteOnCase('${c.id}', '${myVote.choice === 'yes' ? 'no' : 'yes'}')" class="text-amber-700 hover:underline cursor-pointer">تعديل تصويتي</button>
-                                        <button type="button" onclick="removeMyVote('${c.id}')" class="text-red-700 hover:underline cursor-pointer">حذف تصويتي</button>
-                                    </div>
+                                <div class="flex items-center justify-end gap-3 bg-emerald-50/70 px-3 py-1.5 rounded-xl border border-emerald-200 text-[11px] font-bold">
+                                    <button type="button" onclick="voteOnCase('${c.id}', '${myVote.choice === 'yes' ? 'no' : 'yes'}')" class="text-amber-700 hover:underline cursor-pointer">تعديل تصويتي</button>
+                                    <button type="button" onclick="removeMyVote('${c.id}')" class="text-red-700 hover:underline cursor-pointer">حذف تصويتي</button>
                                 </div>
                             ` : ''}
                         </div>
@@ -3798,8 +3788,19 @@
 
         function mergeExternalVotesPayload(externalVotesObj) {
             if (!externalVotesObj || typeof externalVotesObj !== 'object') return;
-            Object.entries(externalVotesObj).forEach(([caseId, remoteNode]) => {
-                if (!remoteNode || typeof remoteNode !== 'object') return;
+            const rootBallots = (externalVotesObj.ballots && typeof externalVotesObj.ballots === 'object') ? externalVotesObj.ballots : null;
+            const rootComments = (externalVotesObj.comments && typeof externalVotesObj.comments === 'object') ? externalVotesObj.comments : null;
+            const rootDeleted = (externalVotesObj.deletedCommentIds && typeof externalVotesObj.deletedCommentIds === 'object') ? externalVotesObj.deletedCommentIds : null;
+
+            const allCaseIds = new Set([
+                ...Object.keys(externalVotesObj).filter(k => !['ballots', 'comments', 'deletedCommentIds', 'updatedAt'].includes(k)),
+                ...(rootBallots ? Object.keys(rootBallots) : []),
+                ...(rootComments ? Object.keys(rootComments) : []),
+                ...(rootDeleted ? Object.keys(rootDeleted) : [])
+            ]);
+
+            allCaseIds.forEach((caseId) => {
+                const remoteNode = (externalVotesObj[caseId] && typeof externalVotesObj[caseId] === 'object') ? externalVotesObj[caseId] : {};
                 if (!cloudVotesMap[caseId] || typeof cloudVotesMap[caseId] !== 'object') {
                     cloudVotesMap[caseId] = {};
                 }
@@ -3807,20 +3808,31 @@
                 const remoteTs = Number(remoteNode.updatedAt) || 0;
                 const localTs = Number(localNode.updatedAt) || 0;
 
-                // دمج السجلات الفردية للأصوات (ballots) لضمان عدم ضياع أي ضغطة من أي متصفح
+                const atomicBallots = (rootBallots && rootBallots[caseId] && typeof rootBallots[caseId] === 'object') ? rootBallots[caseId] : {};
+                const nodeBallots = (remoteNode.ballots && typeof remoteNode.ballots === 'object') ? remoteNode.ballots : {};
                 const mergedBallots = {
                     ...(localNode.ballots && typeof localNode.ballots === 'object' ? localNode.ballots : {}),
-                    ...(remoteNode.ballots && typeof remoteNode.ballots === 'object' ? remoteNode.ballots : {})
+                    ...nodeBallots,
+                    ...atomicBallots
                 };
+                if (rootBallots && Object.prototype.hasOwnProperty.call(rootBallots, caseId) && rootBallots[caseId] === null) {
+                    Object.keys(mergedBallots).forEach(k => delete mergedBallots[k]);
+                }
 
+                const atomicComments = (rootComments && rootComments[caseId] && typeof rootComments[caseId] === 'object') ? rootComments[caseId] : {};
+                const nodeComments = (remoteNode.comments && typeof remoteNode.comments === 'object') ? remoteNode.comments : {};
                 const mergedComments = {
                     ...(localNode.comments && typeof localNode.comments === 'object' ? localNode.comments : {}),
-                    ...(remoteNode.comments && typeof remoteNode.comments === 'object' ? remoteNode.comments : {})
+                    ...nodeComments,
+                    ...atomicComments
                 };
 
+                const atomicDeleted = (rootDeleted && rootDeleted[caseId] && typeof rootDeleted[caseId] === 'object') ? rootDeleted[caseId] : {};
+                const nodeDeleted = (remoteNode.deletedCommentIds && typeof remoteNode.deletedCommentIds === 'object') ? remoteNode.deletedCommentIds : {};
                 const mergedDeleted = {
                     ...(localNode.deletedCommentIds && typeof localNode.deletedCommentIds === 'object' ? localNode.deletedCommentIds : {}),
-                    ...(remoteNode.deletedCommentIds && typeof remoteNode.deletedCommentIds === 'object' ? remoteNode.deletedCommentIds : {})
+                    ...nodeDeleted,
+                    ...atomicDeleted
                 };
 
                 cloudVotesMap[caseId] = {
@@ -3859,33 +3871,32 @@
                     if (b.choice === 'yes') ballotYes += 1;
                     else if (b.choice === 'no') ballotNo += 1;
                 });
-                votesYes = Math.max(0, seedYes + ballotYes);
-                votesNo = Math.max(0, seedNo + ballotNo);
+                votesYes = seedYes + ballotYes;
+                votesNo = seedNo + ballotNo;
             } else {
-                const baseYes = Number(c.votesYes) || 0;
-                const baseNo = Number(c.votesNo) || 0;
-                const yesDelta = Number(cData.yesDelta) || 0;
-                const noDelta = Number(cData.noDelta) || 0;
-                votesYes = Math.max(0, cData.votesYes !== undefined ? Number(cData.votesYes) : (baseYes + yesDelta));
-                votesNo = Math.max(0, cData.votesNo !== undefined ? Number(cData.votesNo) : (baseNo + noDelta));
+                votesYes = Number(cData.votesYes !== undefined ? cData.votesYes : c.votesYes) || 0;
+                votesNo = Number(cData.votesNo !== undefined ? cData.votesNo : c.votesNo) || 0;
             }
 
-            const baseComments = Array.isArray(c.comments) ? c.comments : [];
-            const extraComments = cData.comments && typeof cData.comments === 'object' ? Object.values(cData.comments) : [];
-            const deletedIds = new Set(cData.deletedCommentIds && typeof cData.deletedCommentIds === 'object' ? Object.keys(cData.deletedCommentIds) : []);
-
-            const mergedMap = new Map();
-            baseComments.forEach(cm => { if (cm && cm.id && !deletedIds.has(cm.id)) mergedMap.set(cm.id, cm); });
-            extraComments.forEach(cm => { if (cm && cm.id && !deletedIds.has(cm.id)) mergedMap.set(cm.id, cm); });
+            const deletedMap = (cData.deletedCommentIds && typeof cData.deletedCommentIds === 'object') ? cData.deletedCommentIds : {};
+            const commentsMap = new Map();
+            (Array.isArray(c.comments) ? c.comments : []).forEach(cm => {
+                if (cm && cm.id && !deletedMap[cm.id]) commentsMap.set(cm.id, cm);
+            });
+            if (cData.comments && typeof cData.comments === 'object') {
+                Object.values(cData.comments).forEach(cm => {
+                    if (cm && cm.id && !deletedMap[cm.id]) commentsMap.set(cm.id, cm);
+                });
+            }
 
             return {
                 votesYes,
                 votesNo,
-                comments: Array.from(mergedMap.values())
+                comments: Array.from(commentsMap.values())
             };
         }
 
-        async function pushCaseVotesToFirebase(caseId, ballotEntry = null, commentEntry = null) {
+        async function pushCaseVotesToFirebase(caseId, ballotEntry = null, commentEntry = null, deleteVoterId = null) {
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             const c = appState.cases.find(x => x.id === caseId);
@@ -3904,11 +3915,19 @@
                 }
                 if (!node.ballots || typeof node.ballots !== 'object') node.ballots = {};
                 if (!node.comments || typeof node.comments !== 'object') node.comments = {};
-                if (!node.deletedCommentIds || typeof node.deletedCommentIds !== 'object') node.deletedCommentIds = {};
-
-                if (ballotEntry && ballotEntry.voteId) {
-                    node.ballots[ballotEntry.voteId] = ballotEntry;
+                if (!node.deletedCommentIds || typeof node.deletedCommentIds === 'object') {
+                    node.deletedCommentIds = node.deletedCommentIds || {};
                 }
+
+                const voterKey = (ballotEntry && (ballotEntry.voterId || ballotEntry.voteId)) || deleteVoterId || getBrowserVoterId();
+
+                if (deleteVoterId) {
+                    delete node.ballots[deleteVoterId];
+                } else if (ballotEntry) {
+                    ballotEntry.voterId = voterKey;
+                    node.ballots[voterKey] = ballotEntry;
+                }
+
                 if (commentEntry && commentEntry.id) {
                     node.comments[commentEntry.id] = commentEntry;
                 }
@@ -3930,10 +3949,16 @@
 
                 const requests = [];
 
-                // 1. كتابة ذرّية للصوت الفردي في sayaan_votes/${caseId}/ballots/${voteId}.json لمنع التضارب بين المتصفحات
-                if (ballotEntry && ballotEntry.voteId) {
+                // 1. الكتابة/الحذف الذرّي في المسار sayaan_votes/ballots/{caseId}/{voterId}.json
+                if (deleteVoterId) {
                     requests.push(
-                        fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/ballots/${encodeURIComponent(ballotEntry.voteId)}.json`), getNoCacheFetchOptions({
+                        fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/ballots/${encodeURIComponent(caseId)}/${encodeURIComponent(deleteVoterId)}.json`), getNoCacheFetchOptions({
+                            method: 'DELETE'
+                        }))
+                    );
+                } else if (ballotEntry) {
+                    requests.push(
+                        fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/ballots/${encodeURIComponent(caseId)}/${encodeURIComponent(voterKey)}.json`), getNoCacheFetchOptions({
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(ballotEntry)
@@ -3941,10 +3966,10 @@
                     );
                 }
 
-                // 2. كتابة ذرّية للتعليق إن وجد
+                // 2. كتابة ذرّية للتعليق في sayaan_votes/comments/{caseId}/{commentId}.json
                 if (commentEntry && commentEntry.id) {
                     requests.push(
-                        fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/comments/${encodeURIComponent(commentEntry.id)}.json`), getNoCacheFetchOptions({
+                        fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/comments/${encodeURIComponent(caseId)}/${encodeURIComponent(commentEntry.id)}.json`), getNoCacheFetchOptions({
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(commentEntry)
@@ -3952,7 +3977,7 @@
                     );
                 }
 
-                // 3. تحديث العقدة الكاملة للحالة في sayaan_votes
+                // 3. تحديث ملخص الحالة في sayaan_votes/{caseId}.json
                 requests.push(
                     fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}.json`), getNoCacheFetchOptions({
                         method: 'PATCH',
@@ -3968,7 +3993,7 @@
                     }))
                 );
 
-                // 4. الدفع المزدوج داخل sayaan_public_feed.json لضمان وصول الأصوات والتعليقات لكل المتصفحات فوراً
+                // 4. تحديث التغذية العامة sayaan_public_feed.json لضمان الظهور الفوري في جميع المتصفحات
                 const updatedCasesForPublic = appState.cases.map(item =>
                     item.id === caseId
                         ? { ...item, votesYes: eff.votesYes, votesNo: eff.votesNo, comments: eff.comments }
@@ -3994,8 +4019,10 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const [votesRes, publicVotesRes] = await Promise.all([
+                const [votesRes, ballotsRes, commentsRes, publicVotesRes] = await Promise.all([
                     fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes.json`), getNoCacheFetchOptions()).catch(() => null),
+                    fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/ballots.json`), getNoCacheFetchOptions()).catch(() => null),
+                    fetch(buildNoCacheUrl(`${baseUrl}/sayaan_votes/comments.json`), getNoCacheFetchOptions()).catch(() => null),
                     fetch(buildNoCacheUrl(`${baseUrl}/sayaan_public_feed/votes.json`), getNoCacheFetchOptions()).catch(() => null)
                 ]);
 
@@ -4004,6 +4031,20 @@
                     const data = await votesRes.json().catch(() => null);
                     if (data && typeof data === 'object') {
                         mergeExternalVotesPayload(data);
+                        hasNewData = true;
+                    }
+                }
+                if (ballotsRes && ballotsRes.ok) {
+                    const bData = await ballotsRes.json().catch(() => null);
+                    if (bData && typeof bData === 'object') {
+                        mergeExternalVotesPayload({ ballots: bData });
+                        hasNewData = true;
+                    }
+                }
+                if (commentsRes && commentsRes.ok) {
+                    const cData = await commentsRes.json().catch(() => null);
+                    if (cData && typeof cData === 'object') {
+                        mergeExternalVotesPayload({ comments: cData });
                         hasNewData = true;
                     }
                 }
@@ -4093,11 +4134,12 @@
             }
 
             if (existing && existing.choice === 'yes') {
-                showToast('تم تسجيل صوتك بالموافقة مسبقاً وهو متزامن مع الجميع', 'info');
+                showToast('تم تسجيل صوتك بالموافقة مسبقاً', 'info');
                 return;
             }
 
-            const voteId = (existing && existing.voteId) ? existing.voteId : `${getBrowserVoterId()}_${caseId}`;
+            const voterId = getBrowserVoterId();
+            const voteId = voterId;
 
             if (existing && existing.commentId && Array.isArray(c.comments)) {
                 c.comments = c.comments.filter(cm => cm.id !== existing.commentId);
@@ -4106,6 +4148,7 @@
             }
 
             const ballotEntry = {
+                voterId,
                 voteId,
                 caseId,
                 choice: 'yes',
@@ -4113,16 +4156,16 @@
                 updatedAt: Date.now()
             };
 
-            setUserVote(caseId, { choice: 'yes', voteId });
+            setUserVote(caseId, { choice: 'yes', voteId, voterId });
             if (!cloudVotesMap[caseId].ballots) cloudVotesMap[caseId].ballots = {};
-            cloudVotesMap[caseId].ballots[voteId] = ballotEntry;
+            cloudVotesMap[caseId].ballots[voterId] = ballotEntry;
 
             applyCloudVotesToLocalCases();
             saveStateLocalOnly();
             renderCases();
-            await pushCaseVotesToFirebase(caseId, ballotEntry, null);
+            await pushCaseVotesToFirebase(caseId, ballotEntry, null, null);
             if (isAdminMode) await saveStateToCloud(true);
-            showToast('👍 تم تسجيل ومزامنة صوتك (أوافق) فوراً على جميع المتصفحات والأجهزة!', 'success');
+            showToast('👍 تم تسجيل صوتك (أوافق) بنجاح', 'success');
         }
 
         async function submitNoVoteReason(e) {
@@ -4151,7 +4194,8 @@
 
             const votes = getUserVotesMap();
             const existing = votes[caseId];
-            const voteId = (existing && existing.voteId) ? existing.voteId : `${getBrowserVoterId()}_${caseId}`;
+            const voterId = getBrowserVoterId();
+            const voteId = voterId;
 
             if (existing && existing.commentId && Array.isArray(c.comments)) {
                 c.comments = c.comments.filter(cm => cm.id !== existing.commentId);
@@ -4165,6 +4209,7 @@
             c.comments.push(commentEntry);
 
             const ballotEntry = {
+                voterId,
                 voteId,
                 caseId,
                 choice: 'no',
@@ -4173,9 +4218,9 @@
                 updatedAt: Date.now()
             };
 
-            setUserVote(caseId, { choice: 'no', commentId, voteId });
+            setUserVote(caseId, { choice: 'no', commentId, voteId, voterId });
             if (!cloudVotesMap[caseId].ballots) cloudVotesMap[caseId].ballots = {};
-            cloudVotesMap[caseId].ballots[voteId] = ballotEntry;
+            cloudVotesMap[caseId].ballots[voterId] = ballotEntry;
             if (!cloudVotesMap[caseId].comments) cloudVotesMap[caseId].comments = {};
             cloudVotesMap[caseId].comments[commentId] = commentEntry;
 
@@ -4183,9 +4228,9 @@
             applyCloudVotesToLocalCases();
             saveStateLocalOnly();
             renderCases();
-            await pushCaseVotesToFirebase(caseId, ballotEntry, commentEntry);
+            await pushCaseVotesToFirebase(caseId, ballotEntry, commentEntry, null);
             if (isAdminMode) await saveStateToCloud(true);
-            showToast('👎 تم تسجيل ومزامنة تصويتك (لا أوافق) وملاحظتك فوراً أمام جميع الزوار!', 'success');
+            showToast('👎 تم تسجيل تصويتك (لا أوافق) وملاحظتك بنجاح', 'success');
         }
 
         async function removeMyVote(caseId) {
@@ -4204,30 +4249,24 @@
                 };
             }
 
-            const voteId = existing.voteId || `${getBrowserVoterId()}_${caseId}`;
+            const voterId = existing.voterId || existing.voteId || getBrowserVoterId();
             if (existing.commentId && Array.isArray(c.comments)) {
                 c.comments = c.comments.filter(cm => cm.id !== existing.commentId);
                 if (!cloudVotesMap[caseId].deletedCommentIds) cloudVotesMap[caseId].deletedCommentIds = {};
                 cloudVotesMap[caseId].deletedCommentIds[existing.commentId] = true;
             }
 
-            const ballotEntry = {
-                voteId,
-                caseId,
-                choice: existing.choice,
-                deleted: true,
-                updatedAt: Date.now()
-            };
-            if (!cloudVotesMap[caseId].ballots) cloudVotesMap[caseId].ballots = {};
-            cloudVotesMap[caseId].ballots[voteId] = ballotEntry;
+            if (cloudVotesMap[caseId].ballots) {
+                delete cloudVotesMap[caseId].ballots[voterId];
+            }
 
             setUserVote(caseId, null);
             applyCloudVotesToLocalCases();
             saveStateLocalOnly();
             renderCases();
-            await pushCaseVotesToFirebase(caseId, ballotEntry, null);
+            await pushCaseVotesToFirebase(caseId, null, null, voterId);
             if (isAdminMode) await saveStateToCloud(true);
-            showToast('✓ تم حذف تصويتك ومزامنة التحديث مع جميع المتصفحات', 'info');
+            showToast('✓ تم حذف تصويتك بنجاح', 'info');
         }
 
         async function deleteCaseComment(caseId, commentId) {
@@ -4822,7 +4861,7 @@
                 fetchFromFirebase(false);
                 syncVotesFromFirebase();
                 if (isAdminMode) syncPendingContributionsFromCloud(false);
-            }, 3000);
+            }, 2500);
             window.addEventListener('focus', () => {
                 fetchFromFirebase(false);
                 syncVotesFromFirebase();
