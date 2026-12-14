@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -202,6 +203,28 @@
 
     <!-- إشعار عائم أعلى الشاشة -->
     <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+    <!-- بطاقة تنبيه فورية لوصول مساهمة جديدة في وضع الإدارة -->
+    <div id="adminIncomingAlertBanner" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-96 z-[95] bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] text-white border-2 border-[#f59e0b] rounded-3xl p-4 shadow-2xl modal-animate">
+        <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-[#f59e0b] flex items-center justify-center text-2xl shrink-0 animate-bounce">🔔</div>
+            <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-black text-[#f59e0b]">تنبيه مساهمة جديدة!</span>
+                    <button type="button" onclick="dismissAdminIncomingAlert()" class="text-xs text-white/70 hover:text-white font-bold cursor-pointer">✕</button>
+                </div>
+                <p id="adminIncomingAlertText" class="text-xs sm:text-sm font-extrabold text-white leading-snug">وصلت مساهمة جديدة بانتظار المراجعة والاعتماد.</p>
+                <div class="pt-1.5 flex items-center gap-2">
+                    <button type="button" onclick="jumpToPendingSection()" class="flex-1 h-8 bg-[#f59e0b] hover:bg-amber-400 text-[#0b351d] font-black rounded-xl text-xs shadow cursor-pointer">
+                        عرض واعتماد الآن ↓
+                    </button>
+                    <button type="button" onclick="dismissAdminIncomingAlert()" class="h-8 px-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs cursor-pointer">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- الشريط العلوي -->
     <header class="bg-[#114b29] text-white fixed top-0 left-0 right-0 w-full z-40 shadow-lg border-b-4 border-[#d4af37]">
@@ -1266,6 +1289,7 @@
         let knownPendingIds = new Set();
         let adminChatMessages = [];
         let isChatModalOpen = false;
+        let isSubmittingDonation = false;
         let activeCasesTab = 'active';
         let casesVisibleLimit = 4;
         let ledgerVisibleLimit = 10;
@@ -1425,8 +1449,44 @@
         }
 
         function saveStateLocalOnly() {
+            deduplicateStateRecords();
             appState.lastUpdated = Date.now();
             safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        function deduplicateStateRecords() {
+            if (!Array.isArray(appState.transactions)) appState.transactions = [];
+            if (!Array.isArray(appState.pendingContributions)) appState.pendingContributions = [];
+
+            const seenTxIds = new Set();
+            const seenTxFingerprints = new Set();
+            const uniqueTransactions = [];
+
+            for (const tx of appState.transactions) {
+                if (!tx || !tx.id) continue;
+                const fp = `${String(tx.donorName || '').trim()}|${Number(tx.amount) || 0}|${String(tx.targetId || '')}|${String(tx.timestamp || '').trim()}`;
+                if (seenTxIds.has(tx.id) || seenTxFingerprints.has(fp)) continue;
+                seenTxIds.add(tx.id);
+                seenTxFingerprints.add(fp);
+                uniqueTransactions.push(tx);
+            }
+            appState.transactions = uniqueTransactions;
+
+            const seenPendingIds = new Set();
+            const uniquePending = [];
+            for (const p of appState.pendingContributions) {
+                if (!p || !p.id) continue;
+                const fp = `${String(p.donorName || '').trim()}|${Number(p.amount) || 0}|${String(p.targetId || '')}|${String(p.timestamp || '').trim()}`;
+                if (seenTxIds.has(p.id) || seenTxFingerprints.has(fp) || seenPendingIds.has(p.id)) {
+                    if (isAdminMode && (seenTxIds.has(p.id) || seenTxFingerprints.has(fp))) {
+                        removePendingContributionFromFirebase(p.id).catch(() => {});
+                    }
+                    continue;
+                }
+                seenPendingIds.add(p.id);
+                uniquePending.push(p);
+            }
+            appState.pendingContributions = uniquePending;
         }
 
         function getMyContribsMap() {
@@ -1563,9 +1623,19 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const res = await fetch(`${baseUrl}/sayaan_fund_state.json?t=${Date.now()}`);
-                if (!res.ok) return;
-                const data = await res.json();
+                const [stateRes, pendingRes] = await Promise.all([
+                    fetch(`${baseUrl}/sayaan_fund_state.json?t=${Date.now()}`),
+                    fetch(`${baseUrl}/sayaan_pending.json?t=${Date.now()}`).catch(() => null)
+                ]);
+                if (!stateRes.ok) return;
+                const data = await stateRes.json();
+                let cloudPendingItems = [];
+                if (pendingRes && pendingRes.ok) {
+                    const pData = await pendingRes.json();
+                    if (pData && typeof pData === 'object') {
+                        cloudPendingItems = Object.values(pData).filter(x => x && x.id);
+                    }
+                }
                 if (data && typeof data === 'object' && Array.isArray(data.cases)) {
                     const localTs = Number(appState.lastUpdated) || 0;
                     const cloudTs = Number(data.lastUpdated) || 0;
@@ -1586,12 +1656,21 @@
                             ...data,
                             cases: Array.isArray(data.cases) ? data.cases : [],
                             transactions: Array.isArray(data.transactions) ? data.transactions : [],
-                            pendingContributions: Array.isArray(data.pendingContributions) ? data.pendingContributions : [],
+                            pendingContributions: [
+                                ...(Array.isArray(data.pendingContributions) ? data.pendingContributions : []),
+                                ...cloudPendingItems
+                            ],
                             adminUsers: cleanCloudAdmins,
                             adminAuditLogs: Array.isArray(data.adminAuditLogs) ? data.adminAuditLogs : []
                         };
+                        deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderAll();
+                    } else if (cloudPendingItems.length > 0) {
+                        appState.pendingContributions.push(...cloudPendingItems);
+                        deduplicateStateRecords();
+                        safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+                        renderPendingSection();
                     }
                 }
                 updateSyncBadge(true, 'متصل بالسحابة');
@@ -1643,7 +1722,13 @@
                         let hasNew = false;
                         const newlyArrived = [];
                         items.forEach(it => {
-                            if (it && it.id && !appState.pendingContributions.some(p => p.id === it.id)) {
+                            if (!it || !it.id) return;
+                            const alreadyApproved = appState.transactions.some(t => t.id === it.id);
+                            if (alreadyApproved) {
+                                if (isAdminMode) removePendingContributionFromFirebase(it.id).catch(() => {});
+                                return;
+                            }
+                            if (!appState.pendingContributions.some(p => p.id === it.id)) {
                                 appState.pendingContributions.push(it);
                                 if (!knownPendingIds.has(it.id)) {
                                     knownPendingIds.add(it.id);
@@ -1653,6 +1738,7 @@
                             }
                         });
                         if (hasNew) {
+                            deduplicateStateRecords();
                             saveStateLocalOnly();
                             renderPendingSection();
                             if (isAdminMode && newlyArrived.length > 0) {
@@ -1662,6 +1748,83 @@
                     } catch (_) {}
                 });
             } catch (_) {}
+        }
+
+        // جلب المساهمات المعلقة مباشرة من السحابة وإظهارها فوراً
+        async function syncPendingContributionsFromCloud(triggerNotifyOnLogin = false) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                const res = await fetch(`${baseUrl}/sayaan_pending.json?t=${Date.now()}`);
+                if (!res.ok) return;
+                const pData = await res.json();
+                const items = (pData && typeof pData === 'object')
+                    ? Object.values(pData).filter(x => x && x.id)
+                    : [];
+
+                const newlyFound = [];
+                items.forEach(it => {
+                    const alreadyApproved = appState.transactions.some(t => t.id === it.id);
+                    if (alreadyApproved) {
+                        if (isAdminMode) removePendingContributionFromFirebase(it.id).catch(() => {});
+                        return;
+                    }
+                    if (!appState.pendingContributions.some(p => p.id === it.id)) {
+                        appState.pendingContributions.push(it);
+                    }
+                    if (!knownPendingIds.has(it.id)) {
+                        knownPendingIds.add(it.id);
+                        newlyFound.push(it);
+                    }
+                });
+
+                deduplicateStateRecords();
+                saveStateLocalOnly();
+                renderPendingSection();
+
+                if (isAdminMode && appState.pendingContributions.length > 0) {
+                    if (triggerNotifyOnLogin) {
+                        notifyAdminOfPendingItems(appState.pendingContributions, true);
+                    } else if (newlyFound.length > 0) {
+                        notifyAdminOfPendingItems(newlyFound, false);
+                    }
+                }
+            } catch (_) {}
+        }
+
+        // تشغيل نغمة تنبيه لطيفة للمشرف عند وصول مساهمة
+        function playAdminNotificationChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [660, 880, 1046.5].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    gain.gain.setValueAtTime(0.14, now + idx * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 0.36);
+                });
+            } catch (_) {}
+        }
+
+        function jumpToPendingSection() {
+            dismissAdminIncomingAlert();
+            const sec = document.getElementById('adminPendingSection');
+            if (sec) {
+                sec.classList.remove('hidden');
+                sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function dismissAdminIncomingAlert() {
+            document.getElementById('adminIncomingAlertBanner')?.classList.add('hidden');
         }
 
         // =========================================================
@@ -2324,9 +2487,7 @@
                 startAdminChatLiveStream();
                 showToast(`✓ مرحباً بك يا ${matchedProfile.name} (${matchedProfile.role})`, 'success');
 
-                if (appState.pendingContributions && appState.pendingContributions.length > 0) {
-                    notifyAdminOfPendingItems(appState.pendingContributions, true);
-                }
+                await syncPendingContributionsFromCloud(true);
             } catch (_) {
                 if (errBox) {
                     errBox.textContent = 'تعذر الاتصال بخوادم المصادقة، تأكد من اتصال الإنترنت.';
@@ -2520,14 +2681,34 @@
         }
 
         function notifyAdminOfPendingItems(items, onLogin = false) {
-            if (!items || !items.length) return;
+            if (!items || !items.length || !isAdminMode) return;
+            const latest = items[items.length - 1];
+            const donorInfo = latest && latest.donorName
+                ? `من (${latest.donorName}) بقيمة ${formatNumber(latest.amount)} د.ل`
+                : `عدد (${items.length}) مساهمة`;
+
             const msg = onLogin
                 ? `🔔 تنبيه الإدارة: لديك (${items.length}) مساهمة بانتظار المراجعة والاعتماد!`
-                : `🔔 إشعار وارد الآن: (${items.length}) مساهمة بانتظار الاعتماد!`;
+                : `🔔 مساهمة جديدة الآن ${donorInfo} بانتظار الاعتماد!`;
+
+            playAdminNotificationChime();
+
+            const banner = document.getElementById('adminIncomingAlertBanner');
+            const bannerText = document.getElementById('adminIncomingAlertText');
+            if (banner && bannerText) {
+                bannerText.textContent = items.length === 1
+                    ? `مساهمة جديدة ${donorInfo} بانتظار المراجعة والاعتماد.`
+                    : `لديك (${items.length}) مساهمات جديدة بانتظار المراجعة والاعتماد (آخرها ${donorInfo}).`;
+                banner.classList.remove('hidden');
+            }
 
             setTimeout(() => {
                 showToast(msg, 'info');
-            }, onLogin ? 450 : 100);
+                const pendingSec = document.getElementById('adminPendingSection');
+                if (pendingSec && !pendingSec.classList.contains('hidden')) {
+                    pendingSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }, onLogin ? 450 : 120);
         }
 
         function updateAdminUIState() {
@@ -3265,6 +3446,8 @@
 
         async function handleDonationSubmit(e) {
             e.preventDefault();
+            if (isSubmittingDonation) return;
+
             const donorName = document.getElementById('donorName').value.trim();
             const branch = document.getElementById('donorBranch').value;
             const amount = Number(document.getElementById('donationAmount').value);
@@ -3273,6 +3456,7 @@
             const senderPhone = document.getElementById('senderPhone').value.trim();
             const note = document.getElementById('donationNote').value.trim();
             const fileInput = document.getElementById('receiptFile');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
 
             if (!paymentMethod.includes('النقال') && !fileInput.files[0]) {
                 showToast('إرفاق صورة إيصال التحويل المصرفي إلزامي', 'error');
@@ -3282,6 +3466,9 @@
                 showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
                 return;
             }
+
+            isSubmittingDonation = true;
+            if (submitBtn) submitBtn.disabled = true;
 
             let targetType = 'general', targetId = 'general', targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
             if (targetVal !== 'general') {
@@ -3295,14 +3482,17 @@
                 if (!paymentMethod.includes('النقال') && fileInput.files[0]) {
                     receiptData = await processAndUploadReceipt(fileInput.files[0]);
                 }
+                const uniqueId = 'tx_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
                 const newItem = {
-                    id: 'tx_' + Date.now(),
+                    id: uniqueId,
                     donorName, branch, amount, targetType, targetId, targetTitle,
                     paymentMethod, senderPhone: paymentMethod.includes('النقال') ? senderPhone : '',
                     note, receiptData, isEdit: false, timestamp: getFormattedNow()
                 };
                 await pushPendingContributionToFirebase(newItem);
-                appState.pendingContributions.push(newItem);
+                if (!appState.pendingContributions.some(p => p.id === newItem.id)) {
+                    appState.pendingContributions.push(newItem);
+                }
                 knownPendingIds.add(newItem.id);
                 setMyContribEditCount(newItem.id, 0);
                 saveStateLocalOnly();
@@ -3319,6 +3509,9 @@
             } catch (_) {
                 hideCloudUploadProgress();
                 showToast('حدث خطأ أثناء الإرسال', 'error');
+            } finally {
+                isSubmittingDonation = false;
+                if (submitBtn) submitBtn.disabled = false;
             }
         }
 
@@ -3732,7 +3925,11 @@
             updateClockDisplay();
             setInterval(updateClockDisplay, 1000);
             fetchFromFirebase(false);
+            syncPendingContributionsFromCloud(isAdminMode);
             startFirebaseLiveStream();
+            setInterval(() => {
+                if (isAdminMode) syncPendingContributionsFromCloud(false);
+            }, 8000);
         }
 
         if (document.readyState === 'loading') {
