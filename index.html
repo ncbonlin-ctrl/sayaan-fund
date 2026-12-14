@@ -2419,6 +2419,10 @@
                         <thead>
                             <tr style="background-color:#114b29;color:#ffffff;">
                                 <th style="border:1px solid #9ca3af;padding:8px;">#</th>
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+                        <thead>
+                            <tr style="background-color:#114b29;color:#ffffff;">
+                                <th style="border:1px solid #9ca3af;padding:8px;">#</th>
                                 <th style="border:1px solid #9ca3af;padding:8px;">الاسم / مصدر الصرف</th>
                                 <th style="border:1px solid #9ca3af;padding:8px;">الانتماء</th>
                                 <th style="border:1px solid #9ca3af;padding:8px;">الوجهة</th>
@@ -2429,10 +2433,6 @@
                         </thead>
                         <tbody>${detailsRowsHtml}</tbody>
                     </table>
-                    <div style="display:flex;justify-content:space-between;margin-top:32px;padding-top:14px;border-top:1.5px dashed #9ca3af;font-size:13px;font-weight:bold;color:#114b29;">
-                        <span>اعتماد إدارة الصندوق: ..............................</span>
-                        <span>الختم الرسمي: ..............................</span>
-                    </div>
                 </div>
             `;
 
@@ -2515,6 +2515,8 @@
                     <div style="font-size:14px;font-weight:900;color:#114b29;margin:16px 0 8px;border-right:4px solid #d4af37;padding-right:8px;">بيانات المساهمين والتمويل للحالة (${caseTxs.length} مساهمة):</div>
                     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:22px;">
                         <thead>
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+                        <thead>
                             <tr style="background-color:#114b29;color:#ffffff;">
                                 <th style="border:1px solid #9ca3af;padding:8px;">#</th>
                                 <th style="border:1px solid #9ca3af;padding:8px;">اسم المساهم / المصدر</th>
@@ -2526,11 +2528,6 @@
                         </thead>
                         <tbody>${donorsRowsHtml}</tbody>
                     </table>
-
-                    <div style="display:flex;justify-content:space-between;margin-top:34px;padding-top:14px;border-top:1.5px dashed #9ca3af;font-size:13px;font-weight:bold;color:#114b29;">
-                        <span>اعتماد إدارة الصندوق: ..............................</span>
-                        <span>توقيع لجنة الحالة / الختم: ..............................</span>
-                    </div>
                 </div>
             `;
 
@@ -2540,10 +2537,13 @@
         function triggerDirectPrint(htmlContent) {
             const sheet = document.getElementById('directPrintSheet');
             if (!sheet) return;
+            const prevTitle = document.title;
+            document.title = '\u200E';
             sheet.innerHTML = htmlContent;
             sheet.classList.remove('hidden');
 
             const cleanup = () => {
+                document.title = prevTitle;
                 sheet.classList.add('hidden');
                 sheet.innerHTML = '';
                 window.removeEventListener('afterprint', cleanup);
