@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1622,9 +1623,10 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
+                const fetchOpts = { cache: 'no-store' };
                 const [stateRes, pendingRes] = await Promise.all([
-                    fetch(`${baseUrl}/sayaan_fund_state.json?t=${Date.now()}`),
-                    fetch(`${baseUrl}/sayaan_pending.json?t=${Date.now()}`).catch(() => null)
+                    fetch(`${baseUrl}/sayaan_fund_state.json?nocache=${Date.now()}`, fetchOpts),
+                    fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, fetchOpts).catch(() => null)
                 ]);
                 if (!stateRes.ok) return;
                 const data = await stateRes.json();
@@ -1638,6 +1640,8 @@
                 if (data && typeof data === 'object' && Array.isArray(data.cases)) {
                     const localTs = Number(appState.lastUpdated) || 0;
                     const cloudTs = Number(data.lastUpdated) || 0;
+                    const cloudTxIds = new Set(Array.isArray(data.transactions) ? data.transactions.map(t => t.id) : []);
+
                     if (cloudTs >= localTs || !safeStorageGet(STORAGE_KEY)) {
                         const cleanCloudAdmins = (Array.isArray(data.adminUsers) && data.adminUsers.length > 0)
                             ? data.adminUsers.map((u, idx) => ({
@@ -1650,23 +1654,23 @@
                             }))
                             : JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS));
 
+                        const activePending = cloudPendingItems.filter(p => !cloudTxIds.has(p.id));
+
                         appState = {
                             ...defaultState,
                             ...data,
                             cases: Array.isArray(data.cases) ? data.cases : [],
                             transactions: Array.isArray(data.transactions) ? data.transactions : [],
-                            pendingContributions: [
-                                ...(Array.isArray(data.pendingContributions) ? data.pendingContributions : []),
-                                ...cloudPendingItems
-                            ],
+                            pendingContributions: activePending,
                             adminUsers: cleanCloudAdmins,
                             adminAuditLogs: Array.isArray(data.adminAuditLogs) ? data.adminAuditLogs : []
                         };
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderAll();
-                    } else if (cloudPendingItems.length > 0) {
-                        appState.pendingContributions.push(...cloudPendingItems);
+                    } else {
+                        const approvedIds = new Set(appState.transactions.map(t => t.id));
+                        appState.pendingContributions = cloudPendingItems.filter(p => !approvedIds.has(p.id));
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderPendingSection();
@@ -1686,6 +1690,7 @@
                 await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(item.id)}.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
                     body: JSON.stringify(item)
                 });
             } catch (_) {}
@@ -1696,9 +1701,10 @@
             if (!baseUrl) return;
             try {
                 const token = await getValidFirebaseIdToken();
-                const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
-                await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(id)}.json${authQuery}`, {
-                    method: 'DELETE'
+                const authQuery = token ? `?auth=${encodeURIComponent(token)}&` : '?';
+                await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(id)}.json${authQuery}nocache=${Date.now()}`, {
+                    method: 'DELETE',
+                    cache: 'no-store'
                 });
             } catch (_) {}
         }
@@ -1714,34 +1720,55 @@
                 liveEventSource.addEventListener('put', (ev) => {
                     try {
                         const payload = JSON.parse(ev.data);
-                        if (!payload || !payload.data) return;
-                        const items = payload.path === '/'
-                            ? Object.values(payload.data)
-                            : [payload.data];
-                        let hasNew = false;
-                        const newlyArrived = [];
-                        items.forEach(it => {
-                            if (!it || !it.id) return;
-                            const alreadyApproved = appState.transactions.some(t => t.id === it.id);
-                            if (alreadyApproved) {
-                                if (isAdminMode) removePendingContributionFromFirebase(it.id).catch(() => {});
-                                return;
-                            }
-                            if (!appState.pendingContributions.some(p => p.id === it.id)) {
-                                appState.pendingContributions.push(it);
-                                if (!knownPendingIds.has(it.id)) {
-                                    knownPendingIds.add(it.id);
-                                    newlyArrived.push(it);
-                                }
-                                hasNew = true;
-                            }
-                        });
-                        if (hasNew) {
+                        if (!payload) return;
+
+                        if (payload.path === '/') {
+                            const rawList = payload.data && typeof payload.data === 'object'
+                                ? Object.values(payload.data).filter(x => x && x.id)
+                                : [];
+                            const approvedIds = new Set(appState.transactions.map(t => t.id));
+                            const filteredPending = rawList.filter(it => !approvedIds.has(it.id));
+                            const prevIds = new Set(appState.pendingContributions.map(p => p.id));
+                            const newlyArrived = filteredPending.filter(it => !prevIds.has(it.id) && !knownPendingIds.has(it.id));
+                            newlyArrived.forEach(it => knownPendingIds.add(it.id));
+
+                            appState.pendingContributions = filteredPending;
                             deduplicateStateRecords();
                             saveStateLocalOnly();
                             renderPendingSection();
                             if (isAdminMode && newlyArrived.length > 0) {
                                 notifyAdminOfPendingItems(newlyArrived, false);
+                            }
+                            return;
+                        }
+
+                        const cleanPath = String(payload.path || '').replace(/^\/+|\/+$/g, '');
+                        if (cleanPath && !cleanPath.includes('/') && (payload.data === null || payload.data === undefined)) {
+                            appState.pendingContributions = appState.pendingContributions.filter(p => p.id !== cleanPath);
+                            deduplicateStateRecords();
+                            saveStateLocalOnly();
+                            renderPendingSection();
+                            return;
+                        }
+
+                        if (payload.data && payload.data.id) {
+                            const it = payload.data;
+                            if (appState.transactions.some(t => t.id === it.id)) {
+                                appState.pendingContributions = appState.pendingContributions.filter(p => p.id !== it.id);
+                                if (isAdminMode) removePendingContributionFromFirebase(it.id).catch(() => {});
+                                renderPendingSection();
+                                return;
+                            }
+                            const isNew = !appState.pendingContributions.some(p => p.id === it.id);
+                            if (isNew) {
+                                appState.pendingContributions.push(it);
+                                if (!knownPendingIds.has(it.id)) {
+                                    knownPendingIds.add(it.id);
+                                    if (isAdminMode) notifyAdminOfPendingItems([it], false);
+                                }
+                                deduplicateStateRecords();
+                                saveStateLocalOnly();
+                                renderPendingSection();
                             }
                         }
                     } catch (_) {}
@@ -1754,29 +1781,30 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const res = await fetch(`${baseUrl}/sayaan_pending.json?t=${Date.now()}`);
+                const res = await fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const pData = await res.json();
                 const items = (pData && typeof pData === 'object')
                     ? Object.values(pData).filter(x => x && x.id)
                     : [];
 
+                const approvedIds = new Set(appState.transactions.map(t => t.id));
                 const newlyFound = [];
+                const validPending = [];
+
                 items.forEach(it => {
-                    const alreadyApproved = appState.transactions.some(t => t.id === it.id);
-                    if (alreadyApproved) {
+                    if (approvedIds.has(it.id)) {
                         if (isAdminMode) removePendingContributionFromFirebase(it.id).catch(() => {});
                         return;
                     }
-                    if (!appState.pendingContributions.some(p => p.id === it.id)) {
-                        appState.pendingContributions.push(it);
-                    }
+                    validPending.push(it);
                     if (!knownPendingIds.has(it.id)) {
                         knownPendingIds.add(it.id);
                         newlyFound.push(it);
                     }
                 });
 
+                appState.pendingContributions = validPending;
                 deduplicateStateRecords();
                 saveStateLocalOnly();
                 renderPendingSection();
@@ -1888,7 +1916,7 @@
             try {
                 const token = await getValidFirebaseIdToken();
                 const authParam = token ? `auth=${encodeURIComponent(token)}&` : '';
-                const res = await fetch(`${baseUrl}/sayaan_admin_chat.json?${authParam}t=${Date.now()}`);
+                const res = await fetch(`${baseUrl}/sayaan_admin_chat.json?${authParam}nocache=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const data = await res.json();
                 if (data && typeof data === 'object') {
@@ -3927,8 +3955,16 @@
             syncPendingContributionsFromCloud(isAdminMode);
             startFirebaseLiveStream();
             setInterval(() => {
+                fetchFromFirebase(false);
                 if (isAdminMode) syncPendingContributionsFromCloud(false);
-            }, 8000);
+            }, 3500);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    fetchFromFirebase(false);
+                    syncPendingContributionsFromCloud(false);
+                    if (isAdminMode) syncAdminChatMessages(false);
+                }
+            });
         }
 
         if (document.readyState === 'loading') {
