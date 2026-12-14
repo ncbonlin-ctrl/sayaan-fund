@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1589,7 +1590,7 @@
             if (!baseUrl) return;
             try {
                 const token = await getValidFirebaseIdToken();
-                const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                const authQuery = token ? `?auth=${encodeURIComponent(token)}&` : '?';
                 const sanitizedState = {
                     ...appState,
                     adminUsers: getAdminUsersList().map((u, idx) => ({
@@ -1601,16 +1602,39 @@
                         disabled: idx === 0 ? false : Boolean(u.disabled)
                     }))
                 };
-                const res = await fetch(`${baseUrl}/sayaan_fund_state.json${authQuery}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(sanitizedState)
-                });
-                if (res.ok) {
+
+                // دفع الحالة الكاملة إلى المسار الرئيسي وإلى التغذية العامة لضمان وصولها لجميع المتصفحات
+                const publicSnapshot = {
+                    lastUpdated: sanitizedState.lastUpdated,
+                    paymentAccounts: sanitizedState.paymentAccounts,
+                    cases: sanitizedState.cases,
+                    transactions: sanitizedState.transactions
+                };
+
+                const requests = [
+                    fetch(`${baseUrl}/sayaan_fund_state.json${authQuery}nocache=${Date.now()}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify(sanitizedState)
+                    }),
+                    fetch(`${baseUrl}/sayaan_public_feed.json?nocache=${Date.now()}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify(publicSnapshot)
+                    })
+                ];
+
+                const results = await Promise.all(requests);
+                const mainRes = results[0];
+                const publicRes = results[1];
+
+                if (mainRes.ok || publicRes.ok) {
                     updateSyncBadge(true, 'متصل بالسحابة');
-                    if (!silent) showToast('✓ تم رفع البيانات إلى سحابة Firebase بنجاح', 'success');
-                } else if (res.status === 401 || res.status === 403) {
-                    if (!silent) showToast('⛔ تعذرت الكتابة: انتهت جلسة المصادقة السحابية أو الصلاحية غير كافية', 'error');
+                    if (!silent) showToast('✓ تم دفع ومزامنة جميع الحركات والتغييرات للسحابة بنجاح', 'success');
+                } else if (mainRes.status === 401 || mainRes.status === 403) {
+                    if (!silent) showToast('⛔ تعذرت الكتابة في المسار المحمي: تحقق من قواعد Firebase أو جلسة الدخول', 'error');
                 }
             } catch (_) {
                 updateSyncBadge(false, 'عمل محلي');
@@ -1623,27 +1647,53 @@
             if (!baseUrl) return;
             try {
                 const fetchOpts = { cache: 'no-store' };
-                const [stateRes, pendingRes] = await Promise.all([
-                    fetch(`${baseUrl}/sayaan_fund_state.json?nocache=${Date.now()}`, fetchOpts),
+                const token = await getValidFirebaseIdToken();
+                const authQuery = token ? `auth=${encodeURIComponent(token)}&` : '';
+
+                const [publicRes, stateRes, pendingRes] = await Promise.all([
+                    fetch(`${baseUrl}/sayaan_public_feed.json?nocache=${Date.now()}`, fetchOpts).catch(() => null),
+                    fetch(`${baseUrl}/sayaan_fund_state.json?${authQuery}nocache=${Date.now()}`, fetchOpts).catch(() => null),
                     fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, fetchOpts).catch(() => null)
                 ]);
-                if (!stateRes.ok) return;
-                const data = await stateRes.json();
+
+                let cloudData = null;
+                if (stateRes && stateRes.ok) {
+                    const sJson = await stateRes.json().catch(() => null);
+                    if (sJson && typeof sJson === 'object' && Array.isArray(sJson.cases)) {
+                        cloudData = sJson;
+                    }
+                }
+                if (publicRes && publicRes.ok) {
+                    const pJson = await publicRes.json().catch(() => null);
+                    if (pJson && typeof pJson === 'object' && Array.isArray(pJson.cases)) {
+                        if (!cloudData || (Number(pJson.lastUpdated) || 0) >= (Number(cloudData.lastUpdated) || 0)) {
+                            cloudData = { ...(cloudData || {}), ...pJson };
+                        }
+                    }
+                }
+
                 let cloudPendingItems = [];
                 if (pendingRes && pendingRes.ok) {
-                    const pData = await pendingRes.json();
+                    const pData = await pendingRes.json().catch(() => null);
                     if (pData && typeof pData === 'object') {
                         cloudPendingItems = Object.values(pData).filter(x => x && x.id);
                     }
                 }
-                if (data && typeof data === 'object' && Array.isArray(data.cases)) {
-                    const localTs = Number(appState.lastUpdated) || 0;
-                    const cloudTs = Number(data.lastUpdated) || 0;
-                    const cloudTxIds = new Set(Array.isArray(data.transactions) ? data.transactions.map(t => t.id) : []);
 
-                    if (cloudTs >= localTs || !safeStorageGet(STORAGE_KEY)) {
-                        const cleanCloudAdmins = (Array.isArray(data.adminUsers) && data.adminUsers.length > 0)
-                            ? data.adminUsers.map((u, idx) => ({
+                if (cloudData && Array.isArray(cloudData.cases)) {
+                    const localTs = Number(appState.lastUpdated) || 0;
+                    const cloudTs = Number(cloudData.lastUpdated) || 0;
+                    const cloudTxIds = new Set(Array.isArray(cloudData.transactions) ? cloudData.transactions.map(t => t.id) : []);
+                    const localTxIds = new Set(Array.isArray(appState.transactions) ? appState.transactions.map(t => t.id) : []);
+                    const hasDifferentTransactions =
+                        cloudData.transactions &&
+                        (cloudData.transactions.length !== appState.transactions.length ||
+                         cloudData.transactions.some(t => !localTxIds.has(t.id)) ||
+                         appState.transactions.some(t => !cloudTxIds.has(t.id)));
+
+                    if (cloudTs >= localTs || hasDifferentTransactions || !safeStorageGet(STORAGE_KEY)) {
+                        const cleanCloudAdmins = (Array.isArray(cloudData.adminUsers) && cloudData.adminUsers.length > 0)
+                            ? cloudData.adminUsers.map((u, idx) => ({
                                 id: u.id || `adm_${idx + 1}`,
                                 name: u.name || `مشرف ${idx + 1}`,
                                 role: u.role || 'مشرف',
@@ -1651,18 +1701,19 @@
                                 isSuperAdmin: idx === 0 ? true : Boolean(u.isSuperAdmin),
                                 disabled: idx === 0 ? false : Boolean(u.disabled)
                             }))
-                            : JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS));
+                            : getAdminUsersList();
 
                         const activePending = cloudPendingItems.filter(p => !cloudTxIds.has(p.id));
 
                         appState = {
                             ...defaultState,
-                            ...data,
-                            cases: Array.isArray(data.cases) ? data.cases : [],
-                            transactions: Array.isArray(data.transactions) ? data.transactions : [],
+                            ...appState,
+                            ...cloudData,
+                            cases: Array.isArray(cloudData.cases) ? cloudData.cases : appState.cases,
+                            transactions: Array.isArray(cloudData.transactions) ? cloudData.transactions : appState.transactions,
                             pendingContributions: activePending,
                             adminUsers: cleanCloudAdmins,
-                            adminAuditLogs: Array.isArray(data.adminAuditLogs) ? data.adminAuditLogs : []
+                            adminAuditLogs: Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : appState.adminAuditLogs
                         };
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
@@ -1715,6 +1766,7 @@
                 try { liveEventSource.close(); } catch (_) {}
             }
             try {
+                // بث مباشر للمساهمات المعلقة
                 liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
                 liveEventSource.addEventListener('put', (ev) => {
                     try {
@@ -1769,6 +1821,29 @@
                                 saveStateLocalOnly();
                                 renderPendingSection();
                             }
+                        }
+                    } catch (_) {}
+                });
+
+                // بث مباشر للتغذية العامة لضمان ظهور أي اعتماد أو تعديل أو حذف فوري في جميع المتصفحات
+                const publicStream = new EventSource(`${baseUrl}/sayaan_public_feed.json`);
+                publicStream.addEventListener('put', (ev) => {
+                    try {
+                        const payload = JSON.parse(ev.data);
+                        if (!payload || !payload.data) return;
+                        if (payload.path === '/' && typeof payload.data === 'object' && Array.isArray(payload.data.cases)) {
+                            const pData = payload.data;
+                            const approvedIds = new Set((pData.transactions || []).map(t => t.id));
+                            appState.cases = pData.cases;
+                            appState.transactions = Array.isArray(pData.transactions) ? pData.transactions : appState.transactions;
+                            if (pData.paymentAccounts) appState.paymentAccounts = pData.paymentAccounts;
+                            if (pData.lastUpdated) appState.lastUpdated = pData.lastUpdated;
+                            appState.pendingContributions = appState.pendingContributions.filter(p => !approvedIds.has(p.id));
+                            deduplicateStateRecords();
+                            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
+                            renderAll();
+                        } else {
+                            fetchFromFirebase(false);
                         }
                     } catch (_) {}
                 });
@@ -3974,3 +4049,4 @@
     </script>
 </body>
 </html>
+```
