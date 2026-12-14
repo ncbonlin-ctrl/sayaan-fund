@@ -1636,6 +1636,11 @@
 
         function handleAdminButtonClick() {
             if (isAdminMode) {
+                const exitingAdmin = currentAdminUser;
+                if (exitingAdmin) {
+                    logAdminAction('خروج من وضع الإدارة', `تسجيل خروج المشرف (${exitingAdmin.name} - ${exitingAdmin.role}) من لوحة الإدارة.`);
+                    saveStateToCloud(true);
+                }
                 isAdminMode = false;
                 currentAdminUser = null;
                 updateAdminUIState();
@@ -1688,6 +1693,8 @@
                 }
                 isAdminMode = true;
                 currentAdminUser = matched;
+                logAdminAction('دخول إلى وضع الإدارة', `تسجيل دخول المشرف (${matched.name} - ${matched.role}) إلى لوحة الإدارة.`);
+                saveStateToCloud(true);
                 closeModal('adminLoginModal');
                 updateAdminUIState();
                 renderAll();
@@ -1815,7 +1822,7 @@
                 const refreshed = updated.find(u => u.id === currentAdminUser.id) || updated[0];
                 if (refreshed) currentAdminUser = refreshed;
             }
-            logAdminAction('إدارة حسابات المشرفين', `تحديث قائمة المشرفين (${updated.length} مشرفين) بواسطة المشرف العام.`);
+            // عدم إدراج تعديلات أو حذف أو تعطيل حسابات المشرفين في سجل الرقابة بناءً على طلب المشرف العام
             closeModal('manageAdminsModal');
             updateAdminUIState();
             await saveStateToCloud(true);
