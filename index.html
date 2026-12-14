@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3515,6 +3516,8 @@
                 const myVote = userVotes[c.id];
                 const comments = Array.isArray(c.comments) ? c.comments : [];
                 const activePalette = cardThemes[caseIndex % cardThemes.length];
+                const caseDonors = appState.transactions.filter(tx => tx.targetType === 'case' && tx.targetId === c.id);
+                const hasMoreThanFourDonors = caseDonors.length > 4;
 
                 return `
                     <article class="${activePalette.frame} rounded-3xl p-5 space-y-4 transition-all">
@@ -3549,6 +3552,45 @@
                                 <div style="width: ${pct}%; background: linear-gradient(270deg, #059669 0%, #34d399 100%);" class="h-full rounded-full transition-all duration-500"></div>
                             </div>
                         </div>
+
+                        <!-- شريط مساهمي الحالة المعتمدين مع شريط تمرير عند تجاوز 4 مساهمين -->
+                        ${caseDonors.length > 0 ? `
+                            <div class="bg-white/95 border border-emerald-200/90 rounded-2xl p-3 space-y-2">
+                                <div class="flex items-center justify-between border-b border-emerald-100 pb-1.5">
+                                    <span class="text-xs font-black text-[#114b29] flex items-center gap-1.5">
+                                        <span>🤝</span>
+                                        <span>المساهمون في هذه الحالة (${caseDonors.length})</span>
+                                    </span>
+                                    ${hasMoreThanFourDonors ? `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">مرّر لعرض البقية ↕</span>` : ''}
+                                </div>
+                                <div class="space-y-1.5 ${hasMoreThanFourDonors ? 'max-h-48 overflow-y-auto pl-1 pr-0.5' : ''}">
+                                    ${caseDonors.map(dTx => {
+                                        const isFundTx = isFundDisbursementTx(dTx);
+                                        const creditedAmt = dTx.creditedAmount !== undefined ? Number(dTx.creditedAmount) : Number(dTx.amount);
+                                        const surplusAmt = Number(dTx.surplusToGeneral) || 0;
+                                        return `
+                                            <div class="bg-[#f4faf6] border border-emerald-200/70 rounded-xl px-2.5 py-2 text-[11px] space-y-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <div class="min-w-0 flex-1">
+                                                        <span class="font-black text-[#114b29]">${isFundTx ? '🏛️ خزانة الصندوق العام' : escapeHtml(dTx.donorName)}</span>
+                                                        <span class="text-gray-600 font-bold"> • ${isFundTx ? 'صرف داخلي' : escapeHtml(dTx.branch || '—')}</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-1.5 shrink-0">
+                                                        <span class="bg-[#114b29] text-white font-black px-2 py-0.5 rounded-lg">${formatNumber(creditedAmt)} د.ل</span>
+                                                        <span dir="ltr" class="text-[10px] font-bold text-gray-500">${escapeHtml(dTx.timestamp || '')}</span>
+                                                    </div>
+                                                </div>
+                                                ${(!isFundTx && surplusAmt > 0) ? `
+                                                    <div class="text-[10px] font-extrabold text-amber-900 bg-amber-100/80 border border-amber-300/80 rounded-lg px-2 py-0.5">
+                                                        💡 فائض (${formatNumber(surplusAmt)} د.ل) حُوّل تلقائياً لرصيد الصندوق
+                                                    </div>
+                                                ` : ''}
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
 
                         <!-- أزرار التصويت (أوافق / لا أوافق فقط) -->
                         <div class="bg-white/90 border border-gray-200 rounded-2xl p-3.5 space-y-2.5">
@@ -4364,3 +4406,4 @@
     </script>
 </body>
 </html>
+```
