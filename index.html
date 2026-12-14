@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -261,7 +262,7 @@
                 <p class="text-xs font-bold text-[#e5c158]">إدارة الربط السحابي والمزامنة الفورية لقبيلة الصيعان</p>
             </div>
 
-            <div class="space-y-3 max-w-md mx-auto">
+            <div id="superAdminCloudButtonsGroup" class="hidden space-y-3 max-w-md mx-auto">
                 <button type="button" onclick="openModal('firebaseConfigModal')" class="cloud-btn-green w-full h-12 rounded-2xl px-4 flex items-center justify-center gap-2.5 font-extrabold text-sm text-white hover:brightness-110 active:scale-[0.99] transition cursor-pointer">
                     <span id="fbBtnStatusDot" class="w-3 h-3 rounded-full bg-emerald-400 pulse-dot"></span>
                     <span dir="ltr">Firebase (alsian)</span>
@@ -294,7 +295,9 @@
                     </svg>
                     <span>نسخ احتياطي واستعادة</span>
                 </button>
+            </div>
 
+            <div class="max-w-md mx-auto">
                 <button id="manageAdminsBtn" type="button" onclick="openManageAdminsModal()" class="hidden cloud-btn-dark w-full h-12 rounded-2xl px-4 flex items-center justify-center gap-2.5 font-extrabold text-sm text-white hover:brightness-110 active:scale-[0.99] transition cursor-pointer">
                     <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -404,7 +407,7 @@
             </div>
 
             <!-- تقرير حالة الربط السحابي الفعلي -->
-            <div class="max-w-md mx-auto bg-[#061c12]/90 border border-emerald-500/30 rounded-2xl p-4 space-y-2.5 text-xs">
+            <div id="superAdminCloudReportBox" class="hidden max-w-md mx-auto bg-[#061c12]/90 border border-emerald-500/30 rounded-2xl p-4 space-y-2.5 text-xs">
                 <div class="flex items-center justify-between border-b border-emerald-500/20 pb-2">
                     <span class="font-extrabold text-[#e5c158]">تقرير حالة الربط السحابي الفعلي</span>
                     <span id="cloudReportClock" dir="ltr" class="font-mono text-[11px] text-emerald-200/80">--:--:--</span>
@@ -1852,6 +1855,8 @@
             const activeRole = document.getElementById('activeAdminRoleBadge');
             const manageAdminsBtn = document.getElementById('manageAdminsBtn');
             const adminsCountLabel = document.getElementById('adminsCountLabel');
+            const superCloudGroup = document.getElementById('superAdminCloudButtonsGroup');
+            const superCloudReport = document.getElementById('superAdminCloudReportBox');
 
             if (isAdminMode) {
                 btn.classList.remove('bg-[#b87409]', 'hover:bg-[#9c6106]');
@@ -1860,8 +1865,17 @@
                 cloudPanel.classList.remove('hidden');
                 editAccBtn.classList.remove('hidden');
                 addCaseBtn.classList.remove('hidden');
+                const isSuper = isSuperAdminUser(currentAdminUser);
+                if (superCloudGroup) {
+                    if (isSuper) superCloudGroup.classList.remove('hidden');
+                    else superCloudGroup.classList.add('hidden');
+                }
+                if (superCloudReport) {
+                    if (isSuper) superCloudReport.classList.remove('hidden');
+                    else superCloudReport.classList.add('hidden');
+                }
                 if (manageAdminsBtn) {
-                    if (isSuperAdminUser(currentAdminUser)) {
+                    if (isSuper) {
                         manageAdminsBtn.classList.remove('hidden');
                         if (adminsCountLabel) adminsCountLabel.textContent = getAdminUsersList().length;
                     } else {
@@ -1881,6 +1895,8 @@
                 cloudPanel.classList.add('hidden');
                 editAccBtn.classList.add('hidden');
                 addCaseBtn.classList.add('hidden');
+                if (superCloudGroup) superCloudGroup.classList.add('hidden');
+                if (superCloudReport) superCloudReport.classList.add('hidden');
                 if (manageAdminsBtn) manageAdminsBtn.classList.add('hidden');
                 if (activeBar) activeBar.classList.add('hidden');
             }
@@ -3916,3 +3932,4 @@
     </script>
 </body>
 </html>
+```
