@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3305,7 +3306,7 @@
                                 </div>
                                 <div class="text-xs text-gray-700 font-semibold">
                                     طريقة الدفع: ${escapeHtml(tx.paymentMethod)}
-                                    ${(isAdminMode || isMine) && tx.senderPhone ? ` • هاتف: <span dir="ltr" class="font-mono font-bold text-gray-950">${escapeHtml(tx.senderPhone)}</span>` : ''}
+                                    ${tx.senderPhone ? ` • هاتف: <span dir="ltr" class="font-mono font-bold text-gray-950">${escapeHtml(formatSenderPhoneForDisplay(tx.senderPhone, isAdminMode || isMine))}</span>` : ''}
                                 </div>
                             </div>
                             <div class="flex flex-col items-end shrink-0 gap-1.5">
@@ -3520,6 +3521,15 @@
 
         function isValidLibyanPhone(phone) {
             return /^09\d{8}$/.test(phone);
+        }
+
+        function formatSenderPhoneForDisplay(phone, showFull = false) {
+            const clean = String(phone || '').replace(/\s+/g, '');
+            if (!clean) return '';
+            if (showFull) return clean;
+            if (clean.length <= 3) return clean;
+            const hiddenCount = clean.length - 3;
+            return '*'.repeat(hiddenCount) + clean.slice(-3);
         }
 
         function previewSelectedReceipt(input, boxId, imgId) {
