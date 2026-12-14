@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -616,22 +617,24 @@
     <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="text-lg font-extrabold text-[#114b29]">دخول وضع الإدارة (المشرفين)</h3>
+                <div>
+                    <h3 class="text-lg font-extrabold text-[#114b29]">دخول وضع الإدارة (المشرفين)</h3>
+                    <p class="text-[11px] font-bold text-emerald-700 mt-0.5">🔒 مصادقة سحابية مشفرة عبر Firebase Authentication</p>
+                </div>
                 <button type="button" onclick="closeModal('adminLoginModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
             </div>
-            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3.5" autocomplete="on">
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">اختيار المشرف أو كتابة البريد الإلكتروني</label>
-                    <select id="adminQuickSelect" onchange="applyQuickAdminSelect()" class="w-full h-11 border border-emerald-300 bg-emerald-50/60 rounded-xl px-3 text-xs font-extrabold text-[#114b29] mb-2 focus:outline-none">
-                    </select>
-                    <input id="adminEmailInput" type="email" value="abdulbaset@alsian.ly" required placeholder="البريد الإلكتروني للمشرف" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">البريد الإلكتروني للمشرف *</label>
+                    <input id="adminEmailInput" type="email" dir="ltr" required autocomplete="email" placeholder="example@alsian.ly" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">كلمة المرور</label>
-                    <input id="adminPassInput" type="password" value="alsian2026" required class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">كلمة المرور *</label>
+                    <input id="adminPassInput" type="password" dir="ltr" required autocomplete="current-password" placeholder="••••••••" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
-                <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-sm transition cursor-pointer">
-                    دخول المشرف
+                <div id="adminLoginErrorBox" class="hidden bg-red-50 border border-red-300 text-red-800 rounded-xl px-3 py-2 text-xs font-extrabold"></div>
+                <button id="adminLoginSubmitBtn" type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-sm transition cursor-pointer flex items-center justify-center gap-2">
+                    <span>دخول المشرف</span>
                 </button>
             </form>
         </div>
@@ -647,19 +650,24 @@
                 </div>
                 <button type="button" onclick="closeModal('manageAdminsModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
             </div>
-            <div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
-                <p class="text-xs text-emerald-950 font-bold leading-relaxed">
-                    يمكنك إضافة مشرف جديد، تعديل بياناته، تعطيله، أو حذفه نهائياً:
+            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs text-amber-950 font-extrabold">
+                        🛡️ كلمات المرور محفوظة بأمان في سحابة Firebase Authentication فقط:
+                    </p>
+                    <button type="button" onclick="addNewAdminAccountRow()" class="shrink-0 h-8 px-3 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
+                        + إضافة مشرف
+                    </button>
+                </div>
+                <p class="text-[11px] text-amber-900 leading-relaxed">
+                    • عند إضافة بريد إلكتروني لمشرف جديد هنا، تأكد من إضافته مع كلمة مروره في لوحة تحكم <strong>Firebase Console ← Authentication ← Users</strong>، ويمكنك تعطيل أو تفعيل دخوله فوراً من هنا.
                 </p>
-                <button type="button" onclick="addNewAdminAccountRow()" class="shrink-0 h-9 px-3 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
-                    + إضافة مشرف
-                </button>
             </div>
             <form onsubmit="saveAdminAccountsList(event)" class="space-y-3">
-                <div id="adminAccountsFormList" class="space-y-3 max-h-[52vh] overflow-y-auto pl-1 pr-0.5"></div>
+                <div id="adminAccountsFormList" class="space-y-3 max-h-[50vh] overflow-y-auto pl-1 pr-0.5"></div>
                 <div class="grid grid-cols-2 gap-2.5 pt-2">
                     <button type="submit" class="h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
-                        ✓ حفظ ومزامنة حسابات المشرفين
+                        ✓ حفظ ومزامنة صلاحيات المشرفين
                     </button>
                     <button type="button" onclick="closeModal('manageAdminsModal')" class="h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs cursor-pointer">
                         إلغاء
@@ -677,14 +685,18 @@
                 <button type="button" onclick="closeModal('firebaseConfigModal')" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-600 cursor-pointer">✕</button>
             </div>
             <p class="text-xs text-gray-600 leading-relaxed">
-                رابط قاعدة بيانات <strong>Firebase Realtime Database</strong> الخاصة بمشروع <strong>alsian</strong> لتفعيل المزامنة الحية الفورية بين جميع المتصفحات:
+                بيانات الربط السحابي و<strong>Firebase Authentication</strong> لمشروع <strong>alsian-10b23</strong> لتفعيل المزامنة المحمية:
             </p>
             <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">رابط قاعدة البيانات (Database URL)</label>
                 <input id="firebaseUrlInput" type="url" dir="ltr" value="https://alsian-10b23-default-rtdb.firebaseio.com" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
             </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">مفتاح المصادقة السحابية (Web API Key)</label>
+                <input id="firebaseApiKeyInput" type="text" dir="ltr" value="AIzaSyDlLolQZ2O_ZQsnzEmyBL2zxBMYiG5PwKM" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+            </div>
             <div id="firebaseDiagnosticBox" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-900 font-bold">
-                ✓ متصل بقاعدة بيانات alsian وجاهز للمزامنة الفورية.
+                ✓ متصل بقاعدة بيانات alsian ومحمّي بنظام Firebase Authentication.
             </div>
             <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" onclick="saveFirebaseConfigAndSync()" class="h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-bold rounded-xl text-xs transition cursor-pointer">
@@ -1212,32 +1224,37 @@
 
     <script>
         // =========================================================
-        // الثوابت وحالة التطبيق
+        // الثوابت وحالة التطبيق (مربوط بالكامل مع Firebase Authentication)
         // =========================================================
         const STORAGE_KEY = 'sayaan_fund_state_v1';
         const MY_CONTRIBS_KEY = 'sayaan_my_contribs_v1';
         const VOTES_KEY = 'sayaan_user_votes_v1';
         const FB_URL_KEY = 'sayaan_firebase_url_v1';
+        const FB_API_KEY_STORAGE = 'sayaan_firebase_api_key_v1';
+        const FB_AUTH_SESSION_KEY = 'sayaan_fb_auth_session_v1';
         const GH_CFG_KEY = 'sayaan_github_cfg_v1';
         const CLD_CFG_KEY = 'sayaan_cloudinary_cfg_v1';
 
         const DEFAULT_FIREBASE_URL = 'https://alsian-10b23-default-rtdb.firebaseio.com';
+        const DEFAULT_FIREBASE_API_KEY = 'AIzaSyDlLolQZ2O_ZQsnzEmyBL2zxBMYiG5PwKM';
         const DEFAULT_CLOUDINARY = {
             cloudName: 'gccyljpr',
             uploadPreset: 'pdtymqpb',
             folder: 'sayaan-receipts'
         };
 
+        // قائمة تعريف المشرفين (بدون أي كلمات مرور في الكود المصدري نهائياً)
         const DEFAULT_ADMIN_USERS = [
-            { id: 'adm_1', name: 'عبد الباسط', role: 'المشرف العام', email: 'abdulbaset@alsian.ly', pass: 'alsian2026' },
-            { id: 'adm_2', name: 'سالم محمد', role: 'مشرف مالي', email: 'salem@alsian.ly', pass: 'salem2026' },
-            { id: 'adm_3', name: 'مفتاح علي', role: 'مشرف الحالات', email: 'muftah@alsian.ly', pass: 'muftah2026' },
-            { id: 'adm_4', name: 'عمر خليفة', role: 'مشرف التدقيق', email: 'omar@alsian.ly', pass: 'omar2026' },
-            { id: 'adm_5', name: 'إبراهيم سالم', role: 'مشرف المتابعة', email: 'ibrahim@alsian.ly', pass: 'ibrahim2026' }
+            { id: 'adm_1', name: 'عبد الباسط', role: 'المشرف العام', email: 'abdulbaset@alsian.ly', isSuperAdmin: true, disabled: false },
+            { id: 'adm_2', name: 'سالم محمد', role: 'مشرف مالي', email: 'salem@alsian.ly', isSuperAdmin: false, disabled: false },
+            { id: 'adm_3', name: 'مفتاح علي', role: 'مشرف الحالات', email: 'muftah@alsian.ly', isSuperAdmin: false, disabled: false },
+            { id: 'adm_4', name: 'عمر خليفة', role: 'مشرف التدقيق', email: 'omar@alsian.ly', isSuperAdmin: false, disabled: false },
+            { id: 'adm_5', name: 'إبراهيم سالم', role: 'مشرف المتابعة', email: 'ibrahim@alsian.ly', isSuperAdmin: false, disabled: false }
         ];
 
         let isAdminMode = false;
         let currentAdminUser = null;
+        let firebaseAuthSession = null;
         let isSyncingNow = false;
         let liveEventSource = null;
         let knownPendingIds = new Set();
@@ -1361,6 +1378,16 @@
                         }
                         if (!Array.isArray(parsed.adminUsers) || parsed.adminUsers.length === 0) {
                             parsed.adminUsers = JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS));
+                        } else {
+                            // تجريد أي كلمة مرور قديمة إن وجدت لضمان خلو الحالة من كلمات المرور
+                            parsed.adminUsers = parsed.adminUsers.map((u, i) => ({
+                                id: u.id || `adm_${i + 1}`,
+                                name: u.name || `مشرف ${i + 1}`,
+                                role: u.role || 'مشرف',
+                                email: String(u.email || '').trim().toLowerCase(),
+                                isSuperAdmin: i === 0 ? true : Boolean(u.isSuperAdmin),
+                                disabled: i === 0 ? false : Boolean(u.disabled)
+                            }));
                         }
                         if (!Array.isArray(parsed.adminAuditLogs)) parsed.adminAuditLogs = [];
                         if (!Array.isArray(parsed.pendingContributions)) parsed.pendingContributions = [];
@@ -1384,7 +1411,7 @@
 
         function isSuperAdminUser(user) {
             if (!user) return false;
-            return user.id === 'adm_1' || String(user.role || '').includes('المشرف العام');
+            return Boolean(user.isSuperAdmin) || user.id === 'adm_1' || String(user.role || '').includes('المشرف العام');
         }
 
         function saveStateLocalOnly() {
@@ -1424,6 +1451,54 @@
             return (saved || DEFAULT_FIREBASE_URL).replace(/\/+$/, '');
         }
 
+        function getFirebaseApiKey() {
+            const saved = safeStorageGet(FB_API_KEY_STORAGE);
+            return (saved || DEFAULT_FIREBASE_API_KEY).trim();
+        }
+
+        function saveAuthSession(sessionObj) {
+            firebaseAuthSession = sessionObj;
+            try {
+                if (sessionObj) sessionStorage.setItem(FB_AUTH_SESSION_KEY, JSON.stringify(sessionObj));
+                else sessionStorage.removeItem(FB_AUTH_SESSION_KEY);
+            } catch (_) {}
+        }
+
+        function loadAuthSession() {
+            try {
+                const raw = sessionStorage.getItem(FB_AUTH_SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) { return null; }
+        }
+
+        async function getValidFirebaseIdToken() {
+            if (!firebaseAuthSession || !firebaseAuthSession.idToken) return null;
+            const now = Date.now();
+            // تجديد الرمز تلقائياً قبل انتهاء صلاحيته بـ 3 دقائق
+            if (firebaseAuthSession.expiresAt && now > (firebaseAuthSession.expiresAt - 180000) && firebaseAuthSession.refreshToken) {
+                try {
+                    const apiKey = getFirebaseApiKey();
+                    const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(firebaseAuthSession.refreshToken)}`
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.id_token) {
+                            saveAuthSession({
+                                ...firebaseAuthSession,
+                                idToken: data.id_token,
+                                refreshToken: data.refresh_token || firebaseAuthSession.refreshToken,
+                                expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000)
+                            });
+                        }
+                    }
+                } catch (_) {}
+            }
+            return firebaseAuthSession ? firebaseAuthSession.idToken : null;
+        }
+
         function getGithubConfig() {
             try {
                 const raw = safeStorageGet(GH_CFG_KEY);
@@ -1445,14 +1520,29 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const res = await fetch(`${baseUrl}/sayaan_fund_state.json`, {
+                const token = await getValidFirebaseIdToken();
+                const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                const sanitizedState = {
+                    ...appState,
+                    adminUsers: getAdminUsersList().map((u, idx) => ({
+                        id: u.id || `adm_${idx + 1}`,
+                        name: u.name,
+                        role: u.role,
+                        email: String(u.email || '').trim().toLowerCase(),
+                        isSuperAdmin: idx === 0 ? true : Boolean(u.isSuperAdmin),
+                        disabled: idx === 0 ? false : Boolean(u.disabled)
+                    }))
+                };
+                const res = await fetch(`${baseUrl}/sayaan_fund_state.json${authQuery}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(appState)
+                    body: JSON.stringify(sanitizedState)
                 });
                 if (res.ok) {
                     updateSyncBadge(true, 'متصل بالسحابة');
                     if (!silent) showToast('✓ تم رفع البيانات إلى سحابة Firebase بنجاح', 'success');
+                } else if (res.status === 401 || res.status === 403) {
+                    if (!silent) showToast('⛔ تعذرت الكتابة: انتهت جلسة المصادقة السحابية أو الصلاحية غير كافية', 'error');
                 }
             } catch (_) {
                 updateSyncBadge(false, 'عمل محلي');
@@ -1471,15 +1561,24 @@
                     const localTs = Number(appState.lastUpdated) || 0;
                     const cloudTs = Number(data.lastUpdated) || 0;
                     if (cloudTs >= localTs || !safeStorageGet(STORAGE_KEY)) {
+                        const cleanCloudAdmins = (Array.isArray(data.adminUsers) && data.adminUsers.length > 0)
+                            ? data.adminUsers.map((u, idx) => ({
+                                id: u.id || `adm_${idx + 1}`,
+                                name: u.name || `مشرف ${idx + 1}`,
+                                role: u.role || 'مشرف',
+                                email: String(u.email || '').trim().toLowerCase(),
+                                isSuperAdmin: idx === 0 ? true : Boolean(u.isSuperAdmin),
+                                disabled: idx === 0 ? false : Boolean(u.disabled)
+                            }))
+                            : JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS));
+
                         appState = {
                             ...defaultState,
                             ...data,
                             cases: Array.isArray(data.cases) ? data.cases : [],
                             transactions: Array.isArray(data.transactions) ? data.transactions : [],
                             pendingContributions: Array.isArray(data.pendingContributions) ? data.pendingContributions : [],
-                            adminUsers: (Array.isArray(data.adminUsers) && data.adminUsers.length > 0)
-                                ? data.adminUsers
-                                : JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS)),
+                            adminUsers: cleanCloudAdmins,
                             adminAuditLogs: Array.isArray(data.adminAuditLogs) ? data.adminAuditLogs : []
                         };
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
@@ -1509,7 +1608,9 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(id)}.json`, {
+                const token = await getValidFirebaseIdToken();
+                const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                await fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(id)}.json${authQuery}`, {
                     method: 'DELETE'
                 });
             } catch (_) {}
@@ -1588,7 +1689,9 @@
 
         function saveFirebaseConfigAndSync() {
             const url = (document.getElementById('firebaseUrlInput')?.value || '').trim().replace(/\/+$/, '');
+            const apiKey = (document.getElementById('firebaseApiKeyInput')?.value || '').trim();
             if (url) safeStorageSet(FB_URL_KEY, url);
+            if (apiKey) safeStorageSet(FB_API_KEY_STORAGE, apiKey);
             closeModal('firebaseConfigModal');
             fetchFromFirebase(true);
             startFirebaseLiveStream();
@@ -1737,49 +1840,137 @@
         async function handleAdminButtonClick() {
             if (isAdminMode) {
                 logAdminAction('خروج من وضع الإدارة', `تسجيل خروج المشرف (${currentAdminUser ? currentAdminUser.name : 'الإدارة'}) من لوحة التحكم`);
+                await saveStateToCloud(true);
                 isAdminMode = false;
                 currentAdminUser = null;
+                saveAuthSession(null);
                 updateAdminUIState();
                 renderAll();
-                await saveStateToCloud(true);
-                showToast('تم الخروج من وضع الإدارة', 'info');
+                showToast('تم الخروج من وضع الإدارة وإنهاء الجلسة المشفرة', 'info');
             } else {
-                populateAdminQuickSelect();
+                const errBox = document.getElementById('adminLoginErrorBox');
+                if (errBox) {
+                    errBox.classList.add('hidden');
+                    errBox.textContent = '';
+                }
+                document.getElementById('adminPassInput').value = '';
                 openModal('adminLoginModal');
+                setTimeout(() => document.getElementById('adminEmailInput')?.focus(), 100);
             }
+        }
+
+        function mapFirebaseAuthError(code) {
+            const c = String(code || '');
+            if (c.includes('INVALID_LOGIN_CREDENTIALS') || c.includes('INVALID_PASSWORD') || c.includes('EMAIL_NOT_FOUND')) {
+                return 'البريد الإلكتروني أو كلمة المرور غير صحيحة في سحابة Firebase.';
+            }
+            if (c.includes('USER_DISABLED')) {
+                return 'هذا الحساب معطّل في لوحة تحكم Firebase Authentication.';
+            }
+            if (c.includes('TOO_MANY_ATTEMPTS_TRY_LATER')) {
+                return 'تم حظر المحاولات مؤقتاً لكثرة الإدخالات الخاطئة، حاول بعد قليل.';
+            }
+            if (c.includes('INVALID_EMAIL')) {
+                return 'صيغة البريد الإلكتروني غير صحيحة.';
+            }
+            if (c.includes('OPERATION_NOT_ALLOWED')) {
+                return 'يرجى تفعيل خيار Email/Password في Firebase Console ← Authentication.';
+            }
+            return 'تعذر التحقق من الحساب عبر سحابة Firebase، تحقق من الاتصال والبيانات.';
         }
 
         async function handleAdminLogin(e) {
             e.preventDefault();
             const email = (document.getElementById('adminEmailInput').value || '').trim().toLowerCase();
             const pass = (document.getElementById('adminPassInput').value || '').trim();
+            const errBox = document.getElementById('adminLoginErrorBox');
+            const submitBtn = document.getElementById('adminLoginSubmitBtn');
+
+            if (errBox) {
+                errBox.classList.add('hidden');
+                errBox.textContent = '';
+            }
+
+            // تحديث قائمة المشرفين من السحابة قبل التحقق للتأكد من أحدث حالة تفعيل/تعطيل
+            await fetchFromFirebase(false);
             const admins = getAdminUsersList();
+            const matchedProfile = admins.find(u => String(u.email || '').trim().toLowerCase() === email);
 
-            const matched = admins.find(u =>
-                String(u.email || '').trim().toLowerCase() === email &&
-                String(u.pass || '').trim() === pass
-            );
-
-            if (!matched) {
-                showToast('بيانات الدخول غير صحيحة، يرجى التحقق', 'error');
-                return;
-            }
-            if (matched.disabled) {
-                showToast('⛔ هذا الحساب معطّل حالياً من قبل المشرف العام', 'error');
+            if (matchedProfile && matchedProfile.disabled) {
+                if (errBox) {
+                    errBox.textContent = '⛔ هذا الحساب معطّل حالياً من قبل المشرف العام.';
+                    errBox.classList.remove('hidden');
+                }
                 return;
             }
 
-            isAdminMode = true;
-            currentAdminUser = matched;
-            logAdminAction('دخول إلى وضع الإدارة', `تسجيل دخول المشرف (${matched.name} - ${matched.role}) إلى لوحة الإدارة`);
-            closeModal('adminLoginModal');
-            updateAdminUIState();
-            renderAll();
-            await saveStateToCloud(true);
-            showToast(`✓ مرحباً بك يا ${matched.name} (${matched.role})`, 'success');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span><span>جاري التحقق عبر Firebase...</span>`;
+            }
 
-            if (appState.pendingContributions && appState.pendingContributions.length > 0) {
-                notifyAdminOfPendingItems(appState.pendingContributions, true);
+            try {
+                const apiKey = getFirebaseApiKey();
+                const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email,
+                        password: pass,
+                        returnSecureToken: true
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data || !data.idToken) {
+                    const friendlyMsg = mapFirebaseAuthError(data?.error?.message);
+                    if (errBox) {
+                        errBox.textContent = friendlyMsg;
+                        errBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                // التحقق من وجود البريد ضمن قائمة المشرفين المعتمدين في الصندوق
+                if (!matchedProfile) {
+                    if (errBox) {
+                        errBox.textContent = '⛔ هذا البريد الإلكتروني غير مدرج ضمن قائمة مشرفي الصندوق.';
+                        errBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                saveAuthSession({
+                    idToken: data.idToken,
+                    refreshToken: data.refreshToken,
+                    uid: data.localId,
+                    email: data.email,
+                    expiresAt: Date.now() + (Number(data.expiresIn || 3600) * 1000)
+                });
+
+                isAdminMode = true;
+                currentAdminUser = matchedProfile;
+                document.getElementById('adminPassInput').value = '';
+                logAdminAction('دخول إلى وضع الإدارة', `تسجيل دخول موثّق للمشرف (${matchedProfile.name} - ${matchedProfile.role}) عبر Firebase Auth`);
+                closeModal('adminLoginModal');
+                updateAdminUIState();
+                renderAll();
+                await saveStateToCloud(true);
+                showToast(`✓ مرحباً بك يا ${matchedProfile.name} (${matchedProfile.role})`, 'success');
+
+                if (appState.pendingContributions && appState.pendingContributions.length > 0) {
+                    notifyAdminOfPendingItems(appState.pendingContributions, true);
+                }
+            } catch (_) {
+                if (errBox) {
+                    errBox.textContent = 'تعذر الاتصال بخوادم المصادقة، تأكد من اتصال الإنترنت.';
+                    errBox.classList.remove('hidden');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `<span>دخول المشرف</span>`;
+                }
             }
         }
 
@@ -1829,15 +2020,9 @@
                                 <input id="admRole_${idx}" type="text" value="${escapeHtml(adm.role)}" oninput="syncDraftAdminInput(${idx}, 'role', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-bold bg-white">
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-bold text-gray-600 mb-0.5">البريد الإلكتروني</label>
-                                <input id="admEmail_${idx}" type="email" dir="ltr" value="${escapeHtml(adm.email)}" oninput="syncDraftAdminInput(${idx}, 'email', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono bg-white">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-gray-600 mb-0.5">كلمة المرور</label>
-                                <input id="admPass_${idx}" type="text" dir="ltr" value="${escapeHtml(adm.pass)}" oninput="syncDraftAdminInput(${idx}, 'pass', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono bg-white">
-                            </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-0.5">البريد الإلكتروني المسجّل في Firebase Authentication</label>
+                            <input id="admEmail_${idx}" type="email" dir="ltr" value="${escapeHtml(adm.email)}" oninput="syncDraftAdminInput(${idx}, 'email', this.value)" required class="w-full h-9 border border-gray-300 rounded-xl px-2.5 text-xs font-mono bg-white">
                         </div>
                     </div>
                 `;
@@ -1956,12 +2141,50 @@
                 name: `مشرف ${nextNum}`,
                 role: 'مشرف متابعة',
                 email: `admin${nextNum}@alsian.ly`,
-                pass: `alsian2026_${nextNum}`,
+                isSuperAdmin: false,
                 disabled: false
             });
             renderDraftAdminsForm();
             const container = document.getElementById('adminAccountsFormList');
             if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        function toggleDraftAdminDisabled(idx) {
+            if (idx === 0 || !tempDraftAdmins[idx]) return;
+            tempDraftAdmins[idx].disabled = !Boolean(tempDraftAdmins[idx].disabled);
+            renderDraftAdminsForm();
+        }
+
+        function deleteDraftAdminAccount(idx) {
+            if (idx === 0 || !tempDraftAdmins[idx]) return;
+            tempDraftAdmins.splice(idx, 1);
+            renderDraftAdminsForm();
+        }
+
+        async function saveAdminAccountsList(e) {
+            e.preventDefault();
+            if (!isSuperAdminUser(currentAdminUser)) return;
+
+            const updated = tempDraftAdmins.map((adm, idx) => ({
+                id: adm.id || ('adm_' + Date.now() + '_' + idx),
+                name: (document.getElementById(`admName_${idx}`)?.value || adm.name).trim(),
+                role: (document.getElementById(`admRole_${idx}`)?.value || adm.role).trim(),
+                email: (document.getElementById(`admEmail_${idx}`)?.value || adm.email).trim().toLowerCase(),
+                isSuperAdmin: idx === 0 ? true : Boolean(adm.isSuperAdmin),
+                disabled: idx === 0 ? false : Boolean(adm.disabled)
+            }));
+
+            appState.adminUsers = updated;
+            if (currentAdminUser) {
+                const refreshed = updated.find(u => u.id === currentAdminUser.id) || updated[0];
+                if (refreshed) currentAdminUser = refreshed;
+            }
+            // عدم إدراج تعديلات أو حذف أو تعطيل حسابات المشرفين في سجل الرقابة بناءً على طلب المشرف العام
+            closeModal('manageAdminsModal');
+            updateAdminUIState();
+            await saveStateToCloud(true);
+            renderAll();
+            showToast('✓ تم حفظ ومزامنة صلاحيات المشرفين سحابياً بنجاح', 'success');
         }
 
         function toggleDraftAdminDisabled(idx) {
@@ -4102,6 +4325,23 @@
         // تشغيل التطبيق عند تحميل الصفحة
         // =========================================================
         window.addEventListener('DOMContentLoaded', () => {
+            const fbUrlInput = document.getElementById('firebaseUrlInput');
+            const fbKeyInput = document.getElementById('firebaseApiKeyInput');
+            if (fbUrlInput) fbUrlInput.value = getFirebaseBaseUrl();
+            if (fbKeyInput) fbKeyInput.value = getFirebaseApiKey();
+
+            // استعادة جلسة المشرف الموثّقة إن كانت نشطة في نفس الجلسة
+            const savedSession = loadAuthSession();
+            if (savedSession && savedSession.email && savedSession.expiresAt > Date.now()) {
+                const matched = getAdminUsersList().find(u => String(u.email || '').toLowerCase() === String(savedSession.email).toLowerCase());
+                if (matched && !matched.disabled) {
+                    firebaseAuthSession = savedSession;
+                    isAdminMode = true;
+                    currentAdminUser = matched;
+                    updateAdminUIState();
+                }
+            }
+
             renderAll();
             updateClockDisplay();
             setInterval(updateClockDisplay, 1000);
