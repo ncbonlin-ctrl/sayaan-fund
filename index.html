@@ -1458,12 +1458,21 @@
             if (!Array.isArray(appState.transactions)) appState.transactions = [];
             if (!Array.isArray(appState.pendingContributions)) appState.pendingContributions = [];
 
+            const supersededOriginalIds = new Set(
+                appState.pendingContributions.map(p => p && p.originalTxId).filter(Boolean)
+            );
+            const pendingIdsSet = new Set(
+                appState.pendingContributions.map(p => p && p.id).filter(Boolean)
+            );
+
             const seenTxIds = new Set();
             const seenTxFingerprints = new Set();
             const uniqueTransactions = [];
 
             for (const tx of appState.transactions) {
                 if (!tx || !tx.id) continue;
+                // استبعاد أي مساهمة قيد التعديل حالياً في قائمة الانتظار
+                if (supersededOriginalIds.has(tx.id) || pendingIdsSet.has(tx.id)) continue;
                 const fp = `${String(tx.donorName || '').trim()}|${Number(tx.amount) || 0}|${String(tx.targetId || '')}|${String(tx.timestamp || '').trim()}`;
                 if (seenTxIds.has(tx.id) || seenTxFingerprints.has(fp)) continue;
                 seenTxIds.add(tx.id);
@@ -1704,13 +1713,17 @@
                             : getAdminUsersList();
 
                         const activePending = cloudPendingItems.filter(p => !cloudTxIds.has(p.id));
+                        // استبعاد أي مساهمة قديمة تم تعديلها وما زالت قيد انتظار اعتماد الإدارة
+                        const supersededOriginalIds = new Set(activePending.map(p => p.originalTxId).filter(Boolean));
+                        const rawCloudTxs = Array.isArray(cloudData.transactions) ? cloudData.transactions : appState.transactions;
+                        const cleanCloudTxs = rawCloudTxs.filter(t => !supersededOriginalIds.has(t.id));
 
                         appState = {
                             ...defaultState,
                             ...appState,
                             ...cloudData,
                             cases: Array.isArray(cloudData.cases) ? cloudData.cases : appState.cases,
-                            transactions: Array.isArray(cloudData.transactions) ? cloudData.transactions : appState.transactions,
+                            transactions: cleanCloudTxs,
                             pendingContributions: activePending,
                             adminUsers: cleanCloudAdmins,
                             adminAuditLogs: Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : appState.adminAuditLogs
@@ -1721,9 +1734,13 @@
                     } else {
                         const approvedIds = new Set(appState.transactions.map(t => t.id));
                         appState.pendingContributions = cloudPendingItems.filter(p => !approvedIds.has(p.id));
+                        const supersededOriginalIds = new Set(appState.pendingContributions.map(p => p.originalTxId).filter(Boolean));
+                        if (supersededOriginalIds.size > 0) {
+                            appState.transactions = appState.transactions.filter(t => !supersededOriginalIds.has(t.id));
+                        }
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-                        renderPendingSection();
+                        renderAll();
                     }
                 }
                 updateSyncBadge(true, 'متصل بالسحابة');
@@ -1834,8 +1851,11 @@
                         if (payload.path === '/' && typeof payload.data === 'object' && Array.isArray(payload.data.cases)) {
                             const pData = payload.data;
                             const approvedIds = new Set((pData.transactions || []).map(t => t.id));
+                            const supersededIds = new Set(appState.pendingContributions.map(p => p.originalTxId).filter(Boolean));
                             appState.cases = pData.cases;
-                            appState.transactions = Array.isArray(pData.transactions) ? pData.transactions : appState.transactions;
+                            appState.transactions = Array.isArray(pData.transactions)
+                                ? pData.transactions.filter(t => !supersededIds.has(t.id))
+                                : appState.transactions;
                             if (pData.paymentAccounts) appState.paymentAccounts = pData.paymentAccounts;
                             if (pData.lastUpdated) appState.lastUpdated = pData.lastUpdated;
                             appState.pendingContributions = appState.pendingContributions.filter(p => !approvedIds.has(p.id));
@@ -1879,9 +1899,13 @@
                 });
 
                 appState.pendingContributions = validPending;
+                const supersededOriginalIds = new Set(validPending.map(p => p.originalTxId).filter(Boolean));
+                if (supersededOriginalIds.size > 0) {
+                    appState.transactions = appState.transactions.filter(t => !supersededOriginalIds.has(t.id));
+                }
                 deduplicateStateRecords();
                 saveStateLocalOnly();
-                renderPendingSection();
+                renderAll();
 
                 if (isAdminMode && appState.pendingContributions.length > 0) {
                     if (triggerNotifyOnLogin) {
@@ -4094,6 +4118,8 @@
                 // إزالة النسخة القديمة من السجل العام وإعادة احتساب الأرصدة والحالات فوراً
                 appState.transactions.splice(idx, 1);
                 appState.pendingContributions.push(updatedPending);
+                knownPendingIds.add(recycledPendingId);
+                recalculateCaseTotalsFromTransactions();
 
                 // نقل ملكية المساهمة للمعرّف الجديد وتسجيل استهلاك التعديل (مرة واحدة)
                 const map = getMyContribsMap();
@@ -4102,6 +4128,22 @@
                 safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(map));
 
                 await pushPendingContributionToFirebase(updatedPending);
+                // تحديث التغذية العامة فوراً لإخفاء النسخة القديمة عن جميع المتصفحات أثناء المراجعة
+                const baseUrl = getFirebaseBaseUrl();
+                if (baseUrl) {
+                    const publicSnapshot = {
+                        lastUpdated: Date.now(),
+                        paymentAccounts: appState.paymentAccounts,
+                        cases: appState.cases,
+                        transactions: appState.transactions
+                    };
+                    await fetch(`${baseUrl}/sayaan_public_feed.json?nocache=${Date.now()}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify(publicSnapshot)
+                    }).catch(() => {});
+                }
                 await saveStateToCloud(true);
 
                 hideCloudUploadProgress();
