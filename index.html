@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3414,9 +3415,13 @@
                 <div class="bg-white rounded-2xl p-3.5 border border-amber-300 shadow-xs space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <span class="font-extrabold text-sm text-[#114b29]">${escapeHtml(item.donorName)}</span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-extrabold text-sm text-[#114b29]">${escapeHtml(item.donorName)}</span>
+                                ${item.isEdit ? `<span class="bg-amber-200 text-amber-950 border border-amber-400 text-[10px] font-black px-2 py-0.5 rounded-full">🔄 مساهمة معدّلة بانتظار الاعتماد</span>` : ''}
+                            </div>
                             <div class="text-xs text-gray-800 font-bold mt-1">الانتماء: ${escapeHtml(item.branch)} • الوجهة: ${escapeHtml(item.targetTitle)}</div>
                             <div class="text-xs text-gray-700 font-semibold mt-0.5">طريقة الدفع: ${escapeHtml(item.paymentMethod)}${item.senderPhone ? ` (<span dir="ltr" class="font-mono font-bold">${escapeHtml(item.senderPhone)}</span>)` : ''}</div>
+                            ${item.note ? `<div class="text-[11px] text-gray-600 mt-0.5">ملاحظة: ${escapeHtml(item.note)}</div>` : ''}
                         </div>
                         <div class="text-left shrink-0">
                             <span class="inline-block bg-emerald-100 text-emerald-950 font-black text-sm px-3 py-1 rounded-xl border border-emerald-300">${formatNumber(item.amount)} د.ل</span>
@@ -3926,11 +3931,14 @@
 
             appState.pendingContributions.splice(idx, 1);
             appState.transactions.unshift({ ...item, creditedAmount, surplusToGeneral, isEdit: false });
-            logAdminAction('اعتماد مساهمة', `اعتماد مساهمة (${item.donorName}) بقيمة ${formatNumber(item.amount)} د.ل`);
+            logAdminAction(
+                item.isEdit ? 'اعتماد مساهمة معدّلة' : 'اعتماد مساهمة',
+                `اعتماد ${item.isEdit ? 'تعديل ' : ''}مساهمة (${item.donorName}) بقيمة ${formatNumber(item.amount)} د.ل`
+            );
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم اعتماد المساهمة', 'success');
+            showToast(item.isEdit ? '✓ تم اعتماد المساهمة المعدّلة وإعادتها للسجل العام' : '✓ تم اعتماد المساهمة', 'success');
         }
 
         async function rejectPendingContribution(id) {
@@ -3954,6 +3962,16 @@
             document.getElementById('editMyPaymentMethod').value = tx.paymentMethod.includes('النقال') ? 'النقال (تحويل رصيد)' : 'المصرف (تحويل مصرفي)';
             document.getElementById('editMyPhone').value = tx.senderPhone || '';
             document.getElementById('editMyNote').value = tx.note || '';
+            document.getElementById('editMyRemoveReceiptFlag').value = '0';
+            document.getElementById('editMyReceiptFile').value = '';
+            const previewBox = document.getElementById('editMyCurrentReceiptPreview');
+            const previewImg = document.getElementById('editMyCurrentReceiptImg');
+            if (tx.receiptData && !tx.paymentMethod.includes('النقال')) {
+                previewImg.src = tx.receiptData;
+                previewBox.classList.remove('hidden');
+            } else {
+                previewBox.classList.add('hidden');
+            }
             toggleEditMyPaymentFields();
             openModal('editMyContributionModal');
         }
@@ -3989,61 +4007,69 @@
             }
             const editMethod = document.getElementById('editMyPaymentMethod').value;
             const editPhone = document.getElementById('editMyPhone').value.trim();
+            const removeFlag = document.getElementById('editMyRemoveReceiptFlag').value === '1';
+            const newFileInput = document.getElementById('editMyReceiptFile');
+
+            if (editMethod.includes('النقال') && !isValidLibyanPhone(editPhone)) {
+                showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                return;
+            }
+            if (!editMethod.includes('النقال') && removeFlag && (!newFileInput.files || !newFileInput.files[0])) {
+                showToast('يرجى إرفاق صورة إيصال التحويل المصرفي الجديدة', 'error');
+                return;
+            }
+
             const targetVal = document.getElementById('editMyTarget').value;
             let targetType = 'general', targetId = 'general', targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
             if (targetVal !== 'general') {
                 const c = appState.cases.find(x => x.id === targetVal);
                 if (c) { targetType = 'case'; targetId = c.id; targetTitle = c.title; }
             }
-            const updatedPending = {
-                id: oldTx.id,
-                donorName: document.getElementById('editMyName').value.trim(),
-                branch: document.getElementById('editMyBranch').value,
-                amount: Number(document.getElementById('editMyAmount').value),
-                targetType, targetId, targetTitle,
-                paymentMethod: editMethod,
-                senderPhone: editMethod.includes('النقال') ? editPhone : '',
-                note: document.getElementById('editMyNote').value.trim(),
-                receiptData: oldTx.receiptData || null,
-                isEdit: true,
-                timestamp: getFormattedNow()
-            };
-            appState.transactions.splice(idx, 1);
-            appState.pendingContributions.push(updatedPending);
-            setMyContribEditCount(txId, 1);
-            await pushPendingContributionToFirebase(updatedPending);
-            await saveStateToCloud(true);
-            closeModal('editMyContributionModal');
-            renderAll();
-            showToast('✓ تم إرسال التعديل للاعتماد', 'success');
-        }
 
-        function openAdminEditTxModal(txId) {
-            const tx = appState.transactions.find(t => t.id === txId);
-            if (!tx) return;
-            document.getElementById('adminEditTxId').value = tx.id;
-            document.getElementById('adminEditTxName').value = tx.donorName;
-            document.getElementById('adminEditTxBranch').value = tx.branch;
-            document.getElementById('adminEditTxAmount').value = tx.amount;
-            populateTargetSelect(document.getElementById('adminEditTxTarget'), tx.targetType === 'case' ? tx.targetId : 'general');
-            document.getElementById('adminEditTxNote').value = tx.note || '';
-            openModal('adminEditTxModal');
-        }
+            showCloudUploadProgress('جاري إرسال المساهمة المعدّلة إلى وضع الإدارة للاعتماد...', 45);
+            try {
+                let updatedReceiptData = removeFlag ? null : (oldTx.receiptData || null);
+                if (!editMethod.includes('النقال') && newFileInput.files && newFileInput.files[0]) {
+                    updatedReceiptData = await processAndUploadReceipt(newFileInput.files[0]);
+                }
 
-        function toggleAdminEditPaymentFields() {
-            const method = document.getElementById('adminEditTxPaymentMethod').value;
-            document.getElementById('adminEditTxReceiptBox').classList.toggle('hidden', method.includes('النقال'));
-            document.getElementById('adminEditTxPhoneBox').classList.toggle('hidden', !method.includes('النقال'));
-        }
+                // توليد معرّف جديد لدورة المراجعة حتى لا يحجبه فحص المعرّفات المعتمدة سابقاً
+                const recycledPendingId = 'tx_edit_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+                const updatedPending = {
+                    id: recycledPendingId,
+                    originalTxId: oldTx.id,
+                    donorName: document.getElementById('editMyName').value.trim(),
+                    branch: document.getElementById('editMyBranch').value,
+                    amount: Number(document.getElementById('editMyAmount').value),
+                    targetType, targetId, targetTitle,
+                    paymentMethod: editMethod,
+                    senderPhone: editMethod.includes('النقال') ? editPhone : '',
+                    note: document.getElementById('editMyNote').value.trim(),
+                    receiptData: editMethod.includes('النقال') ? null : updatedReceiptData,
+                    isEdit: true,
+                    timestamp: getFormattedNow()
+                };
 
-        function removeAdminTxReceiptImage() {
-            document.getElementById('adminEditRemoveReceiptFlag').value = '1';
-            document.getElementById('adminEditCurrentReceiptPreview').classList.add('hidden');
-        }
+                // إزالة النسخة القديمة من السجل العام وإعادة احتساب الأرصدة والحالات فوراً
+                appState.transactions.splice(idx, 1);
+                appState.pendingContributions.push(updatedPending);
 
-        function handleAdminEditReceiptSelect(input) {
-            if (input.files && input.files[0]) {
-                previewSelectedReceipt(input, 'adminEditCurrentReceiptPreview', 'adminEditCurrentReceiptImg');
+                // نقل ملكية المساهمة للمعرّف الجديد وتسجيل استهلاك التعديل (مرة واحدة)
+                const map = getMyContribsMap();
+                delete map[txId];
+                map[recycledPendingId] = 1;
+                safeStorageSet(MY_CONTRIBS_KEY, JSON.stringify(map));
+
+                await pushPendingContributionToFirebase(updatedPending);
+                await saveStateToCloud(true);
+
+                hideCloudUploadProgress();
+                closeModal('editMyContributionModal');
+                renderAll();
+                showToast('✓ تم إرسال تعديلك إلى وضع الإدارة وسيظهر في السجل فور اعتماد المشرفين', 'success');
+            } catch (_) {
+                hideCloudUploadProgress();
+                showToast('حدث خطأ أثناء إرسال التعديل، حاول مرة أخرى', 'error');
             }
         }
 
