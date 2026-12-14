@@ -205,7 +205,7 @@
     <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
 
     <!-- الشريط العلوي -->
-    <header class="bg-[#114b29] text-white sticky top-0 z-40 shadow-lg border-b-4 border-[#d4af37]">
+    <header class="bg-[#114b29] text-white fixed top-0 left-0 right-0 w-full z-40 shadow-lg border-b-4 border-[#d4af37]">
         <div class="max-w-3xl mx-auto px-4 py-3 flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
@@ -247,18 +247,18 @@
                 <div class="flex items-center gap-2">
                     <span class="text-emerald-200 font-bold">👤 المشرف: <strong id="activeAdminNameBadge" class="text-[#f59e0b] font-black">---</strong></span>
                     <span id="activeAdminRoleBadge" class="text-[10px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full font-bold">---</span>
+            <!-- شريط تعريف المشرف الحالي عند تسجيل الدخول -->
+            <div id="activeAdminBar" class="hidden bg-[#0b351d]/95 border border-[#d4af37]/50 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="text-emerald-200 font-bold">👤 المشرف: <strong id="activeAdminNameBadge" class="text-[#f59e0b] font-black">---</strong></span>
+                    <span id="activeAdminRoleBadge" class="text-[10px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full font-bold">---</span>
                 </div>
-                <button type="button" onclick="openAdminChatModal()" class="relative h-8 px-3 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-extrabold rounded-lg border border-emerald-300/60 shadow flex items-center gap-1.5 text-xs transition cursor-pointer">
-                    <span>💬</span>
-                    <span>دردشة المشرفين</span>
-                    <span id="headerChatUnreadBadge" class="hidden bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full border border-white">0</span>
-                </button>
             </div>
         </div>
     </header>
 
     <!-- المحتوى الرئيسي -->
-    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-6">
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-36 sm:pt-40 pb-5 space-y-6">
 
         <!-- لوحة الربط السحابي والمزامنة (تظهر في وضع الإدارة فقط) -->
         <section id="adminCloudControlPanel" class="hidden cloud-admin-panel rounded-3xl p-5 sm:p-6 text-white shadow-2xl space-y-4">
@@ -3744,4 +3744,3 @@
     </script>
 </body>
 </html>
-```
