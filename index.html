@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3151,10 +3152,12 @@
 
                         <!-- قسم التصويت -->
                         ${isCompleted ? `
-                            <div class="bg-white/90 border border-emerald-200 rounded-2xl p-3.5 space-y-2">
-                                <div class="flex items-center justify-between text-xs font-extrabold text-gray-600">
-                                    <span>نتيجة التصويت النهائية (مغلق):</span>
-                                    <span>إجمالي الأصوات: ${totalVotes}</span>
+                            <div class="bg-white/90 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+                                <div class="w-full h-3 bg-gray-200 rounded-md overflow-hidden flex border ${totalVotes === 0 ? 'border-gray-300' : (yesCount >= noCount ? 'border-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)]' : 'border-red-500 shadow-[0_0_8px_rgba(239,68,68,0.3)]')}">
+                                    ${totalVotes > 0 ? `
+                                        <div style="width: ${yesPct}%" class="h-full bg-gradient-to-l from-emerald-600 to-emerald-400 transition-all duration-500"></div>
+                                        <div style="width: ${noPct}%" class="h-full bg-gradient-to-l from-red-600 to-rose-500 transition-all duration-500"></div>
+                                    ` : ''}
                                 </div>
                                 <div class="grid grid-cols-2 gap-2.5 text-center font-black text-xs">
                                     <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl py-2.5">👍 نسبة الموافقة &nbsp; %${yesPct}</div>
@@ -3163,9 +3166,11 @@
                             </div>
                         ` : `
                             <div class="bg-white/90 border border-gray-200 rounded-2xl p-3.5 space-y-2.5">
-                                <div class="flex items-center justify-between text-xs font-extrabold text-gray-600">
-                                    <span>تصويت أفراد القبيلة على استحقاق الحالة:</span>
-                                    <span>إجمالي الأصوات: ${totalVotes}</span>
+                                <div class="w-full h-3 bg-gray-200 rounded-md overflow-hidden flex border ${totalVotes === 0 ? 'border-gray-300' : (yesCount >= noCount ? 'border-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)]' : 'border-red-500 shadow-[0_0_8px_rgba(239,68,68,0.3)]')}">
+                                    ${totalVotes > 0 ? `
+                                        <div style="width: ${yesPct}%" class="h-full bg-gradient-to-l from-emerald-600 to-emerald-400 transition-all duration-500"></div>
+                                        <div style="width: ${noPct}%" class="h-full bg-gradient-to-l from-red-600 to-rose-500 transition-all duration-500"></div>
+                                    ` : ''}
                                 </div>
                                 <div class="grid grid-cols-2 gap-2.5">
                                     <button type="button" onclick="voteOnCase('${c.id}', 'yes')" class="h-10 rounded-xl font-extrabold text-xs border transition cursor-pointer ${myVote && myVote.choice === 'yes' ? 'bg-emerald-600 text-white border-emerald-700 shadow' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300'}">
