@@ -340,21 +340,17 @@
 
             <!-- سجل رقابة وحركات المشرفين -->
             <div class="max-w-4xl mx-auto bg-[#061c12]/95 border-2 border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
-            </div>
-
-            <!-- سجل رقابة وحركات المشرفين -->
-            <div class="max-w-2xl mx-auto bg-[#061c12]/95 border-2 border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/25 pb-2.5">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-5 rounded-full bg-emerald-400"></span>
-                        <h3 class="text-sm sm:text-base font-black text-white">سجل رقابة وحركات المشرفين</h3>
+                        <h3 class="text-sm sm:text-base font-black text-white">سجل رقابة وحركات المشرفين اليومية</h3>
                     </div>
                     <span id="auditLogCountBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
                         0 حركة
                     </span>
                 </div>
                 <p class="text-[11px] text-emerald-200/80 leading-relaxed">
-                    • يقيّد هذا السجل تلقائياً كل حركة يقوم بها أي مشرف (اعتماد، رفض، تعديل، حذف، صرف، إضافة حالة) بالتاريخ والوقت ليطلع عليه جميع المشرفين.
+                    • يقيّد هذا السجل تلقائياً كل حركة يقوم بها أي مشرف (اعتماد، رفض، تعديل، حذف، صرف، إضافة حالة) بالتاريخ والوقت وتُزامن فوراً على جميع المتصفحات.
                 </p>
                 <div id="adminAuditLogList" class="max-h-[280px] overflow-y-auto space-y-2 pl-1 pr-0.5"></div>
             </div>
@@ -1358,6 +1354,7 @@
             cloudinaryConfig: { ...DEFAULT_CLOUDINARY },
             adminUsers: JSON.parse(JSON.stringify(DEFAULT_ADMIN_USERS)),
             adminAuditLogs: [],
+            deletedIds: [],
             paymentAccounts: {
                 bankName: 'الجمهورية',
                 bankAccount: '0000-000000-000',
@@ -1433,6 +1430,7 @@
                             }));
                         }
                         if (!Array.isArray(parsed.adminAuditLogs)) parsed.adminAuditLogs = [];
+                        if (!Array.isArray(parsed.deletedIds)) parsed.deletedIds = [];
                         if (!Array.isArray(parsed.pendingContributions)) parsed.pendingContributions = [];
                         if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
                         return parsed;
@@ -1454,6 +1452,59 @@
             return Boolean(user.isSuperAdmin) || user.id === 'adm_1' || String(user.role || '').includes('المشرف العام');
         }
 
+        function hasModeratorPermissions() {
+            return Boolean(isAdminMode && currentAdminUser && !currentAdminUser.disabled);
+        }
+
+        function handleAdminButtonClick() {
+            if (isAdminMode) {
+                if (currentAdminUser) {
+                    logAdminAction('خروج من وضع الإدارة', `تسجيل خروج المشرف (${currentAdminUser.name})`);
+                }
+                isAdminMode = false;
+                currentAdminUser = null;
+                saveAuthSession(null);
+                stopAdminChatLiveStream();
+                updateAdminUIState();
+                renderAll();
+                saveStateToCloud(true);
+                showToast('تم الخروج من وضع الإدارة بنجاح', 'info');
+                return;
+            }
+            const errBox = document.getElementById('adminLoginErrorBox');
+            if (errBox) {
+                errBox.classList.add('hidden');
+                errBox.textContent = '';
+            }
+            const rememberCb = document.getElementById('rememberAdminLoginCheckbox');
+            const emailInput = document.getElementById('adminEmailInput');
+            const passInput = document.getElementById('adminPassInput');
+            try {
+                const remembered = JSON.parse(safeStorageGet(ADMIN_REMEMBER_KEY) || 'null');
+                if (remembered && remembered.email) {
+                    if (emailInput) emailInput.value = remembered.email;
+                    if (passInput) passInput.value = remembered.pass || '';
+                    if (rememberCb) rememberCb.checked = true;
+                } else {
+                    if (emailInput) emailInput.value = '';
+                    if (passInput) passInput.value = '';
+                    if (rememberCb) rememberCb.checked = false;
+                }
+            } catch (_) {}
+            openModal('adminLoginModal');
+        }
+
+        function markRecordAsDeleted(recordId) {
+            if (!recordId) return;
+            if (!Array.isArray(appState.deletedIds)) appState.deletedIds = [];
+            if (!appState.deletedIds.includes(recordId)) {
+                appState.deletedIds.push(recordId);
+            }
+            if (appState.deletedIds.length > 500) {
+                appState.deletedIds = appState.deletedIds.slice(-500);
+            }
+        }
+
         function saveStateLocalOnly() {
             deduplicateStateRecords();
             appState.lastUpdated = Date.now();
@@ -1463,13 +1514,18 @@
         function deduplicateStateRecords() {
             if (!Array.isArray(appState.transactions)) appState.transactions = [];
             if (!Array.isArray(appState.pendingContributions)) appState.pendingContributions = [];
+            if (!Array.isArray(appState.cases)) appState.cases = [];
+            if (!Array.isArray(appState.deletedIds)) appState.deletedIds = [];
+
+            const deletedSet = new Set(appState.deletedIds);
+            appState.cases = appState.cases.filter(c => c && c.id && !deletedSet.has(c.id));
 
             const seenTxIds = new Set();
             const seenTxFingerprints = new Set();
             const uniqueTransactions = [];
 
             for (const tx of appState.transactions) {
-                if (!tx || !tx.id) continue;
+                if (!tx || !tx.id || deletedSet.has(tx.id)) continue;
                 const fp = `${String(tx.donorName || '').trim()}|${Number(tx.amount) || 0}|${String(tx.targetId || '')}|${String(tx.timestamp || '').trim()}`;
                 if (seenTxIds.has(tx.id) || seenTxFingerprints.has(fp)) continue;
                 seenTxIds.add(tx.id);
@@ -1481,7 +1537,7 @@
             const seenPendingIds = new Set();
             const uniquePending = [];
             for (const p of appState.pendingContributions) {
-                if (!p || !p.id) continue;
+                if (!p || !p.id || deletedSet.has(p.id)) continue;
                 const fp = `${String(p.donorName || '').trim()}|${Number(p.amount) || 0}|${String(p.targetId || '')}|${String(p.timestamp || '').trim()}`;
                 if (seenTxIds.has(p.id) || seenTxFingerprints.has(fp) || seenPendingIds.has(p.id)) {
                     if (isAdminMode && (seenTxIds.has(p.id) || seenTxFingerprints.has(fp))) {
@@ -1589,14 +1645,21 @@
             }
         }
 
+        let isSyncCycleRunning = false;
+        let lastGithubSyncedTs = 0;
+
         async function saveStateToCloud(pushNow = true) {
             saveStateLocalOnly();
             if (!pushNow) return;
             const gh = getGithubConfig();
+            if (gh && gh.repo && gh.token) {
+                appState.githubConfig = gh;
+            }
             await Promise.all([
                 pushCurrentDataToFirebase(true),
                 (gh && gh.repo && gh.token) ? pushStateToGithub(gh, true) : Promise.resolve()
             ]);
+            lastGithubSyncedTs = Number(appState.lastUpdated) || Date.now();
             updateCloudReportUI();
         }
         async function pushStateToGithub(gh, silent = true) {
@@ -1703,9 +1766,13 @@
                 // دفع الحالة الكاملة إلى المسار الرئيسي وإلى التغذية العامة لضمان وصولها لجميع المتصفحات
                 const publicSnapshot = {
                     lastUpdated: sanitizedState.lastUpdated,
+                    syncNonce: Date.now() + '_' + Math.floor(Math.random() * 100000),
+                    deletedIds: Array.isArray(sanitizedState.deletedIds) ? sanitizedState.deletedIds : [],
                     paymentAccounts: sanitizedState.paymentAccounts,
                     cases: sanitizedState.cases,
-                    transactions: sanitizedState.transactions
+                    transactions: sanitizedState.transactions,
+                    adminUsers: sanitizedState.adminUsers,
+                    adminAuditLogs: Array.isArray(sanitizedState.adminAuditLogs) ? sanitizedState.adminAuditLogs : []
                 };
 
                 const requests = [
@@ -1778,17 +1845,39 @@
                 }
 
                 if (cloudData && Array.isArray(cloudData.cases)) {
+                    const mergedDeletedSet = new Set([
+                        ...(Array.isArray(appState.deletedIds) ? appState.deletedIds : []),
+                        ...(Array.isArray(cloudData.deletedIds) ? cloudData.deletedIds : [])
+                    ]);
+
+                    const effectiveCloudCases = cloudData.cases.filter(c => c && c.id && !mergedDeletedSet.has(c.id));
+                    const effectiveCloudTxs = Array.isArray(cloudData.transactions)
+                        ? cloudData.transactions.filter(t => t && t.id && !mergedDeletedSet.has(t.id))
+                        : appState.transactions;
+
                     const localTs = Number(appState.lastUpdated) || 0;
                     const cloudTs = Number(cloudData.lastUpdated) || 0;
-                    const cloudTxIds = new Set(Array.isArray(cloudData.transactions) ? cloudData.transactions.map(t => t.id) : []);
+                    const cloudTxIds = new Set(effectiveCloudTxs.map(t => t.id));
                     const localTxIds = new Set(Array.isArray(appState.transactions) ? appState.transactions.map(t => t.id) : []);
                     const hasDifferentTransactions =
-                        cloudData.transactions &&
-                        (cloudData.transactions.length !== appState.transactions.length ||
-                         cloudData.transactions.some(t => !localTxIds.has(t.id)) ||
-                         appState.transactions.some(t => !cloudTxIds.has(t.id)));
+                        effectiveCloudTxs.length !== appState.transactions.length ||
+                        effectiveCloudTxs.some(t => !localTxIds.has(t.id)) ||
+                        appState.transactions.some(t => !cloudTxIds.has(t.id));
 
-                    if (cloudTs >= localTs || hasDifferentTransactions || !safeStorageGet(STORAGE_KEY)) {
+                    const cloudCasesSignature = JSON.stringify(effectiveCloudCases.map(c => ({
+                        id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
+                        votesYes: c.votesYes, votesNo: c.votesNo, commentsLen: (c.comments || []).length
+                    })));
+                    const localCasesSignature = JSON.stringify((appState.cases || []).map(c => ({
+                        id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
+                        votesYes: c.votesYes, votesNo: c.votesNo, commentsLen: (c.comments || []).length
+                    })));
+                    const hasDifferentCases = cloudCasesSignature !== localCasesSignature;
+                    const cloudLogs = Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : [];
+                    const hasDifferentLogs = cloudLogs.length !== (appState.adminAuditLogs || []).length ||
+                        (cloudLogs[0]?.id !== (appState.adminAuditLogs || [])[0]?.id);
+
+                    if (cloudTs > localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentLogs || !safeStorageGet(STORAGE_KEY)) {
                         const cleanCloudAdmins = (Array.isArray(cloudData.adminUsers) && cloudData.adminUsers.length > 0)
                             ? cloudData.adminUsers.map((u, idx) => ({
                                 id: u.id || `adm_${idx + 1}`,
@@ -1800,24 +1889,25 @@
                             }))
                             : getAdminUsersList();
 
-                        const activePending = cloudPendingItems.filter(p => !cloudTxIds.has(p.id));
+                        const activePending = cloudPendingItems.filter(p => !cloudTxIds.has(p.id) && !mergedDeletedSet.has(p.id));
 
                         appState = {
                             ...defaultState,
                             ...appState,
                             ...cloudData,
-                            cases: Array.isArray(cloudData.cases) ? cloudData.cases : appState.cases,
-                            transactions: Array.isArray(cloudData.transactions) ? cloudData.transactions : appState.transactions,
+                            deletedIds: Array.from(mergedDeletedSet).slice(-500),
+                            cases: effectiveCloudCases,
+                            transactions: effectiveCloudTxs,
                             pendingContributions: activePending,
                             adminUsers: cleanCloudAdmins,
-                            adminAuditLogs: Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : appState.adminAuditLogs
+                            adminAuditLogs: cloudLogs.length > 0 ? cloudLogs : appState.adminAuditLogs
                         };
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderAll();
                     } else {
                         const approvedIds = new Set(appState.transactions.map(t => t.id));
-                        appState.pendingContributions = cloudPendingItems.filter(p => !approvedIds.has(p.id));
+                        appState.pendingContributions = cloudPendingItems.filter(p => !approvedIds.has(p.id) && !mergedDeletedSet.has(p.id));
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderPendingSection();
@@ -1933,12 +2023,24 @@
                         if (!payload || !payload.data) return;
                         if (payload.path === '/' && typeof payload.data === 'object' && Array.isArray(payload.data.cases)) {
                             const pData = payload.data;
-                            const approvedIds = new Set((pData.transactions || []).map(t => t.id));
-                            appState.cases = pData.cases;
-                            appState.transactions = Array.isArray(pData.transactions) ? pData.transactions : appState.transactions;
+                            const mergedDeletedSet = new Set([
+                                ...(Array.isArray(appState.deletedIds) ? appState.deletedIds : []),
+                                ...(Array.isArray(pData.deletedIds) ? pData.deletedIds : [])
+                            ]);
+                            const cleanCases = pData.cases.filter(c => c && c.id && !mergedDeletedSet.has(c.id));
+                            const cleanTxs = Array.isArray(pData.transactions)
+                                ? pData.transactions.filter(t => t && t.id && !mergedDeletedSet.has(t.id))
+                                : appState.transactions;
+                            const approvedIds = new Set(cleanTxs.map(t => t.id));
+
+                            appState.deletedIds = Array.from(mergedDeletedSet).slice(-500);
+                            appState.cases = cleanCases;
+                            appState.transactions = cleanTxs;
                             if (pData.paymentAccounts) appState.paymentAccounts = pData.paymentAccounts;
+                            if (Array.isArray(pData.adminAuditLogs)) appState.adminAuditLogs = pData.adminAuditLogs;
+                            if (Array.isArray(pData.adminUsers) && pData.adminUsers.length > 0) appState.adminUsers = pData.adminUsers;
                             if (pData.lastUpdated) appState.lastUpdated = pData.lastUpdated;
-                            appState.pendingContributions = appState.pendingContributions.filter(p => !approvedIds.has(p.id));
+                            appState.pendingContributions = appState.pendingContributions.filter(p => !approvedIds.has(p.id) && !mergedDeletedSet.has(p.id));
                             deduplicateStateRecords();
                             safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                             renderAll();
@@ -1963,11 +2065,12 @@
                     : [];
 
                 const approvedIds = new Set(appState.transactions.map(t => t.id));
+                const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
                 const newlyFound = [];
                 const validPending = [];
 
                 items.forEach(it => {
-                    if (approvedIds.has(it.id)) {
+                    if (approvedIds.has(it.id) || deletedSet.has(it.id)) {
                         if (isAdminMode) removePendingContributionFromFirebase(it.id).catch(() => {});
                         return;
                     }
@@ -2179,7 +2282,7 @@
 
             container.innerHTML = adminChatMessages.map(msg => {
                 const isMine = currentAdminUser && msg.senderId === currentAdminUser.id;
-                const canDelete = isMine || isSuperAdminUser(currentAdminUser);
+                const canDelete = isMine || hasModeratorPermissions();
                 const bubbleStyle = isMine
                     ? 'bg-[#14532d] border-emerald-400/50 text-white mr-auto'
                     : 'bg-[#0e2e20] border-[#d4af37]/40 text-white ml-auto';
@@ -2510,10 +2613,12 @@
                 path: document.getElementById('ghPathInput').value.trim() || 'sayaan-data.json'
             };
             safeStorageSet(GH_CFG_KEY, JSON.stringify(gh));
+            appState.githubConfig = gh;
+            logAdminAction('تحديث إعدادات GitHub', `ربط ومزامنة المستودع (${gh.repo}) لجميع المشرفين`);
             closeModal('githubConfigModal');
             updateCloudReportUI();
-            await pushStateToGithub(gh);
-            showToast('✓ تم حفظ ومزامنة مستودع GitHub', 'success');
+            await pushCurrentDataToFirebase(true);
+            await pushStateToGithub(gh, false);
         }
 
         async function syncAndVerifyAllCloud(showNotify = true) {
@@ -2522,84 +2627,17 @@
             await fetchFromFirebase(false);
             await pushCurrentDataToFirebase(true);
             const gh = getGithubConfig();
+            let ghOk = false;
             if (gh && gh.repo && gh.token) {
-                await pushStateToGithub(gh).catch(() => {});
+                ghOk = await pushStateToGithub(gh, true);
             }
+            updateCloudReportUI();
             if (icon) icon.classList.remove('animate-spin');
-            if (showNotify) showToast('✓ اكتملت المزامنة وفحص جميع قنوات السحابة بنجاح', 'success');
-        }
-
-        function downloadBackupJson() {
-            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `sayaan-fund-backup-${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('✓ تم تنزيل ملف النسخة الاحتياطية', 'success');
-        }
-
-        function handleRestoreBackupFile(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async (ev) => {
-                try {
-                    const parsed = JSON.parse(ev.target.result);
-                    if (parsed && Array.isArray(parsed.cases)) {
-                        appState = parsed;
-                        await saveStateToCloud(true);
-                        renderAll();
-                        closeModal('backupRestoreModal');
-                        showToast('✓ تمت استعادة النسخة الاحتياطية ومزامنتها بنجاح', 'success');
-                    } else {
-                        showToast('ملف النسخة الاحتياطية غير صالح', 'error');
-                    }
-                } catch (_) {
-                    showToast('تعذر قراءة ملف النسخة الاحتياطية', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        async function handleAdminButtonClick() {
-            if (isAdminMode) {
-                logAdminAction('خروج من وضع الإدارة', `تسجيل خروج المشرف (${currentAdminUser ? currentAdminUser.name : 'الإدارة'}) من لوحة التحكم`);
-                await saveStateToCloud(true);
-                stopAdminChatLiveStream();
-                isAdminMode = false;
-                currentAdminUser = null;
-                saveAuthSession(null);
-                updateAdminUIState();
-                renderAll();
-                showToast('تم الخروج من وضع الإدارة وإنهاء الجلسة المشفرة', 'info');
-            } else {
-                const errBox = document.getElementById('adminLoginErrorBox');
-                if (errBox) {
-                    errBox.classList.add('hidden');
-                    errBox.textContent = '';
-                }
-                const emailInput = document.getElementById('adminEmailInput');
-                const passInput = document.getElementById('adminPassInput');
-                const rememberCb = document.getElementById('rememberAdminLoginCheckbox');
-                let savedCreds = null;
-                try {
-                    const rawCreds = safeStorageGet(ADMIN_REMEMBER_KEY);
-                    if (rawCreds) savedCreds = JSON.parse(rawCreds);
-                } catch (_) {}
-
-                if (savedCreds && savedCreds.email) {
-                    if (emailInput) emailInput.value = savedCreds.email;
-                    if (passInput) passInput.value = savedCreds.pass || '';
-                    if (rememberCb) rememberCb.checked = true;
-                } else {
-                    if (emailInput) emailInput.value = '';
-                    if (passInput) passInput.value = '';
-                    if (rememberCb) rememberCb.checked = false;
-                }
-                openModal('adminLoginModal');
-                setTimeout(() => (savedCreds && savedCreds.email ? passInput?.focus() : emailInput?.focus()), 100);
+            if (showNotify) {
+                const msg = ghOk
+                    ? '✓ تمت المزامنة الفورية مع Firebase و GitHub بنجاح'
+                    : '✓ تمت المزامنة مع Firebase بنجاح';
+                showToast(msg, 'success');
             }
         }
 
@@ -2956,12 +2994,13 @@
                 editAccBtn.classList.remove('hidden');
                 addCaseBtn.classList.remove('hidden');
                 const isSuper = isSuperAdminUser(currentAdminUser);
+                const isMod = hasModeratorPermissions();
                 if (superCloudGroup) {
-                    if (isSuper) superCloudGroup.classList.remove('hidden');
+                    if (isMod) superCloudGroup.classList.remove('hidden');
                     else superCloudGroup.classList.add('hidden');
                 }
                 if (superCloudReport) {
-                    if (isSuper) superCloudReport.classList.remove('hidden');
+                    if (isMod) superCloudReport.classList.remove('hidden');
                     else superCloudReport.classList.add('hidden');
                 }
                 if (manageAdminsBtn) {
@@ -4152,6 +4191,10 @@
         }
 
         async function approvePendingContribution(id) {
+            if (!hasModeratorPermissions()) {
+                showToast('⛔ هذه الصلاحية مخصصة للمشرفين المعتمدين فقط', 'error');
+                return;
+            }
             const idx = appState.pendingContributions.findIndex(x => x.id === id);
             if (idx === -1) return;
             const item = appState.pendingContributions[idx];
@@ -4175,10 +4218,10 @@
                 item.isEdit ? 'اعتماد مساهمة معدّلة' : 'اعتماد مساهمة',
                 `اعتماد ${item.isEdit ? 'تعديل ' : ''}مساهمة (${item.donorName}) بقيمة ${formatNumber(item.amount)} د.ل`
             );
+            renderAll();
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
-            renderAll();
-            showToast('✓ تم اعتماد المساهمة وإضافتها للرصيد', 'success');
+            showToast('✓ تم اعتماد المساهمة وإضافتها للرصيد ومزامنتها فوراً', 'success');
         }
 
         function openAdminEditTxModal(txId) {
@@ -4234,6 +4277,7 @@
 
         async function saveAdminTxEdit(e) {
             e.preventDefault();
+            if (!hasModeratorPermissions()) return;
             const txId = document.getElementById('adminEditTxId').value;
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx) return;
@@ -4275,21 +4319,22 @@
 
             logAdminAction('تعديل عملية معتمدة', `تعديل سجل (${tx.donorName}) بقيمة ${formatNumber(tx.amount)} د.ل`);
             closeModal('adminEditTxModal');
-            await saveStateToCloud(true);
             renderAll();
+            await saveStateToCloud(true);
             showToast('✓ تم حفظ التعديل ومزامنته على جميع المتصفحات', 'success');
         }
 
         async function rejectPendingContribution(id) {
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             const idx = appState.pendingContributions.findIndex(x => x.id === id);
             if (idx === -1) return;
             const item = appState.pendingContributions[idx];
             appState.pendingContributions.splice(idx, 1);
+            markRecordAsDeleted(id);
             logAdminAction('رفض طلب مساهمة', `رفض طلب مساهمة (${item.donorName}) بقيمة ${formatNumber(item.amount)} د.ل`);
+            renderAll();
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
-            renderAll();
             showToast('✓ تم رفض الطلب ومزامنة الحذف سحابياً', 'info');
         }
 
@@ -4416,25 +4461,26 @@
         }
 
         function confirmDeleteTransaction(txId) {
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             const tx = appState.transactions.find(t => t.id === txId);
-            openConfirmModal('حذف المساهمة', 'هل أنت متأكد من حذف هذه المساهمة نهائياً؟', async () => {
+            openConfirmModal('حذف المساهمة', 'هل أنت متأكد من حذف هذه المساهمة نهائياً من جميع المتصفحات؟', async () => {
                 appState.transactions = appState.transactions.filter(t => t.id !== txId);
+                markRecordAsDeleted(txId);
                 logAdminAction('حذف عملية معتمدة', `حذف مساهمة (${tx ? tx.donorName : txId}) بقيمة ${tx ? formatNumber(tx.amount) : 0} د.ل`);
-                await saveStateToCloud(true);
                 renderAll();
-                showToast('✓ تم حذف المساهمة ومزامنتها مع Firebase و GitHub', 'success');
+                await saveStateToCloud(true);
+                showToast('✓ تم حذف المساهمة ومزامنتها فوراً على جميع المتصفحات', 'success');
             });
         }
 
         async function toggleManualVipDonor(txId) {
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx || Number(tx.amount) >= 10000) return;
             tx.isVipManual = !Boolean(tx.isVipManual);
             logAdminAction('تعديل تمييز مساهم', `${tx.isVipManual ? 'تفعيل' : 'إلغاء'} وسام المساهم المميز لـ (${tx.donorName})`);
-            await saveStateToCloud(true);
             renderAll();
+            await saveStateToCloud(true);
         }
 
         function openDisburseModal(caseId) {
@@ -4452,7 +4498,7 @@
 
         async function submitDisburseFromFund(e) {
             e.preventDefault();
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             const caseId = document.getElementById('disburseCaseIdInput').value;
             const amount = Number(document.getElementById('disburseAmountInput').value);
             const c = appState.cases.find(x => x.id === caseId);
@@ -4469,9 +4515,9 @@
             });
             logAdminAction('صرف من الصندوق', `صرف مبلغ ${formatNumber(amount)} د.ل من الخزانة لصالح حالة (${c.title})`);
             closeModal('disburseFromFundModal');
-            await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم الصرف من الصندوق ومزامنته مع Firebase و GitHub', 'success');
+            await saveStateToCloud(true);
+            showToast('✓ تم الصرف من الصندوق ومزامنته فوراً على جميع المتصفحات', 'success');
         }
 
         function openCaseModal(caseId = null) {
@@ -4495,7 +4541,7 @@
 
         async function handleCaseSubmit(e) {
             e.preventDefault();
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             const id = document.getElementById('caseIdInput').value;
             const title = document.getElementById('caseTitleInput').value.trim();
             const category = document.getElementById('caseCategoryInput').value;
@@ -4520,20 +4566,21 @@
                 logAdminAction('إضافة حالة جديدة', `إدراج حالة (${title}) ضمن تصنيف (${category}) بمبلغ ${formatNumber(targetAmount)} د.ل`);
             }
             closeModal('caseModal');
-            await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم حفظ الحالة ومزامنتها مع Firebase و GitHub', 'success');
+            await saveStateToCloud(true);
+            showToast('✓ تم حفظ الحالة ومزامنتها فوراً على جميع المتصفحات', 'success');
         }
 
         function confirmDeleteCase(caseId) {
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             const targetCase = appState.cases.find(c => c.id === caseId);
-            openConfirmModal('حذف الحالة', 'هل أنت متأكد من حذف هذه الحالة نهائياً؟', async () => {
+            openConfirmModal('حذف الحالة', 'هل أنت متأكد من حذف هذه الحالة نهائياً من جميع المتصفحات؟', async () => {
                 appState.cases = appState.cases.filter(c => c.id !== caseId);
+                markRecordAsDeleted(caseId);
                 logAdminAction('حذف حالة', `حذف حالة (${targetCase ? targetCase.title : caseId}) نهائياً`);
-                await saveStateToCloud(true);
                 renderAll();
-                showToast('✓ تم حذف الحالة ومزامنتها مع Firebase و GitHub', 'success');
+                await saveStateToCloud(true);
+                showToast('✓ تم حذف الحالة ومزامنتها فوراً على جميع المتصفحات', 'success');
             });
         }
 
@@ -4547,16 +4594,63 @@
 
         async function handleAccountsSubmit(e) {
             e.preventDefault();
-            if (!isAdminMode) return;
+            if (!hasModeratorPermissions()) return;
             appState.paymentAccounts.bankName = document.getElementById('editBankName').value.trim();
             appState.paymentAccounts.bankAccount = document.getElementById('editBankAccount').value.trim();
             appState.paymentAccounts.libyanaPhone = document.getElementById('editLibyanaPhone').value.trim();
             appState.paymentAccounts.almadarPhone = document.getElementById('editAlmadarPhone').value.trim();
             logAdminAction('تحديث حسابات الدفع', `تعديل أرقام المصرف والهواتف المعتمدة للصندوق`);
             closeModal('editAccountsModal');
-            await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم تحديث بيانات الدفع ومزامنتها مع Firebase و GitHub', 'success');
+            await saveStateToCloud(true);
+            showToast('✓ تم تحديث بيانات الدفع ومزامنتها فوراً على جميع المتصفحات', 'success');
+        }
+
+        function downloadBackupJson() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sayaan_fund_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            logAdminAction('تصدير نسخة احتياطية', 'تنزيل ملف النسخة الاحتياطية الكاملة (JSON)');
+            renderAdminAuditLogs();
+            saveStateToCloud(true);
+            showToast('✓ تم تنزيل النسخة الاحتياطية بنجاح', 'success');
+        }
+
+        function handleRestoreBackupFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!parsed || !Array.isArray(parsed.cases) || !Array.isArray(parsed.transactions)) {
+                        showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+                        return;
+                    }
+                    appState = {
+                        ...defaultState,
+                        ...parsed,
+                        adminUsers: Array.isArray(parsed.adminUsers) && parsed.adminUsers.length > 0 ? parsed.adminUsers : getAdminUsersList(),
+                        adminAuditLogs: Array.isArray(parsed.adminAuditLogs) ? parsed.adminAuditLogs : [],
+                        deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []
+                    };
+                    logAdminAction('استعادة نسخة احتياطية', `استعادة بيانات الصندوق من الملف (${file.name})`);
+                    closeModal('backupRestoreModal');
+                    renderAll();
+                    await saveStateToCloud(true);
+                    showToast('✓ تمت استعادة النسخة الاحتياطية ومزامنتها سحابياً', 'success');
+                } catch (_) {
+                    showToast('تعذر قراءة ملف النسخة الاحتياطية', 'error');
+                }
+            };
+            reader.readAsText(file);
         }
 
         function viewReceiptByTxId(txId) {
@@ -4692,11 +4786,36 @@
             syncPendingContributionsFromCloud(isAdminMode);
             startFirebaseLiveStream();
             startVotesLiveStream();
+
+            // حلقة مزامنة سحابية لحظية كل ثانية (1000ms) لضمان تطابق فوري بين جميع المتصفحات (Chrome / Firefox / Edge)
+            setInterval(async () => {
+                if (isSyncCycleRunning) return;
+                isSyncCycleRunning = true;
+                try {
+                    await Promise.all([
+                        fetchFromFirebase(false),
+                        syncVotesFromCloud(),
+                        isAdminMode ? syncPendingContributionsFromCloud(false) : Promise.resolve(),
+                        isAdminMode ? syncAdminChatMessages(false) : Promise.resolve()
+                    ]);
+                    const gh = getGithubConfig();
+                    if (isAdminMode && gh && gh.repo && gh.token && (Number(appState.lastUpdated) || 0) > lastGithubSyncedTs) {
+                        lastGithubSyncedTs = Number(appState.lastUpdated) || Date.now();
+                        await pushStateToGithub(gh, true);
+                    }
+                } catch (_) {
+                } finally {
+                    isSyncCycleRunning = false;
+                }
+            }, 1000);
+
+            // فحص شامل وتجديد قنوات البث السحابي كل دقيقة (60000ms)
             setInterval(() => {
-                fetchFromFirebase(false);
-                syncVotesFromCloud();
-                if (isAdminMode) syncPendingContributionsFromCloud(false);
-            }, 3500);
+                startFirebaseLiveStream();
+                startVotesLiveStream();
+                if (isAdminMode) startAdminChatLiveStream();
+            }, 60000);
+
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     fetchFromFirebase(false);
@@ -4715,3 +4834,4 @@
     </script>
 </body>
 </html>
+```
