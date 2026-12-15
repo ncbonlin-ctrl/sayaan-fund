@@ -1154,16 +1154,25 @@
                 <div class="bg-[#f4faf6] border border-emerald-200 rounded-2xl p-3.5 space-y-2 text-xs font-bold">
                     <div class="text-[#114b29] font-extrabold text-sm pb-1 border-b border-emerald-100" id="disburseCaseTitleLabel">---</div>
                     <div class="flex items-center justify-between">
-                        <span class="text-gray-600">القيمة المتاحة في الصندوق العام:</span>
+                        <span class="text-gray-600">الرصيد الحالي في الصندوق:</span>
                         <span id="disburseFundAvailableLabel" class="font-black text-emerald-800 text-sm">0 د.ل</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">القيمة المطلوبة للحالة:</span>
+                        <span id="disburseCaseTargetLabel" class="font-black text-slate-900 text-sm">0 د.ل</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-gray-600">القيمة المتبقية لتغطية الحالة:</span>
                         <span id="disburseCaseRemainingLabel" class="font-black text-amber-700 text-sm">0 د.ل</span>
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">القيمة المراد صرفها (د.ل) *</label>
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="block text-xs font-bold text-gray-700">القيمة المراد صرفها (د.ل) *</label>
+                        <button id="fillRemainingDisburseBtn" type="button" onclick="fillRemainingIntoDisburseInput()" class="h-7 px-2.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold rounded-lg border border-amber-300 text-[11px] transition cursor-pointer">
+                            ↙ إدراج القيمة المتبقية
+                        </button>
+                    </div>
                     <input id="disburseAmountInput" type="number" min="1" step="any" required class="w-full h-12 border-2 border-[#114b29] rounded-xl px-3.5 text-base font-black text-[#114b29] bg-emerald-50/40 focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -3831,8 +3840,8 @@
                             </div>
 
                             ${hasModeratorPermissions() ? `
-                                <div class="grid ${!isCompleted && summary.availableBalance > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-2 border-t border-dashed border-gray-300">
-                                    ${!isCompleted && summary.availableBalance > 0 ? `
+                                <div class="grid ${!isCompleted ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-2 border-t border-dashed border-gray-300">
+                                    ${!isCompleted ? `
                                         <button type="button" onclick="openDisburseFromFundModal('${c.id}')" class="w-full h-10 px-2 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl border border-amber-700 shadow-2xs flex items-center justify-center text-center transition cursor-pointer">
                                             صرف من الصندوق
                                         </button>
@@ -5359,29 +5368,17 @@
             renderAll();
             showToast('✓ تم حفظ ونشر الحالة ومزامنتها بنجاح', 'success');
         }
+        let currentDisburseFillAmount = 0;
 
-        function confirmDeleteCase(caseId) {
-            if (!hasModeratorPermissions()) return;
-            const targetCase = appState.cases.find(c => c.id === caseId);
-            openConfirmModal(
-                'حذف الحالة',
-                'هل أنت متأكد من حذف هذه الحالة نهائياً؟',
-                async () => {
-                    markRecordAsDeleted(caseId);
-                    appState.cases = appState.cases.filter(c => c.id !== caseId);
-                    if (activeNotesModalCaseId === caseId) closeCaseNotesModal();
-                    if (targetCase) {
-                        logAdminAction('حذف حالة', `حذف الحالة (${targetCase.title})`);
-                    }
-                    const baseUrl = getFirebaseBaseUrl();
-                    if (baseUrl) {
-                        fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}.json`, { method: 'DELETE' }).catch(() => {});
-                    }
-                    await saveStateToCloud(true);
-                    renderAll();
-                    showToast('تم حذف الحالة ومزامنتها بنجاح', 'info');
-                }
-            );
+        function fillRemainingIntoDisburseInput() {
+            const amountInput = document.getElementById('disburseAmountInput');
+            if (!amountInput) return;
+            if (currentDisburseFillAmount <= 0) {
+                showToast('لا يوجد رصيد متاح في الصندوق للإدراج', 'info');
+                return;
+            }
+            amountInput.value = String(currentDisburseFillAmount);
+            amountInput.focus();
         }
 
         function openDisburseFromFundModal(caseId) {
@@ -5393,22 +5390,34 @@
             if (!c) return;
 
             const summary = calculateFinancialSummary();
-            const remaining = Math.max(0, (Number(c.targetAmount) || 0) - (Number(c.collectedAmount) || 0));
+            const targetAmt = Number(c.targetAmount) || 0;
+            const collectedAmt = Number(c.collectedAmount) || 0;
+            const remaining = Math.max(0, targetAmt - collectedAmt);
             const maxAllowed = Math.min(summary.availableBalance, remaining);
 
-            if (maxAllowed <= 0) {
-                showToast('لا يوجد رصيد متاح للصرف أو أن الحالة مكتملة التغطية', 'info');
+            if (remaining <= 0) {
+                showToast('هذه الحالة مكتملة التغطية بالفعل', 'info');
                 return;
             }
 
+            currentDisburseFillAmount = maxAllowed;
             document.getElementById('disburseCaseIdInput').value = c.id;
             document.getElementById('disburseCaseTitleLabel').textContent = `الحالة: ${c.title}`;
             document.getElementById('disburseFundAvailableLabel').textContent = `${formatMoney(summary.availableBalance)} د.ل`;
+            const targetEl = document.getElementById('disburseCaseTargetLabel');
+            if (targetEl) targetEl.textContent = `${formatMoney(targetAmt)} د.ل`;
             document.getElementById('disburseCaseRemainingLabel').textContent = `${formatMoney(remaining)} د.ل`;
+
+            const fillBtn = document.getElementById('fillRemainingDisburseBtn');
+            if (fillBtn) {
+                fillBtn.textContent = maxAllowed < remaining
+                    ? `↙ إدراج المتاح (${formatMoney(maxAllowed)} د.ل)`
+                    : `↙ إدراج المتبقي (${formatMoney(remaining)} د.ل)`;
+            }
 
             const amountInput = document.getElementById('disburseAmountInput');
             amountInput.max = String(maxAllowed);
-            amountInput.value = String(remaining);
+            amountInput.value = maxAllowed > 0 ? String(maxAllowed) : '';
 
             openModal('disburseFromFundModal');
         }
