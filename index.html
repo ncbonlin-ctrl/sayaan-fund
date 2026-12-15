@@ -1887,11 +1887,14 @@
                 }
 
                 let cloudPendingItems = [];
+                let cloudChatNotesFromPending = [];
                 if (pendingRes && pendingRes.ok) {
                     const pData = await pendingRes.json().catch(() => null);
                     if (pData && typeof pData === 'object') {
-                        cloudPendingItems = Object.values(pData).filter(x =>
-                            x && x.id && x.type !== 'chat_note' && !x.visitorId && !x.comment && Number(x.amount) > 0
+                        const allPendingVals = Object.values(pData).filter(x => x && x.id);
+                        cloudChatNotesFromPending = allPendingVals.filter(x => x.type === 'chat_note' && x.caseId && x.text);
+                        cloudPendingItems = allPendingVals.filter(x =>
+                            x.type !== 'chat_note' && !x.visitorId && !x.comment && Number(x.amount) > 0
                         );
                     }
                 }
@@ -1909,8 +1912,9 @@
                         const votesMap = cloudVotesByCase && cloudVotesByCase[c.id] && typeof cloudVotesByCase[c.id] === 'object'
                             ? Object.values(cloudVotesByCase[c.id])
                             : [];
+                        const pendingNotesForCase = cloudChatNotesFromPending.filter(n => n.caseId === c.id);
                         const byId = new Map();
-                        [...baseComments, ...localComments, ...votesMap].forEach(cm => {
+                        [...baseComments, ...localComments, ...votesMap, ...pendingNotesForCase].forEach(cm => {
                             if (!cm || !cm.text) return;
                             const key = cm.id || `${cm.author || ''}|${cm.text}|${cm.time || ''}`;
                             if (cm.id && deletedSet.has(cm.id)) return;
@@ -3821,6 +3825,7 @@
             }
             renderCaseNotesModalContent(caseId);
             openModal('caseNotesModal');
+            fetchFromFirebase(false).catch(() => {});
         }
 
         function closeCaseNotesModal() {
@@ -4004,20 +4009,26 @@
         async function backgroundSyncChatNote(caseObj, newNote) {
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl || !caseObj || !newNote) return;
-            try {
-                await fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseObj.id)}/${encodeURIComponent(newNote.id)}.json`, {
+            const sharedChatPayload = {
+                ...newNote,
+                type: 'chat_note',
+                caseId: caseObj.id,
+                amount: 0
+            };
+            await Promise.all([
+                fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(newNote.id)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify(sharedChatPayload)
+                }).catch(() => {}),
+                fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseObj.id)}/${encodeURIComponent(newNote.id)}.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     cache: 'no-store',
                     body: JSON.stringify(newNote)
-                });
-                // تحديث طابع التحديث في التغذية العامة في الخلفية لالتقاطه فوراً في جميع المتصفحات
-                await fetch(`${baseUrl}/sayaan_public_feed/lastUpdated.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(Date.now())
-                }).catch(() => {});
-            } catch (_) {}
+                }).catch(() => {})
+            ]);
             if (hasModeratorPermissions()) {
                 await saveStateToCloud(true).catch(() => {});
             }
@@ -4038,6 +4049,7 @@
             const baseUrl = getFirebaseBaseUrl();
             if (baseUrl && removed.id) {
                 fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(removed.id)}.json`, { method: 'DELETE' }).catch(() => {});
+                removePendingContributionFromFirebase(removed.id).catch(() => {});
             }
             renderCases();
             if (activeNotesModalCaseId === caseId) renderCaseNotesModalContent(caseId);
@@ -4092,6 +4104,7 @@
             try {
                 liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
                 const onPendingChange = () => {
+                    fetchFromFirebase(false).catch(() => {});
                     syncPendingContributionsFromCloud(hasModeratorPermissions()).catch(() => {});
                 };
                 liveEventSource.addEventListener('put', onPendingChange);
