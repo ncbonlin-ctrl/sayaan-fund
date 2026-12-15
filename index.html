@@ -1869,11 +1869,13 @@
 
                     const cloudCasesSignature = JSON.stringify(effectiveCloudCases.map(c => ({
                         id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
-                        votesYes: c.votesYes, votesNo: c.votesNo, commentsLen: (c.comments || []).length
+                        votesYes: c.votesYes, votesNo: c.votesNo,
+                        commentsSig: (c.comments || []).map(cm => `${cm.id}:${cm.reason}`).join('|')
                     })));
                     const localCasesSignature = JSON.stringify((appState.cases || []).map(c => ({
                         id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
-                        votesYes: c.votesYes, votesNo: c.votesNo, commentsLen: (c.comments || []).length
+                        votesYes: c.votesYes, votesNo: c.votesNo,
+                        commentsSig: (c.comments || []).map(cm => `${cm.id}:${cm.reason}`).join('|')
                     })));
                     const hasDifferentCases = cloudCasesSignature !== localCasesSignature;
                     const cloudLogs = Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : [];
@@ -4091,7 +4093,7 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+                const voteRecordId = payloadObj.id || ('v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000));
                 await fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(voteRecordId)}.json?nocache=${Date.now()}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
@@ -4104,6 +4106,178 @@
                     })
                 });
             } catch (_) {}
+        }
+
+        async function removeCaseVoteCommentFromCloud(caseId, commentId) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl || !caseId || !commentId) return;
+            try {
+                const res = await fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}.json?nocache=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const votesTree = await res.json();
+                if (!votesTree || typeof votesTree !== 'object') return;
+                const deleteTasks = [];
+                Object.entries(votesTree).forEach(([vKey, vVal]) => {
+                    if (vVal && vVal.comment && vVal.comment.id === commentId) {
+                        deleteTasks.push(
+                            fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(vKey)}/comment.json?nocache=${Date.now()}`, {
+                                method: 'DELETE',
+                                cache: 'no-store'
+                            }).catch(() => {})
+                        );
+                    }
+                });
+                await Promise.all(deleteTasks);
+            } catch (_) {}
+        }
+
+        async function syncVotesFromCloud() {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                const res = await fetch(`${baseUrl}/sayaan_votes.json?nocache=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const votesTree = await res.json();
+                if (!votesTree || typeof votesTree !== 'object') return;
+
+                const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
+                let hasChanges = false;
+                appState.cases.forEach(c => {
+                    const caseVotesObj = votesTree[c.id];
+                    if (!caseVotesObj || typeof caseVotesObj !== 'object') return;
+                    if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
+                    if (!Array.isArray(c.comments)) c.comments = [];
+
+                    Object.values(caseVotesObj).forEach(v => {
+                        if (!v || !v.id) return;
+                        if (!c.syncedVoteIds.includes(v.id)) {
+                            c.syncedVoteIds.push(v.id);
+                            if (v.choice === 'yes') {
+                                c.votesYes = (Number(c.votesYes) || 0) + 1;
+                                hasChanges = true;
+                            } else if (v.choice === 'no') {
+                                c.votesNo = (Number(c.votesNo) || 0) + 1;
+                                hasChanges = true;
+                            }
+                        }
+                        if (v.choice === 'no' && v.comment && v.comment.id && !deletedSet.has(v.comment.id)) {
+                            if (!c.comments.some(cm => cm.id === v.comment.id)) {
+                                c.comments.push(v.comment);
+                                hasChanges = true;
+                            }
+                        }
+                    });
+
+                    const filteredComments = c.comments.filter(cm => cm && cm.id && !deletedSet.has(cm.id));
+                    if (filteredComments.length !== c.comments.length) {
+                        c.comments = filteredComments;
+                        hasChanges = true;
+                    }
+                });
+
+                if (hasChanges) {
+                    saveStateLocalOnly();
+                    renderCases();
+                }
+            } catch (_) {}
+        }
+
+        function startVotesLiveStream() {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl || typeof EventSource === 'undefined') return;
+            if (votesLiveEventSource) {
+                try { votesLiveEventSource.close(); } catch (_) {}
+            }
+            try {
+                votesLiveEventSource = new EventSource(`${baseUrl}/sayaan_votes.json`);
+                votesLiveEventSource.addEventListener('put', () => {
+                    syncVotesFromCloud();
+                });
+            } catch (_) {}
+        }
+
+        async function voteOnCase(caseId, choice) {
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
+            if (isCompleted) return;
+
+            const votes = getUserVotesMap();
+            if (votes[caseId]) return;
+
+            if (choice === 'no') {
+                document.getElementById('voteNoCaseIdInput').value = caseId;
+                document.getElementById('voteNoAuthorInput').value = '';
+                document.getElementById('voteNoReasonInput').value = '';
+                openModal('voteNoReasonModal');
+                return;
+            }
+
+            const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+            if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
+            c.syncedVoteIds.push(voteRecordId);
+            c.votesYes = (Number(c.votesYes) || 0) + 1;
+            setUserVote(caseId, { choice: 'yes', voteId: voteRecordId });
+
+            saveStateLocalOnly();
+            renderCases();
+            await pushCaseVoteDeltaToCloud(caseId, { id: voteRecordId, choice: 'yes' });
+            await saveStateToCloud(true);
+            showToast('✓ تم تسجيل موافقتك ومزامنتها فوراً على جميع المتصفحات', 'success');
+        }
+
+        async function submitNoVoteReason(e) {
+            e.preventDefault();
+            const caseId = document.getElementById('voteNoCaseIdInput').value;
+            const author = document.getElementById('voteNoAuthorInput').value.trim() || 'عضو من القبيلة';
+            const reason = document.getElementById('voteNoReasonInput').value.trim();
+            if (!reason) return;
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
+            if (isCompleted) return;
+
+            const votes = getUserVotesMap();
+            if (votes[caseId]) {
+                closeModal('voteNoReasonModal');
+                return;
+            }
+
+            const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+            const commentObj = { id: 'cm_' + Date.now() + '_' + Math.floor(100 + Math.random() * 900), author, reason };
+
+            if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
+            c.syncedVoteIds.push(voteRecordId);
+            if (!Array.isArray(c.comments)) c.comments = [];
+            c.comments.push(commentObj);
+            c.votesNo = (Number(c.votesNo) || 0) + 1;
+            setUserVote(caseId, { choice: 'no', commentId: commentObj.id, voteId: voteRecordId });
+
+            closeModal('voteNoReasonModal');
+            saveStateLocalOnly();
+            renderCases();
+            await pushCaseVoteDeltaToCloud(caseId, { id: voteRecordId, choice: 'no', comment: commentObj });
+            await saveStateToCloud(true);
+            showToast('✓ تم تسجيل تصويتك والملاحظة ومزامنتهما فوراً على جميع المتصفحات', 'success');
+        }
+
+        async function deleteCaseComment(caseId, commentId) {
+            if (!hasModeratorPermissions()) {
+                showToast('هذه الصلاحية مخصصة للمشرفين فقط', 'error');
+                return;
+            }
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c || !Array.isArray(c.comments)) return;
+            const targetCm = c.comments.find(cm => cm.id === commentId);
+            c.comments = c.comments.filter(cm => cm.id !== commentId);
+            markRecordAsDeleted(commentId);
+            logAdminAction('حذف ملاحظة تصويت', `حذف ملاحظة (${targetCm ? targetCm.author : 'عضو'}) من حالة (${c.title})`);
+            renderCases();
+            await removeCaseVoteCommentFromCloud(caseId, commentId);
+            await saveStateToCloud(true);
+            showToast('✓ تم حذف الملاحظة ومزامنة الحذف على جميع المتصفحات', 'success');
         }
 
         async function syncVotesFromCloud() {
@@ -5022,4 +5196,3 @@
     </script>
 </body>
 </html>
-```
