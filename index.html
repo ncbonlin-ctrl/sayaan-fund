@@ -2969,13 +2969,30 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const res = await fetch(`${baseUrl}/sayaan_admin_chat.json?nocache=${Date.now()}`, { cache: 'no-store' });
+                const token = await getValidFirebaseIdToken();
+                const authQuery = token ? `auth=${encodeURIComponent(token)}&` : '';
+                const res = await fetch(`${baseUrl}/sayaan_admin_chat.json?${authQuery}nocache=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const data = await res.json();
-                const list = data && typeof data === 'object' ? Object.values(data) : [];
-                adminChatMessages = list
-                    .filter(m => m && m.id && (m.text || m.audioUrl || m.audioBase64))
+                const cloudList = data && typeof data === 'object' ? Object.values(data) : [];
+                const byId = new Map();
+
+                // الاحتفاظ بالرسائل المحلية الحديثة التي لم تُحذف حتى تثبت في السحابة
+                (Array.isArray(adminChatMessages) ? adminChatMessages : []).forEach(m => {
+                    if (m && m.id && (m.text || m.audioUrl || m.audioBase64)) {
+                        byId.set(m.id, m);
+                    }
+                });
+
+                cloudList.forEach(m => {
+                    if (m && m.id && (m.text || m.audioUrl || m.audioBase64)) {
+                        byId.set(m.id, m);
+                    }
+                });
+
+                adminChatMessages = Array.from(byId.values())
                     .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+
                 if (isChatModalOpen || forceRender) {
                     renderAdminChatMessages();
                     if (isChatModalOpen) markAdminChatAsSeen();
@@ -3033,15 +3050,23 @@
                 : `<span class="text-sm">▶️</span><span>تشغيل</span>`;
         }
 
-        function togglePlayChatAudio(msgId, audioSrc) {
-            if (!audioSrc) return;
+        function playChatAudioById(msgId) {
+            if (!msgId) return;
+            const msg = (adminChatMessages || []).find(m => m && m.id === msgId);
+            const audioSrc = msg ? (msg.audioUrl || msg.audioBase64 || '') : '';
+            if (!audioSrc) {
+                showToast('الرابط الصوتي غير متوفر لهذه الرسالة', 'error');
+                return;
+            }
             if (activePlayingMsgId === msgId && activePlayingAudio) {
                 stopActiveAudioPlayback();
                 return;
             }
             stopActiveAudioPlayback();
             try {
-                const audio = new Audio(audioSrc);
+                const audio = new Audio();
+                audio.preload = 'auto';
+                audio.src = audioSrc;
                 activePlayingAudio = audio;
                 activePlayingMsgId = msgId;
                 updateAudioButtonVisual(msgId, true);
@@ -3056,13 +3081,17 @@
                     activePlayingAudio = null;
                     activePlayingMsgId = null;
                     updateAudioButtonVisual(msgId, false);
-                    showToast('تعذر تشغيل الرسالة الصوتية', 'error');
+                    showToast('تعذر تشغيل الرسالة الصوتية على هذا المتصفح', 'error');
                 };
-                audio.play().catch(() => {
-                    activePlayingAudio = null;
-                    activePlayingMsgId = null;
-                    updateAudioButtonVisual(msgId, false);
-                });
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {
+                        activePlayingAudio = null;
+                        activePlayingMsgId = null;
+                        updateAudioButtonVisual(msgId, false);
+                        showToast('اضغط مرة أخرى لتشغيل الصوت', 'info');
+                    });
+                }
             } catch (_) {
                 showToast('تعذر تشغيل المقطع الصوتي على هذا الجهاز', 'error');
             }
@@ -3085,7 +3114,7 @@
             }
 
             const signature = adminChatMessages
-                .map(m => `${m.id}:${m.text || ''}:${m.audioUrl ? 1 : 0}:${m.audioBase64 ? 1 : 0}`)
+                .map(m => `${m.id}:${m.text || ''}:${m.audioUrl || ''}:${m.audioBase64 ? m.audioBase64.length : 0}`)
                 .join('|');
 
             if (signature === lastRenderedChatSignature && container.children.length > 0) {
@@ -3099,7 +3128,6 @@
             container.innerHTML = adminChatMessages.map((msg) => {
                 const isMine = msg.senderId === myId;
                 const audioSource = msg.audioUrl || msg.audioBase64 || '';
-                const safeAudioSrc = audioSource ? String(audioSource).replace(/'/g, "\\'") : '';
                 const canDelete = isMine || (currentAdminUser && isSuperAdminUser(currentAdminUser));
 
                 return `
@@ -3123,7 +3151,7 @@
 
                             ${audioSource ? `
                                 <div class="mt-1.5 bg-black/30 border border-emerald-400/30 rounded-xl p-2 flex items-center justify-between gap-2.5">
-                                    <button id="playAudioBtn_${escapeHtml(msg.id)}" type="button" onclick="togglePlayChatAudio('${escapeHtml(msg.id)}', '${safeAudioSrc}')" class="h-8 px-3 bg-[#f59e0b] hover:bg-amber-400 text-[#072216] font-black rounded-lg text-xs flex items-center gap-1.5 shrink-0 cursor-pointer">
+                                    <button id="playAudioBtn_${escapeHtml(msg.id)}" type="button" onclick="playChatAudioById('${escapeHtml(msg.id)}')" class="h-8 px-3 bg-[#f59e0b] hover:bg-amber-400 text-[#072216] font-black rounded-lg text-xs flex items-center gap-1.5 shrink-0 cursor-pointer">
                                         <span class="text-sm">▶️</span>
                                         <span>تشغيل</span>
                                     </button>
@@ -3169,17 +3197,23 @@
 
             input.value = '';
             adminChatMessages.push(msgObj);
+            lastRenderedChatSignature = '';
             renderAdminChatMessages();
             markAdminChatAsSeen();
 
             const baseUrl = getFirebaseBaseUrl();
             if (baseUrl) {
                 try {
-                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json`, {
+                    const token = await getValidFirebaseIdToken();
+                    const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                    const res = await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json${authQuery}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(msgObj)
                     });
+                    if (!res.ok) {
+                        showToast('⚠️ تعذر تثبيت الرسالة في السحابة', 'error');
+                    }
                 } catch (_) {
                     showToast('تعذر إرسال الرسالة للسحابة حالياً', 'error');
                 }
@@ -3190,11 +3224,14 @@
             if (!hasModeratorPermissions() || !msgId) return;
             if (activePlayingMsgId === msgId) stopActiveAudioPlayback();
             adminChatMessages = adminChatMessages.filter(m => m.id !== msgId);
+            lastRenderedChatSignature = '';
             renderAdminChatMessages();
             const baseUrl = getFirebaseBaseUrl();
             if (baseUrl) {
                 try {
-                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json`, { method: 'DELETE' });
+                    const token = await getValidFirebaseIdToken();
+                    const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json${authQuery}`, { method: 'DELETE' });
                 } catch (_) {}
             }
         }
@@ -3204,6 +3241,22 @@
             const mins = String(Math.floor(s / 60)).padStart(2, '0');
             const rem = String(s % 60).padStart(2, '0');
             return `${mins}:${rem}`;
+        }
+
+        function getSupportedAudioMimeType() {
+            if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+            const candidates = [
+                'audio/mp4',
+                'audio/aac',
+                'audio/webm;codecs=opus',
+                'audio/webm',
+                'audio/ogg;codecs=opus',
+                'audio/ogg'
+            ];
+            for (const type of candidates) {
+                if (MediaRecorder.isTypeSupported(type)) return type;
+            }
+            return '';
         }
 
         async function toggleVoiceRecording() {
@@ -3223,16 +3276,16 @@
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 audioChunks = [];
                 recordingSeconds = 0;
-                const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-                    ? 'audio/webm;codecs=opus'
-                    : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
-                mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+                const mimeType = getSupportedAudioMimeType();
+                mediaRecorder = mimeType
+                    ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 })
+                    : new MediaRecorder(stream);
 
                 mediaRecorder.ondataavailable = (ev) => {
                     if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
                 };
 
-                mediaRecorder.start(250);
+                mediaRecorder.start(200);
                 document.getElementById('voiceRecordingBar')?.classList.remove('hidden');
                 const timerEl = document.getElementById('voiceRecordTimer');
                 if (timerEl) timerEl.textContent = '00:00';
@@ -3291,84 +3344,106 @@
                 mediaRecorder = null;
                 recordingSeconds = 0;
 
-                if (!blob || blob.size < 200) {
+                if (!blob || blob.size < 150) {
                     showToast('الرسالة الصوتية قصيرة جداً أو فارغة', 'info');
                     return;
                 }
                 await uploadAndSendVoiceBlob(blob, durationLabel);
             };
-            try { recorderRef.stop(); } catch (_) { cancelVoiceRecording(); }
+            try {
+                if (typeof recorderRef.requestData === 'function') {
+                    recorderRef.requestData();
+                }
+                recorderRef.stop();
+            } catch (_) {
+                cancelVoiceRecording();
+            }
         }
 
         async function uploadAndSendVoiceBlob(blob, durationLabel) {
             if (!hasModeratorPermissions()) return;
-            showToast('جاري رفع الرسالة الصوتية للمشرفين...', 'info');
+            showToast('جاري رفع وتثبيت الرسالة الصوتية...', 'info');
 
-            let audioUrl = '';
-            let audioBase64 = '';
+            const localPreviewDataUrl = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(String(reader.result || ''));
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(blob);
+            });
 
-            const cld = getCloudinaryConfig();
-            if (cld && cld.cloudName && cld.uploadPreset) {
-                try {
-                    const formData = new FormData();
-                    formData.append('file', blob, `voice_${Date.now()}.webm`);
-                    formData.append('upload_preset', cld.uploadPreset);
-                    if (cld.folder) formData.append('folder', `${cld.folder}/admin-voice`);
-                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/video/upload`, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    if (upRes.ok) {
-                        const upData = await upRes.json();
-                        audioUrl = upData.secure_url || upData.url || '';
-                    }
-                } catch (_) {}
-            }
-
-            if (!audioUrl) {
-                if (blob.size > 450000) {
-                    showToast('تعذر رفع المقطع الصوتي الكبير على Cloudinary حالياً', 'error');
-                    return;
-                }
-                audioBase64 = await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onloadend = () => resolve(String(reader.result || ''));
-                    reader.onerror = () => resolve('');
-                    reader.readAsDataURL(blob);
-                });
-            }
-
-            if (!audioUrl && !audioBase64) {
-                showToast('فشل إرسال الرسالة الصوتية', 'error');
-                return;
-            }
-
+            const msgId = 'chat_voice_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
             const msgObj = {
-                id: 'chat_voice_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                id: msgId,
                 senderId: currentAdminUser.id,
                 senderName: currentAdminUser.name,
                 senderRole: currentAdminUser.role,
                 text: '',
-                audioUrl: audioUrl || null,
-                audioBase64: audioUrl ? null : audioBase64,
+                audioUrl: null,
+                audioBase64: localPreviewDataUrl || null,
                 duration: durationLabel,
                 createdAt: Date.now(),
                 timeLabel: getFormattedNow()
             };
 
-            adminChatMessages.push(msgObj);
-            renderAdminChatMessages();
-            markAdminChatAsSeen();
+            // تثبيت فوري في واجهة المحادثة
+            if (localPreviewDataUrl) {
+                adminChatMessages.push(msgObj);
+                lastRenderedChatSignature = '';
+                renderAdminChatMessages();
+                markAdminChatAsSeen();
+            }
+
+            let cloudAudioUrl = '';
+            const cld = getCloudinaryConfig();
+            if (cld && cld.cloudName && cld.uploadPreset) {
+                try {
+                    const ext = String(blob.type || '').includes('mp4') ? 'm4a' : (String(blob.type || '').includes('ogg') ? 'ogg' : 'webm');
+                    const formData = new FormData();
+                    formData.append('file', blob, `voice_${Date.now()}.${ext}`);
+                    formData.append('upload_preset', cld.uploadPreset);
+                    if (cld.folder) formData.append('folder', `${cld.folder}/admin-voice`);
+                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/auto/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (upRes.ok) {
+                        const upData = await upRes.json();
+                        cloudAudioUrl = upData.secure_url || upData.url || '';
+                    }
+                } catch (_) {}
+            }
+
+            if (cloudAudioUrl) {
+                msgObj.audioUrl = cloudAudioUrl;
+                msgObj.audioBase64 = null;
+                if (!adminChatMessages.some(m => m.id === msgId)) {
+                    adminChatMessages.push(msgObj);
+                }
+                lastRenderedChatSignature = '';
+                renderAdminChatMessages();
+            } else if (!localPreviewDataUrl || localPreviewDataUrl.length > 900000) {
+                adminChatMessages = adminChatMessages.filter(m => m.id !== msgId);
+                lastRenderedChatSignature = '';
+                renderAdminChatMessages();
+                showToast('تعذر رفع المقطع الصوتي الكبير، حاول تسجيلاً أقصر', 'error');
+                return;
+            }
 
             const baseUrl = getFirebaseBaseUrl();
             if (baseUrl) {
                 try {
-                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json`, {
+                    const token = await getValidFirebaseIdToken();
+                    const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                    const fbRes = await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json${authQuery}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(msgObj)
                     });
-                    showToast('✓ تم إرسال الرسالة الصوتية للمشرفين', 'success');
+                    if (fbRes.ok) {
+                        showToast('✓ تم إرسال وتثبيت الرسالة الصوتية للمشرفين', 'success');
+                    } else {
+                        showToast('⚠️ تعذر تثبيت الصوت في قاعدة البيانات (تحقق من صلاحيات الكتابة)', 'error');
+                    }
                 } catch (_) {
                     showToast('تعذر مزامنة الرسالة الصوتية حالياً', 'error');
                 }
