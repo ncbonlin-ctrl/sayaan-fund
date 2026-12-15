@@ -1291,6 +1291,9 @@
         let knownPendingIds = new Set();
         let adminChatMessages = [];
         let isChatModalOpen = false;
+        let lastRenderedChatSignature = '';
+        let activePlayingAudio = null;
+        let activePlayingMsgId = null;
         let isSubmittingDonation = false;
         let activeCasesTab = 'active';
         let casesVisibleLimit = 4;
@@ -2204,7 +2207,10 @@
                     adminChatMessages = [];
                 }
                 if (isChatModalOpen) {
-                    renderAdminChatMessages();
+                    const sig = adminChatMessages.map(m => `${m.id}_${m.createdAtMs}`).join('|');
+                    if (sig !== lastRenderedChatSignature) {
+                        renderAdminChatMessages();
+                    }
                     markAdminChatAsSeen();
                 } else {
                     updateChatUnreadBadges();
@@ -2248,7 +2254,10 @@
                             adminChatMessages.sort((a, b) => (Number(a.createdAtMs) || 0) - (Number(b.createdAtMs) || 0));
                         }
                         if (isChatModalOpen) {
-                            renderAdminChatMessages();
+                            const sig = adminChatMessages.map(m => `${m.id}_${m.createdAtMs}`).join('|');
+                            if (sig !== lastRenderedChatSignature) {
+                                renderAdminChatMessages();
+                            }
                             markAdminChatAsSeen();
                         } else {
                             updateChatUnreadBadges();
@@ -2269,6 +2278,8 @@
             const container = document.getElementById('adminChatMessagesContainer');
             if (!container) return;
 
+            lastRenderedChatSignature = adminChatMessages.map(m => `${m.id}_${m.createdAtMs}`).join('|');
+
             if (!adminChatMessages || adminChatMessages.length === 0) {
                 container.innerHTML = `
                     <div class="h-full flex flex-col items-center justify-center text-center p-6 space-y-2 text-emerald-200/75">
@@ -2287,14 +2298,24 @@
                     ? 'bg-[#14532d] border-emerald-400/50 text-white mr-auto'
                     : 'bg-[#0e2e20] border-[#d4af37]/40 text-white ml-auto';
 
+                const isPlayingThis = activePlayingMsgId === msg.id;
                 const bodyHtml = msg.type === 'audio' && msg.audioUrl
                     ? `
-                        <div class="pt-1 space-y-1">
-                            <div class="text-[11px] text-amber-300 font-bold flex items-center gap-1">
-                                <span>🎙️ رسالة صوتية</span>
-                                ${msg.duration ? `<span dir="ltr">(${escapeHtml(msg.duration)})</span>` : ''}
+                        <div class="pt-1 space-y-2">
+                            <div class="bg-black/35 border border-amber-400/35 rounded-xl p-2.5 flex items-center gap-2.5">
+                                <button id="audioPlayBtn_${msg.id}" type="button" onclick="togglePlayVoiceMessage('${msg.id}')" class="w-10 h-10 rounded-full ${isPlayingThis ? 'bg-amber-500 text-[#0b351d]' : 'bg-emerald-500 hover:bg-emerald-400 text-[#061c12]'} font-black flex items-center justify-center text-base shadow shrink-0 cursor-pointer">
+                                    ${isPlayingThis ? '⏸' : '▶'}
+                                </button>
+                                <div class="flex-1 min-w-0 space-y-1">
+                                    <div class="flex items-center justify-between text-[11px] font-bold">
+                                        <span class="text-amber-300">🎙️ رسالة صوتية</span>
+                                        <span id="audioTime_${msg.id}" dir="ltr" class="font-mono text-emerald-200">${escapeHtml(msg.duration || '00:05')}</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+                                        <div id="audioBar_${msg.id}" class="h-full bg-[#f59e0b] rounded-full transition-all duration-150" style="width: 0%"></div>
+                                    </div>
+                                </div>
                             </div>
-                            <audio controls preload="metadata" playsinline src="${escapeHtml(msg.audioUrl)}" class="w-full h-10 rounded-lg"></audio>
                         </div>
                     `
                     : `<p class="text-xs sm:text-sm font-semibold leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.text || '')}</p>`;
@@ -2318,69 +2339,97 @@
             container.scrollTop = container.scrollHeight;
         }
 
-        async function pushChatMessageToCloud(msgObj) {
-            const baseUrl = getFirebaseBaseUrl();
-            if (!baseUrl) return false;
-            try {
-                const token = await getValidFirebaseIdToken();
-                const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
-                const res = await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json${authQuery}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(msgObj)
-                });
-                return res.ok;
-            } catch (_) {
-                return false;
+        function resetVoicePlayerUI(msgId, defaultDuration = '00:05') {
+            const btn = document.getElementById(`audioPlayBtn_${msgId}`);
+            const bar = document.getElementById(`audioBar_${msgId}`);
+            const timeEl = document.getElementById(`audioTime_${msgId}`);
+            if (btn) {
+                btn.textContent = '▶';
+                btn.className = 'w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-[#061c12] font-black flex items-center justify-center text-base shadow shrink-0 cursor-pointer';
             }
+            if (bar) bar.style.width = '0%';
+            if (timeEl) timeEl.textContent = defaultDuration;
         }
 
-        async function handleSendAdminTextMessage(e) {
-            e.preventDefault();
-            if (!isAdminMode || !currentAdminUser) return;
-            const input = document.getElementById('adminChatTextInput');
-            const text = (input?.value || '').trim();
-            if (!text) return;
+        function togglePlayVoiceMessage(msgId) {
+            const msg = adminChatMessages.find(m => m.id === msgId);
+            if (!msg || !msg.audioUrl) return;
 
-            input.value = '';
-            const msgObj = {
-                id: 'chat_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                senderId: currentAdminUser.id,
-                senderName: currentAdminUser.name,
-                senderRole: currentAdminUser.role,
-                type: 'text',
-                text,
-                timestamp: getFormattedNow(),
-                createdAtMs: Date.now()
+            if (activePlayingAudio && activePlayingMsgId === msgId) {
+                if (!activePlayingAudio.paused) {
+                    activePlayingAudio.pause();
+                    const btn = document.getElementById(`audioPlayBtn_${msgId}`);
+                    if (btn) btn.textContent = '▶';
+                } else {
+                    activePlayingAudio.play().catch(() => {});
+                    const btn = document.getElementById(`audioPlayBtn_${msgId}`);
+                    if (btn) btn.textContent = '⏸';
+                }
+                return;
+            }
+
+            if (activePlayingAudio) {
+                try { activePlayingAudio.pause(); } catch (_) {}
+                if (activePlayingMsgId) {
+                    const prevMsg = adminChatMessages.find(m => m.id === activePlayingMsgId);
+                    resetVoicePlayerUI(activePlayingMsgId, prevMsg?.duration || '00:05');
+                }
+                activePlayingAudio = null;
+                activePlayingMsgId = null;
+            }
+
+            const audio = new Audio();
+            audio.preload = 'auto';
+            audio.src = msg.audioUrl;
+            activePlayingAudio = audio;
+            activePlayingMsgId = msgId;
+
+            const btn = document.getElementById(`audioPlayBtn_${msgId}`);
+            const bar = document.getElementById(`audioBar_${msgId}`);
+            const timeEl = document.getElementById(`audioTime_${msgId}`);
+            if (btn) {
+                btn.textContent = '⏸';
+                btn.className = 'w-10 h-10 rounded-full bg-amber-500 text-[#0b351d] font-black flex items-center justify-center text-base shadow shrink-0 cursor-pointer';
+            }
+
+            audio.ontimeupdate = () => {
+                if (audio.duration && isFinite(audio.duration)) {
+                    const pct = Math.min(100, Math.round((audio.currentTime / audio.duration) * 100));
+                    if (bar) bar.style.width = `${pct}%`;
+                    if (timeEl) timeEl.textContent = formatDurationSecs(Math.floor(audio.currentTime));
+                }
             };
 
-            adminChatMessages.push(msgObj);
-            renderAdminChatMessages();
-            markAdminChatAsSeen();
+            audio.onended = () => {
+                resetVoicePlayerUI(msgId, msg.duration || '00:05');
+                activePlayingAudio = null;
+                activePlayingMsgId = null;
+            };
 
-            const ok = await pushChatMessageToCloud(msgObj);
-            if (!ok) {
-                showToast('تعذر إرسال الرسالة للسحابة، تحقق من الاتصال أو الصلاحيات', 'error');
-            }
-        }
+            audio.onerror = () => {
+                resetVoicePlayerUI(msgId, msg.duration || '00:05');
+                activePlayingAudio = null;
+                activePlayingMsgId = null;
+                showToast('تعذر تشغيل هذا المقطع الصوتي القديم، سجّل مقطعاً جديداً', 'error');
+            };
 
-        async function deleteAdminChatMessage(msgId) {
-            if (!isAdminMode) return;
-            const baseUrl = getFirebaseBaseUrl();
-            adminChatMessages = adminChatMessages.filter(m => m.id !== msgId);
-            renderAdminChatMessages();
-            if (!baseUrl) return;
-            try {
-                const token = await getValidFirebaseIdToken();
-                const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
-                await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json${authQuery}`, {
-                    method: 'DELETE'
-                });
-            } catch (_) {}
+            audio.play().catch(() => {
+                resetVoicePlayerUI(msgId, msg.duration || '00:05');
+                activePlayingAudio = null;
+                activePlayingMsgId = null;
+                showToast('اضغط مرة أخرى لتشغيل الصوت', 'info');
+            });
         }
+        // تسجيل صوتي نقي بصيغة WAV متوافقة 100% مع جميع الهواتف والمتصفحات
+        let pcmAudioCtx = null;
+        let pcmStream = null;
+        let pcmSource = null;
+        let pcmProcessor = null;
+        let pcmBuffers = [];
+        let isPcmRecording = false;
 
         async function toggleVoiceRecording() {
-            if (mediaRecorder && mediaRecorder.state === 'recording') {
+            if (isPcmRecording || (mediaRecorder && mediaRecorder.state === 'recording')) {
                 stopAndSendVoiceRecording();
                 return;
             }
@@ -2389,55 +2438,35 @@
                 return;
             }
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({
+                pcmStream = await navigator.mediaDevices.getUserMedia({
                     audio: {
                         echoCancellation: true,
                         noiseSuppression: true,
                         autoGainControl: true
                     }
                 });
-                audioChunks = [];
+
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                pcmAudioCtx = new AudioCtx();
+                if (pcmAudioCtx.state === 'suspended') {
+                    await pcmAudioCtx.resume();
+                }
+
+                pcmSource = pcmAudioCtx.createMediaStreamSource(pcmStream);
+                pcmProcessor = pcmAudioCtx.createScriptProcessor(4096, 1, 1);
+                pcmBuffers = [];
                 recordingSeconds = 0;
+                isPcmRecording = true;
 
-                const preferredTypes = [
-                    'audio/webm;codecs=opus',
-                    'audio/webm',
-                    'audio/mp4',
-                    'audio/ogg;codecs=opus',
-                    'audio/ogg'
-                ];
-                const supportedMime = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported)
-                    ? preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || ''
-                    : '';
-
-                mediaRecorder = supportedMime
-                    ? new MediaRecorder(stream, { mimeType: supportedMime })
-                    : new MediaRecorder(stream);
-
-                mediaRecorder.ondataavailable = (ev) => {
-                    if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+                pcmProcessor.onaudioprocess = (e) => {
+                    if (!isPcmRecording) return;
+                    const inputData = e.inputBuffer.getChannelData(0);
+                    pcmBuffers.push(new Float32Array(inputData));
                 };
 
-                mediaRecorder.onstop = async () => {
-                    stream.getTracks().forEach(t => t.stop());
-                    clearInterval(recordingInterval);
-                    document.getElementById('voiceRecordingBar')?.classList.add('hidden');
-                    document.getElementById('voiceRecordBtn')?.classList.remove('animate-pulse', 'bg-red-600');
+                pcmSource.connect(pcmProcessor);
+                pcmProcessor.connect(pcmAudioCtx.destination);
 
-                    if (audioChunks.length === 0 || recordingSeconds < 1) {
-                        if (recordingSeconds < 1 && audioChunks.length > 0) {
-                            showToast('مدة التسجيل قصيرة جداً، اضغط وتحدث لمدة ثانية على الأقل', 'info');
-                        }
-                        return;
-                    }
-                    const durationStr = formatDurationSecs(recordingSeconds);
-                    const finalMime = mediaRecorder.mimeType || supportedMime || 'audio/webm';
-                    const rawBlob = new Blob(audioChunks, { type: finalMime });
-                    const wavBlob = await convertAudioBlobToWav(rawBlob);
-                    await uploadAndSendVoiceBlob(wavBlob || rawBlob, durationStr, wavBlob ? 'wav' : 'webm');
-                };
-
-                mediaRecorder.start(250);
                 document.getElementById('voiceRecordingBar')?.classList.remove('hidden');
                 document.getElementById('voiceRecordBtn')?.classList.add('animate-pulse', 'bg-red-600');
                 document.getElementById('voiceRecordTimer').textContent = '00:00';
@@ -2454,173 +2483,90 @@
             }
         }
 
-        async function convertAudioBlobToWav(blob) {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return null;
-                const arrayBuf = await blob.arrayBuffer();
-                const ctx = new AudioCtx();
-                const audioBuf = await ctx.decodeAudioData(arrayBuf);
-                const numChannels = 1;
-                const sampleRate = Math.min(audioBuf.sampleRate, 22050);
-                const offlineCtx = new OfflineAudioContext(numChannels, Math.ceil(audioBuf.duration * sampleRate), sampleRate);
-                const src = offlineCtx.createBufferSource();
-                src.buffer = audioBuf;
-                src.connect(offlineCtx.destination);
-                src.start(0);
-                const rendered = await offlineCtx.startRendering();
-                const samples = rendered.getChannelData(0);
+        function encodePcmChunksToWavBlob(chunks, inputSampleRate) {
+            let totalLen = 0;
+            for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
+            if (totalLen === 0) return null;
 
-                const buffer = new ArrayBuffer(44 + samples.length * 2);
-                const view = new DataView(buffer);
-                const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
-
-                writeStr(0, 'RIFF');
-                view.setUint32(4, 36 + samples.length * 2, true);
-                writeStr(8, 'WAVE');
-                writeStr(12, 'fmt ');
-                view.setUint32(16, 16, true);
-                view.setUint16(20, 1, true);
-                view.setUint16(22, numChannels, true);
-                view.setUint32(24, sampleRate, true);
-                view.setUint32(28, sampleRate * numChannels * 2, true);
-                view.setUint16(32, numChannels * 2, true);
-                view.setUint16(34, 16, true);
-                writeStr(36, 'data');
-                view.setUint32(40, samples.length * 2, true);
-
-                let offset = 44;
-                for (let i = 0; i < samples.length; i++, offset += 2) {
-                    const s = Math.max(-1, Math.min(1, samples[i]));
-                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-                }
-                if (ctx.close) ctx.close().catch(() => {});
-                return new Blob([buffer], { type: 'audio/wav' });
-            } catch (_) {
-                return null;
+            const merged = new Float32Array(totalLen);
+            let pos = 0;
+            for (let i = 0; i < chunks.length; i++) {
+                merged.set(chunks[i], pos);
+                pos += chunks[i].length;
             }
+
+            const targetRate = 16000;
+            const ratio = inputSampleRate / targetRate;
+            const newLen = Math.max(1, Math.round(merged.length / ratio));
+            const resampled = new Float32Array(newLen);
+            for (let i = 0; i < newLen; i++) {
+                const idx = Math.min(merged.length - 1, Math.floor(i * ratio));
+                resampled[i] = merged[idx];
+            }
+
+            const buffer = new ArrayBuffer(44 + resampled.length * 2);
+            const view = new DataView(buffer);
+            const writeStr = (off, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + resampled.length * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, targetRate, true);
+            view.setUint32(28, targetRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, resampled.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < resampled.length; i++, offset += 2) {
+                const s = Math.max(-1, Math.min(1, resampled[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
         }
 
-        function stopAndSendVoiceRecording() {
-            if (mediaRecorder && mediaRecorder.state === 'recording') {
-                mediaRecorder.stop();
-            }
-        }
-
-        function cancelVoiceRecording() {
-            audioChunks = [];
-            recordingSeconds = 0;
-            if (mediaRecorder && mediaRecorder.state === 'recording') {
-                mediaRecorder.stop();
-            }
+        function cleanupPcmRecorder() {
+            isPcmRecording = false;
             clearInterval(recordingInterval);
             document.getElementById('voiceRecordingBar')?.classList.add('hidden');
             document.getElementById('voiceRecordBtn')?.classList.remove('animate-pulse', 'bg-red-600');
+            if (pcmProcessor) { try { pcmProcessor.disconnect(); } catch (_) {} pcmProcessor = null; }
+            if (pcmSource) { try { pcmSource.disconnect(); } catch (_) {} pcmSource = null; }
+            if (pcmStream) { try { pcmStream.getTracks().forEach(t => t.stop()); } catch (_) {} pcmStream = null; }
         }
 
-        function formatDurationSecs(sec) {
-            const m = String(Math.floor(sec / 60)).padStart(2, '0');
-            const s = String(sec % 60).padStart(2, '0');
-            return `${m}:${s}`;
-        }
+        async function stopAndSendVoiceRecording() {
+            if (!isPcmRecording) return;
+            const sampleRate = pcmAudioCtx ? pcmAudioCtx.sampleRate : 44100;
+            const capturedChunks = pcmBuffers.slice();
+            const secs = recordingSeconds;
+            cleanupPcmRecorder();
+            if (pcmAudioCtx) { try { await pcmAudioCtx.close(); } catch (_) {} pcmAudioCtx = null; }
 
-        async function uploadAndSendVoiceBlob(blob, durationStr, ext = 'wav') {
-            if (!currentAdminUser) return;
-            showToast('جاري رفع وإرسال الرسالة الصوتية...', 'info');
-
-            let audioUrl = null;
-            const cld = getCloudinaryConfig();
-            if (cld && cld.cloudName && cld.uploadPreset) {
-                try {
-                    const formData = new FormData();
-                    formData.append('file', blob, `voice_${Date.now()}.${ext}`);
-                    formData.append('upload_preset', cld.uploadPreset);
-                    formData.append('folder', 'sayaan-admin-voice');
-                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/auto/upload`, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    if (upRes.ok) {
-                        const upJson = await upRes.json();
-                        if (upJson && upJson.secure_url) audioUrl = upJson.secure_url;
-                    }
-                } catch (_) {}
-            }
-
-            if (!audioUrl) {
-                audioUrl = await new Promise((resolve) => {
-                    const r = new FileReader();
-                    r.onload = (e) => resolve(e.target.result);
-                    r.onerror = () => resolve(null);
-                    r.readAsDataURL(blob);
-                });
-            }
-
-            if (!audioUrl) {
-                showToast('تعذر تجهيز التسجيل الصوتي', 'error');
+            if (secs < 1 || capturedChunks.length === 0) {
+                showToast('مدة التسجيل قصيرة جداً، اضغط وتحدث لمدة ثانية على الأقل', 'info');
                 return;
             }
-
-            const msgObj = {
-                id: 'chat_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                senderId: currentAdminUser.id,
-                senderName: currentAdminUser.name,
-                senderRole: currentAdminUser.role,
-                type: 'audio',
-                audioUrl,
-                duration: durationStr,
-                timestamp: getFormattedNow(),
-                createdAtMs: Date.now()
-            };
-
-            adminChatMessages.push(msgObj);
-            renderAdminChatMessages();
-            markAdminChatAsSeen();
-
-            const ok = await pushChatMessageToCloud(msgObj);
-            if (ok) showToast('✓ تم إرسال الرسالة الصوتية للمشرفين', 'success');
+            const wavBlob = encodePcmChunksToWavBlob(capturedChunks, sampleRate);
+            if (!wavBlob) {
+                showToast('تعذر التقاط الصوت من المايكروفون', 'error');
+                return;
+            }
+            await uploadAndSendVoiceBlob(wavBlob, formatDurationSecs(secs), 'wav');
         }
 
-        async function processAndUploadReceipt(file) {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = async (ev) => {
-                    const base64Data = ev.target.result;
-                    const cld = getCloudinaryConfig();
-                    if (cld && cld.cloudName && cld.uploadPreset) {
-                        try {
-                            const formData = new FormData();
-                            formData.append('file', base64Data);
-                            formData.append('upload_preset', cld.uploadPreset);
-                            if (cld.folder) formData.append('folder', cld.folder);
-                            const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/image/upload`, {
-                                method: 'POST',
-                                body: formData
-                            });
-                            if (upRes.ok) {
-                                const upJson = await upRes.json();
-                                if (upJson && upJson.secure_url) {
-                                    resolve(upJson.secure_url);
-                                    return;
-                                }
-                            }
-                        } catch (_) {}
-                    }
-                    resolve(base64Data);
-                };
-                reader.onerror = () => resolve(null);
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function saveFirebaseConfigAndSync() {
-            const url = (document.getElementById('firebaseUrlInput')?.value || '').trim().replace(/\/+$/, '');
-            const apiKey = (document.getElementById('firebaseApiKeyInput')?.value || '').trim();
-            if (url) safeStorageSet(FB_URL_KEY, url);
-            if (apiKey) safeStorageSet(FB_API_KEY_STORAGE, apiKey);
-            closeModal('firebaseConfigModal');
-            fetchFromFirebase(true);
-            startFirebaseLiveStream();
+        function cancelVoiceRecording() {
+            pcmBuffers = [];
+            recordingSeconds = 0;
+            cleanupPcmRecorder();
+            if (pcmAudioCtx) { try { pcmAudioCtx.close(); } catch (_) {} pcmAudioCtx = null; }
         }
 
         function openCloudinarySettingsModal() {
