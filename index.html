@@ -3712,43 +3712,108 @@
             container.innerHTML = visibleCases.map((c, caseIndex) => {
                 const target = Number(c.targetAmount) || 1;
                 const collected = Number(c.collectedAmount) || 0;
+                const remaining = Math.max(0, target - collected);
                 const pct = Math.min(100, Math.round((collected / target) * 100));
                 const isCompleted = collected >= target;
 
                 const comments = Array.isArray(c.comments) ? c.comments : [];
                 const activePalette = cardThemes[caseIndex % cardThemes.length];
                 const caseDonors = appState.transactions.filter(tx => tx.targetType === 'case' && tx.targetId === c.id);
-                const hasMoreThanFourDonors = caseDonors.length > 4;
 
                 return `
-                    <article class="${activePalette.frame} rounded-3xl p-5 space-y-4 transition-all">
-                        ${(isCompleted || isAdminMode) ? `
-                            <div class="space-y-2.5">
-                                ${isCompleted ? `<div class="flex justify-start"><span class="bg-[#114b29] text-[#f59e0b] font-extrabold text-xs px-3.5 py-1 rounded-full border border-[#d4af37]">🔒 ملف مغلق • تم السداد بالكامل</span></div>` : ''}
-                                ${isAdminMode ? `
-                                    <div class="grid grid-cols-3 gap-2 w-full">
-                                        ${!isCompleted ? `<button type="button" onclick="openDisburseModal('${c.id}')" class="w-full h-10 px-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs cursor-pointer">💰 صرف</button>` : ''}
-                                        ${isCompleted ? `<button type="button" onclick="printCompletedCaseStatement('${c.id}')" class="w-full h-10 px-2 bg-[#114b29] hover:bg-[#0d3b20] text-white border border-[#d4af37] font-extrabold rounded-xl text-xs cursor-pointer">🖨️ طباعة</button>` : ''}
-                                        <button type="button" onclick="openCaseModal('${c.id}')" class="w-full h-10 px-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold rounded-xl text-xs cursor-pointer">✏️ تعديل</button>
-                                        <button type="button" onclick="confirmDeleteCase('${c.id}')" class="w-full h-10 px-2 bg-red-100 hover:bg-red-200 text-red-900 border border-red-300 font-extrabold rounded-xl text-xs cursor-pointer">🗑️ حذف</button>
-                                    </div>
-                                ` : ''}
-                            </div>
-                        ` : ''}
+                    <article class="${activePalette.frame} rounded-3xl p-5 space-y-4 transition-all flex flex-col justify-between">
+                        <div class="space-y-3.5">
+                            ${(isCompleted || isAdminMode) ? `
+                                <div class="space-y-2.5">
+                                    ${isCompleted ? `<div class="flex justify-start"><span class="bg-[#114b29] text-[#f59e0b] font-extrabold text-xs px-3.5 py-1 rounded-full border border-[#d4af37]">🔒 ملف مغلق • تم السداد بالكامل</span></div>` : ''}
+                                    ${isAdminMode ? `
+                                        <div class="grid grid-cols-3 gap-2 w-full">
+                                            ${!isCompleted ? `<button type="button" onclick="openDisburseModal('${c.id}')" class="w-full h-10 px-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs cursor-pointer">💰 صرف</button>` : ''}
+                                            ${isCompleted ? `<button type="button" onclick="printCompletedCaseStatement('${c.id}')" class="w-full h-10 px-2 bg-[#114b29] hover:bg-[#0d3b20] text-white border border-[#d4af37] font-extrabold rounded-xl text-xs cursor-pointer">🖨️ طباعة</button>` : ''}
+                                            <button type="button" onclick="openCaseModal('${c.id}')" class="w-full h-10 px-2 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold rounded-xl text-xs cursor-pointer">✏️ تعديل</button>
+                                            <button type="button" onclick="confirmDeleteCase('${c.id}')" class="w-full h-10 px-2 bg-red-100 hover:bg-red-200 text-red-900 border border-red-300 font-extrabold rounded-xl text-xs cursor-pointer">🗑️ حذف</button>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
 
-                        <!-- زر أضف ملاحظة بنفس الشكل والحجم يفتح نافذة مستقلة داخل إطار الموقع -->
-                        <div class="space-y-2">
+                            <!-- رأس البطاقة: نوع الحالة وتاريخ الإدراج -->
+                            <div class="${activePalette.headerBg} border rounded-2xl p-3 flex items-center justify-between gap-2">
+                                <span class="${activePalette.catBadge} border text-xs font-black px-3 py-1 rounded-xl shadow-2xs">
+                                    ${escapeHtml(c.category || 'حالة تكافلية')}
+                                </span>
+                                <span dir="ltr" class="text-[11px] font-bold text-gray-600 bg-white/80 px-2.5 py-0.5 rounded-lg border border-gray-200">
+                                    📅 ${escapeHtml(c.createdAt || '')}
+                                </span>
+                            </div>
+
+                            <!-- اسم الحالة ووصفها -->
+                            <div class="space-y-1.5">
+                                <h3 class="text-base sm:text-lg font-black ${activePalette.titleColor} leading-snug">
+                                    ${escapeHtml(c.title)}
+                                </h3>
+                                <p class="text-xs sm:text-sm text-gray-700 font-semibold leading-relaxed">
+                                    ${escapeHtml(c.description || '')}
+                                </p>
+                            </div>
+
+                            <!-- القيمة المطلوبة والمغطاة والمتبقية -->
+                            <div class="grid grid-cols-3 gap-2 text-center bg-white/90 border border-emerald-200/80 rounded-2xl p-2.5 shadow-2xs">
+                                <div class="bg-amber-50/80 rounded-xl p-2">
+                                    <div class="text-[10px] sm:text-[11px] font-bold text-amber-900">القيمة المطلوبة</div>
+                                    <div class="text-xs sm:text-sm font-black text-amber-950 mt-0.5">${formatNumber(target)} د.ل</div>
+                                </div>
+                                <div class="bg-emerald-50/80 rounded-xl p-2">
+                                    <div class="text-[10px] sm:text-[11px] font-bold text-emerald-900">تم تغطيته</div>
+                                    <div class="text-xs sm:text-sm font-black text-emerald-800 mt-0.5">${formatNumber(collected)} د.ل</div>
+                                </div>
+                                <div class="bg-gray-50 rounded-xl p-2">
+                                    <div class="text-[10px] sm:text-[11px] font-bold text-gray-600">المتبقي</div>
+                                    <div class="text-xs sm:text-sm font-black text-gray-900 mt-0.5">${formatNumber(remaining)} د.ل</div>
+                                </div>
+                            </div>
+
+                            <!-- شريط نسبة التغطية -->
+                            <div class="space-y-1.5 bg-white/80 border border-gray-200/80 rounded-2xl p-3">
+                                <div class="flex items-center justify-between text-xs font-extrabold">
+                                    <span class="text-[#114b29]">نسبة تغطية الحالة (${caseDonors.length} مساهمة)</span>
+                                    <span class="bg-[#114b29] text-[#f59e0b] px-2.5 py-0.5 rounded-full font-black" dir="ltr">%${pct}</span>
+                                </div>
+                                <div class="w-full h-3.5 bg-gray-200 rounded-full overflow-hidden relative shadow-inner">
+                                    <div class="h-full bg-gradient-to-l from-[#114b29] via-[#10b981] to-[#f59e0b] rounded-full transition-all duration-500 relative overflow-hidden" style="width: ${pct}%">
+                                        <div class="progress-shimmer-wave"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- معاينة مختصرة للملاحظات على الحالة -->
+                            ${comments.length > 0 ? `
+                                <div onclick="openCaseNotesModal('${c.id}')" class="bg-amber-50/70 hover:bg-amber-100/70 border border-amber-300/80 rounded-2xl p-2.5 text-xs space-y-1 cursor-pointer transition">
+                                    <div class="flex items-center justify-between font-extrabold text-amber-950">
+                                        <span>💬 آخر ملاحظة (${comments.length} ملاحظات)</span>
+                                        <span class="text-[11px] text-[#114b29] underline">عرض الكل</span>
+                                    </div>
+                                    <p class="text-gray-800 font-semibold truncate">
+                                        <strong class="text-[#114b29]">${escapeHtml(comments[comments.length - 1].author || 'زائر')}:</strong>
+                                        ${escapeHtml(comments[comments.length - 1].reason || comments[comments.length - 1].text || '')}
+                                    </p>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- الأزرار السفلية في نهاية بطاقة الحالة -->
+                        <div class="space-y-2.5 pt-2 border-t border-emerald-200/70">
                             <button type="button" onclick="openCaseNotesModal('${c.id}')" class="w-full h-11 bg-[#b87409] hover:bg-[#9c6106] active:scale-[0.99] text-white font-extrabold rounded-2xl shadow border border-amber-300/40 text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                                 <span>💬</span>
                                 <span>أضف ملاحظة (${comments.length})</span>
                             </button>
-                        </div>
 
-                        ${!isCompleted ? `
-                            <button type="button" onclick="openDonateModal('${c.id}')" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-2xl shadow text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-                                <span>+ ساهم في تغطية هذه الحالة</span>
-                            </button>
-                        ` : ''}
+                            ${!isCompleted ? `
+                                <button type="button" onclick="openDonateModal('${c.id}')" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-2xl shadow text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                    <span>+ ساهم في تغطية هذه الحالة</span>
+                                </button>
+                            ` : ''}
+                        </div>
                     </article>
                 `;
             }).join('');
