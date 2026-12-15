@@ -3507,10 +3507,16 @@
             let directCaseContributions = 0;
             let generalContributions = 0;
             let fundDisbursementsToCases = 0;
+            let surplusAddedToGeneral = 0;
 
             for (const tx of transactions) {
                 const amt = Number(tx.amount) || 0;
                 if (amt <= 0) continue;
+
+                const txSurplus = Number(tx.surplusAmount) || 0;
+                if (txSurplus > 0) {
+                    surplusAddedToGeneral += txSurplus;
+                }
 
                 if (isFundDisbursementRecord(tx)) {
                     fundDisbursementsToCases += amt;
@@ -3520,7 +3526,7 @@
                 } else {
                     totalContributions += amt;
                     if (tx.targetType === 'case') {
-                        directCaseContributions += amt;
+                        directCaseContributions += Math.max(0, amt - txSurplus);
                     } else {
                         generalContributions += amt;
                     }
@@ -3533,9 +3539,10 @@
 
             return {
                 totalContributions,
-                generalContributions,
+                generalContributions: generalContributions + surplusAddedToGeneral,
                 directCaseContributions,
                 fundDisbursementsToCases,
+                surplusAddedToGeneral,
                 totalCasesCollected,
                 completedCasesCount,
                 availableBalance
@@ -3682,13 +3689,12 @@
                             </div>
 
                             <h3 class="text-base sm:text-lg font-extrabold text-[#114b29] leading-snug">${escapeHtml(c.title)}</h3>
-                            <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(c.description)}</p>
+                            <p class="text-[18px] text-gray-700 leading-relaxed">${escapeHtml(c.description)}</p>
 
                             <div class="bg-[#f8faf9] rounded-2xl p-3.5 border border-gray-100 space-y-2">
                                 <div class="flex items-center justify-between text-xs font-bold">
                                     <span class="text-gray-600">المطلوب: <strong class="text-gray-900">${formatMoney(target)} د.ل</strong></span>
                                     <span class="text-emerald-700">المغطى: <strong>${formatMoney(collected)} د.ل</strong></span>
-                                    <span class="text-amber-700">المتبقي: <strong>${formatMoney(remaining)} د.ل</strong></span>
                                 </div>
                                 <div class="relative w-full h-3.5 bg-gray-200 rounded-full overflow-visible">
                                     <div class="relative h-full rounded-full transition-all duration-500 overflow-hidden ${isCompleted ? 'bg-emerald-600' : 'bg-gradient-to-l from-[#114b29] via-[#10b981] to-[#f59e0b]'}" style="width: ${pct}%">
@@ -5266,4 +5272,3 @@
     </script>
 </body>
 </html>
-```
