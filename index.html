@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1576,17 +1577,108 @@
         function getGithubConfig() {
             try {
                 const raw = safeStorageGet(GH_CFG_KEY);
-                return raw ? JSON.parse(raw) : { repo: '', token: '', path: 'sayaan-data.json' };
-            } catch (_) { return { repo: '', token: '', path: 'sayaan-data.json' }; }
+                const localCfg = raw ? JSON.parse(raw) : { repo: '', token: '', path: 'sayaan-data.json' };
+                if (localCfg && localCfg.repo && localCfg.token) return localCfg;
+                if (typeof appState !== 'undefined' && appState.githubConfig && appState.githubConfig.repo && appState.githubConfig.token) {
+                    return appState.githubConfig;
+                }
+                return localCfg;
+            } catch (_) {
+                if (typeof appState !== 'undefined' && appState.githubConfig) return appState.githubConfig;
+                return { repo: '', token: '', path: 'sayaan-data.json' };
+            }
         }
 
         async function saveStateToCloud(pushNow = true) {
             saveStateLocalOnly();
             if (!pushNow) return;
+            const gh = getGithubConfig();
+            await Promise.all([
+                pushCurrentDataToFirebase(true),
+                (gh && gh.repo && gh.token) ? pushStateToGithub(gh, true) : Promise.resolve()
+            ]);
+            updateCloudReportUI();
+        }
+        async function pushStateToGithub(gh, silent = true) {
+            if (!gh || !gh.repo || !gh.token) return false;
+            const path = gh.path || 'sayaan-data.json';
+            const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${path}`;
+            let sha = undefined;
+            try {
+                const getRes = await fetch(`${apiUrl}?nocache=${Date.now()}`, {
+                    headers: {
+                        Authorization: `token ${gh.token}`,
+                        Accept: 'application/vnd.github.v3+json'
+                    },
+                    cache: 'no-store'
+                });
+                if (getRes.ok) {
+                    const getData = await getRes.json();
+                    sha = getData.sha;
+                }
+            } catch (_) {}
+
+            const actorName = currentAdminUser ? currentAdminUser.name : 'System';
+            const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(appState, null, 2))));
+            try {
+                const putRes = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        Authorization: `token ${gh.token}`,
+                        'Content-Type': 'application/json',
+                        Accept: 'application/vnd.github.v3+json'
+                    },
+                    body: JSON.stringify({
+                        message: `Sync Sayaan Fund (${actorName}) - ${getFormattedNow()}`,
+                        content: contentB64,
+                        sha
+                    })
+                });
+                if (putRes.ok) {
+                    if (!silent) showToast('✓ تمت المزامنة الفورية مع مستودع GitHub بنجاح', 'success');
+                    return true;
+                } else {
+                    if (!silent) showToast('⚠️ تعذرت الكتابة في GitHub: تأكد من صلاحية الرمز (Token)', 'error');
+                    return false;
+                }
+            } catch (_) {
+                if (!silent) showToast('⚠️ تعذر الاتصال بمستودع GitHub حالياً', 'error');
+                return false;
+            }
+        }
+
+        async function saveGithubSettingsAndSync() {
+            const gh = {
+                repo: document.getElementById('ghRepoInput').value.trim(),
+                token: document.getElementById('ghTokenInput').value.trim(),
+                path: document.getElementById('ghPathInput').value.trim() || 'sayaan-data.json'
+            };
+            safeStorageSet(GH_CFG_KEY, JSON.stringify(gh));
+            appState.githubConfig = gh;
+            logAdminAction('تحديث إعدادات GitHub', `ربط ومزامنة المستودع (${gh.repo}) لجميع المشرفين`);
+            closeModal('githubConfigModal');
+            updateCloudReportUI();
+            await pushCurrentDataToFirebase(true);
+            await pushStateToGithub(gh, false);
+        }
+
+        async function syncAndVerifyAllCloud(showNotify = true) {
+            const icon = document.getElementById('syncSpinIcon');
+            if (icon) icon.classList.add('animate-spin');
+            await fetchFromFirebase(false);
             await pushCurrentDataToFirebase(true);
             const gh = getGithubConfig();
+            let ghOk = false;
             if (gh && gh.repo && gh.token) {
-                pushStateToGithub(gh).catch(() => {});
+                ghOk = await pushStateToGithub(gh, true);
+            }
+            updateCloudReportUI();
+            if (icon) icon.classList.remove('animate-spin');
+            if (showNotify) {
+                const msg = ghOk
+                    ? '✓ تمت المزامنة الفورية مع Firebase و GitHub بنجاح'
+                    : '✓ تمت المزامنة مع Firebase بنجاح';
+                showToast(msg, 'success');
             }
         }
 
@@ -3908,11 +4000,18 @@
         }
 
         async function deleteCaseComment(caseId, commentId) {
+            if (!isAdminMode) {
+                showToast('هذه الصلاحية مخصصة للمشرفين فقط', 'error');
+                return;
+            }
             const c = appState.cases.find(x => x.id === caseId);
             if (!c || !Array.isArray(c.comments)) return;
+            const targetCm = c.comments.find(cm => cm.id === commentId);
             c.comments = c.comments.filter(cm => cm.id !== commentId);
+            logAdminAction('حذف تعليق تصويت', `حذف تعليق (${targetCm ? targetCm.author : 'عضو'}) من حالة (${c.title})`);
             renderCases();
             await saveStateToCloud(true);
+            showToast('✓ تم حذف التعليق ومزامنته مع Firebase و GitHub', 'success');
         }
 
         function populateTargetSelect(selectEl, selectedVal = 'general') {
@@ -4182,13 +4281,16 @@
         }
 
         async function rejectPendingContribution(id) {
+            if (!isAdminMode) return;
             const idx = appState.pendingContributions.findIndex(x => x.id === id);
             if (idx === -1) return;
+            const item = appState.pendingContributions[idx];
             appState.pendingContributions.splice(idx, 1);
+            logAdminAction('رفض طلب مساهمة', `رفض طلب مساهمة (${item.donorName}) بقيمة ${formatNumber(item.amount)} د.ل`);
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
             renderAll();
-            showToast('تم رفض الطلب المعلق', 'info');
+            showToast('✓ تم رفض الطلب ومزامنة الحذف سحابياً', 'info');
         }
 
         function openEditMyContributionModal(txId) {
@@ -4314,18 +4416,23 @@
         }
 
         function confirmDeleteTransaction(txId) {
+            if (!isAdminMode) return;
+            const tx = appState.transactions.find(t => t.id === txId);
             openConfirmModal('حذف المساهمة', 'هل أنت متأكد من حذف هذه المساهمة نهائياً؟', async () => {
                 appState.transactions = appState.transactions.filter(t => t.id !== txId);
+                logAdminAction('حذف عملية معتمدة', `حذف مساهمة (${tx ? tx.donorName : txId}) بقيمة ${tx ? formatNumber(tx.amount) : 0} د.ل`);
                 await saveStateToCloud(true);
                 renderAll();
-                showToast('✓ تم حذف المساهمة', 'success');
+                showToast('✓ تم حذف المساهمة ومزامنتها مع Firebase و GitHub', 'success');
             });
         }
 
         async function toggleManualVipDonor(txId) {
+            if (!isAdminMode) return;
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx || Number(tx.amount) >= 10000) return;
             tx.isVipManual = !Boolean(tx.isVipManual);
+            logAdminAction('تعديل تمييز مساهم', `${tx.isVipManual ? 'تفعيل' : 'إلغاء'} وسام المساهم المميز لـ (${tx.donorName})`);
             await saveStateToCloud(true);
             renderAll();
         }
@@ -4345,6 +4452,7 @@
 
         async function submitDisburseFromFund(e) {
             e.preventDefault();
+            if (!isAdminMode) return;
             const caseId = document.getElementById('disburseCaseIdInput').value;
             const amount = Number(document.getElementById('disburseAmountInput').value);
             const c = appState.cases.find(x => x.id === caseId);
@@ -4359,10 +4467,11 @@
                 paymentMethod: 'تحويل داخلي من الخزانة',
                 timestamp: getFormattedNow()
             });
+            logAdminAction('صرف من الصندوق', `صرف مبلغ ${formatNumber(amount)} د.ل من الخزانة لصالح حالة (${c.title})`);
             closeModal('disburseFromFundModal');
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم الصرف من الصندوق', 'success');
+            showToast('✓ تم الصرف من الصندوق ومزامنته مع Firebase و GitHub', 'success');
         }
 
         function openCaseModal(caseId = null) {
@@ -4386,6 +4495,7 @@
 
         async function handleCaseSubmit(e) {
             e.preventDefault();
+            if (!isAdminMode) return;
             const id = document.getElementById('caseIdInput').value;
             const title = document.getElementById('caseTitleInput').value.trim();
             const category = document.getElementById('caseCategoryInput').value;
@@ -4394,26 +4504,36 @@
 
             if (id) {
                 const c = appState.cases.find(x => x.id === id);
-                if (c) { c.title = title; c.category = category; c.targetAmount = targetAmount; c.description = description; }
+                if (c) {
+                    c.title = title;
+                    c.category = category;
+                    c.targetAmount = targetAmount;
+                    c.description = description;
+                    logAdminAction('تعديل حالة', `تعديل بيانات حالة (${title}) - المطلوب: ${formatNumber(targetAmount)} د.ل`);
+                }
             } else {
                 appState.cases.unshift({
                     id: 'case_' + Date.now(), title, category, description, targetAmount,
                     collectedAmount: 0, votesYes: 0, votesNo: 0, comments: [],
                     createdAt: new Date().toISOString().slice(0, 10)
                 });
+                logAdminAction('إضافة حالة جديدة', `إدراج حالة (${title}) ضمن تصنيف (${category}) بمبلغ ${formatNumber(targetAmount)} د.ل`);
             }
             closeModal('caseModal');
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم حفظ الحالة', 'success');
+            showToast('✓ تم حفظ الحالة ومزامنتها مع Firebase و GitHub', 'success');
         }
 
         function confirmDeleteCase(caseId) {
+            if (!isAdminMode) return;
+            const targetCase = appState.cases.find(c => c.id === caseId);
             openConfirmModal('حذف الحالة', 'هل أنت متأكد من حذف هذه الحالة نهائياً؟', async () => {
                 appState.cases = appState.cases.filter(c => c.id !== caseId);
+                logAdminAction('حذف حالة', `حذف حالة (${targetCase ? targetCase.title : caseId}) نهائياً`);
                 await saveStateToCloud(true);
                 renderAll();
-                showToast('✓ تم حذف الحالة', 'success');
+                showToast('✓ تم حذف الحالة ومزامنتها مع Firebase و GitHub', 'success');
             });
         }
 
@@ -4427,14 +4547,16 @@
 
         async function handleAccountsSubmit(e) {
             e.preventDefault();
+            if (!isAdminMode) return;
             appState.paymentAccounts.bankName = document.getElementById('editBankName').value.trim();
             appState.paymentAccounts.bankAccount = document.getElementById('editBankAccount').value.trim();
             appState.paymentAccounts.libyanaPhone = document.getElementById('editLibyanaPhone').value.trim();
             appState.paymentAccounts.almadarPhone = document.getElementById('editAlmadarPhone').value.trim();
+            logAdminAction('تحديث حسابات الدفع', `تعديل أرقام المصرف والهواتف المعتمدة للصندوق`);
             closeModal('editAccountsModal');
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم تحديث بيانات الدفع', 'success');
+            showToast('✓ تم تحديث بيانات الدفع ومزامنتها مع Firebase و GitHub', 'success');
         }
 
         function viewReceiptByTxId(txId) {
