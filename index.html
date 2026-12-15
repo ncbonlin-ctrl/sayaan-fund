@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1853,10 +1854,11 @@
                 const token = await getValidFirebaseIdToken();
                 const authQuery = token ? `auth=${encodeURIComponent(token)}&` : '';
 
-                const [publicRes, stateRes, pendingRes] = await Promise.all([
+                const [publicRes, stateRes, pendingRes, votesRes] = await Promise.all([
                     fetch(`${baseUrl}/sayaan_public_feed.json?nocache=${Date.now()}`, fetchOpts).catch(() => null),
                     fetch(`${baseUrl}/sayaan_fund_state.json?${authQuery}nocache=${Date.now()}`, fetchOpts).catch(() => null),
-                    fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, fetchOpts).catch(() => null)
+                    fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, fetchOpts).catch(() => null),
+                    fetch(`${baseUrl}/sayaan_votes.json?nocache=${Date.now()}`, fetchOpts).catch(() => null)
                 ]);
 
                 let cloudData = null;
@@ -1875,6 +1877,14 @@
                     }
                 }
 
+                let cloudVotesByCase = {};
+                if (votesRes && votesRes.ok) {
+                    const vData = await votesRes.json().catch(() => null);
+                    if (vData && typeof vData === 'object') {
+                        cloudVotesByCase = vData;
+                    }
+                }
+
                 let cloudPendingItems = [];
                 if (pendingRes && pendingRes.ok) {
                     const pData = await pendingRes.json().catch(() => null);
@@ -1885,13 +1895,40 @@
                     }
                 }
 
+                const mergeCaseCommentsWithVotes = (casesList) => {
+                    if (!Array.isArray(casesList)) return [];
+                    const deletedSet = new Set([
+                        ...(Array.isArray(appState.deletedIds) ? appState.deletedIds : []),
+                        ...(Array.isArray(cloudData?.deletedIds) ? cloudData.deletedIds : [])
+                    ]);
+                    return casesList.map(c => {
+                        const existingLocal = (appState.cases || []).find(x => x.id === c.id);
+                        const baseComments = Array.isArray(c.comments) ? c.comments : [];
+                        const localComments = Array.isArray(existingLocal?.comments) ? existingLocal.comments : [];
+                        const votesMap = cloudVotesByCase && cloudVotesByCase[c.id] && typeof cloudVotesByCase[c.id] === 'object'
+                            ? Object.values(cloudVotesByCase[c.id])
+                            : [];
+                        const byId = new Map();
+                        [...baseComments, ...localComments, ...votesMap].forEach(cm => {
+                            if (!cm || !cm.text) return;
+                            const key = cm.id || `${cm.author || ''}|${cm.text}|${cm.time || ''}`;
+                            if (cm.id && deletedSet.has(cm.id)) return;
+                            if (!byId.has(key)) byId.set(key, cm);
+                        });
+                        const mergedComments = Array.from(byId.values()).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+                        return { ...c, comments: mergedComments };
+                    });
+                };
+
                 if (cloudData && Array.isArray(cloudData.cases)) {
                     const mergedDeletedSet = new Set([
                         ...(Array.isArray(appState.deletedIds) ? appState.deletedIds : []),
                         ...(Array.isArray(cloudData.deletedIds) ? cloudData.deletedIds : [])
                     ]);
 
-                    const effectiveCloudCases = cloudData.cases.filter(c => c && c.id && !mergedDeletedSet.has(c.id));
+                    const effectiveCloudCases = mergeCaseCommentsWithVotes(
+                        cloudData.cases.filter(c => c && c.id && !mergedDeletedSet.has(c.id))
+                    );
                     const effectiveCloudTxs = Array.isArray(cloudData.transactions)
                         ? cloudData.transactions.filter(t => t && t.id && !mergedDeletedSet.has(t.id))
                         : appState.transactions;
@@ -1907,11 +1944,13 @@
 
                     const cloudCasesSignature = JSON.stringify(effectiveCloudCases.map(c => ({
                         id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
-                        votesYes: c.votesYes, votesNo: c.votesNo, commentsLen: (c.comments || []).length
+                        votesYes: c.votesYes, votesNo: c.votesNo,
+                        commentsSig: (c.comments || []).map(x => x.id || x.text).join(',')
                     })));
                     const localCasesSignature = JSON.stringify((appState.cases || []).map(c => ({
                         id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
-                        votesYes: c.votesYes, votesNo: c.votesNo, commentsLen: (c.comments || []).length
+                        votesYes: c.votesYes, votesNo: c.votesNo,
+                        commentsSig: (c.comments || []).map(x => x.id || x.text).join(',')
                     })));
                     const hasDifferentCases = cloudCasesSignature !== localCasesSignature;
                     const cloudLogs = Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : [];
@@ -3986,6 +4025,7 @@
             const c = appState.cases.find(x => x.id === caseId);
             if (!c || !Array.isArray(c.comments) || !c.comments[index]) return;
             const removed = c.comments[index];
+            if (removed.id) markRecordAsDeleted(removed.id);
             c.comments.splice(index, 1);
             logAdminAction('حذف ملاحظة حالة', `حذف ملاحظة (${removed.author || 'مستخدم'}) من الحالة (${c.title})`);
             await saveStateToCloud(true);
