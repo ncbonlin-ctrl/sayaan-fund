@@ -1213,16 +1213,19 @@
             <!-- نموذج إضافة ملاحظة جديدة -->
             <form id="caseNotesModalForm" onsubmit="submitCaseNoteFromModal(event)" class="bg-white p-3.5 border-t border-emerald-200 space-y-2 shrink-0">
                 <input id="caseNotesModalCaseId" type="hidden">
-                <input id="caseNotesModalAuthor" type="text" maxlength="40" oninput="stripDigitsFromInput(this)" placeholder="اسمك (اختياري - بدون أرقام)" class="w-full h-10 bg-gray-50 border border-gray-300 rounded-xl px-3 text-xs font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 text-[11px] font-extrabold text-[#114b29]">
+                    <span>👤 اسمك في الدردشة الجماعية:</span>
+                    <span id="caseNotesCurrentAliasBadge" class="bg-[#114b29] text-[#f59e0b] px-2.5 py-0.5 rounded-lg font-black">زائر_100</span>
+                </div>
                 <div class="space-y-1">
-                    <textarea id="caseNotesModalText" rows="2" maxlength="200" required oninput="handleModalCaseNoteInput(this)" placeholder="اكتب ملاحظتك هنا (بحد أقصى 200 حرف وبدون أرقام)..." class="w-full bg-gray-50 border border-gray-300 rounded-xl p-2.5 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#114b29]"></textarea>
+                    <textarea id="caseNotesModalText" rows="2" maxlength="200" required oninput="handleModalCaseNoteInput(this)" placeholder="اكتب رسالتك في الدردشة الجماعية هنا (بحد أقصى 200 حرف وبدون أرقام)..." class="w-full bg-gray-50 border border-gray-300 rounded-xl p-2.5 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#114b29]"></textarea>
                     <div class="flex items-center justify-between text-[11px] font-bold px-1">
-                        <span class="text-amber-800">🚫 يُمنع إدخال الأرقام • تظهر فوراً في جميع المتصفحات</span>
+                        <span class="text-amber-800">🚫 يُمنع إدخال الأرقام • تُضاف وتُزامن في الخلفية فوراً</span>
                         <span id="caseNotesModalCounter" dir="ltr" class="text-emerald-800 font-mono">0 / 200</span>
                     </div>
                 </div>
                 <button type="submit" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
-                    إرسال الملاحظة ونشرها فوراً
+                    إرسال في الدردشة الجماعية
                 </button>
             </form>
         </div>
@@ -1462,6 +1465,17 @@
                 safeStorageSet(key, vid);
             }
             return vid;
+        }
+
+        function getVisitorShortAlias() {
+            const key = 'sayaan_visitor_short_alias_v1';
+            let alias = safeStorageGet(key);
+            if (!alias) {
+                const num = Math.floor(100 + Math.random() * 900);
+                alias = `زائر_${num}`;
+                safeStorageSet(key, alias);
+            }
+            return alias;
         }
 
         function getAdminUsersList() {
@@ -3785,20 +3799,6 @@
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- معاينة مختصرة للملاحظات على الحالة -->
-                            ${comments.length > 0 ? `
-                                <div onclick="openCaseNotesModal('${c.id}')" class="bg-amber-50/70 hover:bg-amber-100/70 border border-amber-300/80 rounded-2xl p-2.5 text-xs space-y-1 cursor-pointer transition">
-                                    <div class="flex items-center justify-between font-extrabold text-amber-950">
-                                        <span>💬 آخر ملاحظة (${comments.length} ملاحظات)</span>
-                                        <span class="text-[11px] text-[#114b29] underline">عرض الكل</span>
-                                    </div>
-                                    <p class="text-gray-800 font-semibold truncate">
-                                        <strong class="text-[#114b29]">${escapeHtml(comments[comments.length - 1].author || 'زائر')}:</strong>
-                                        ${escapeHtml(comments[comments.length - 1].reason || comments[comments.length - 1].text || '')}
-                                    </p>
-                                </div>
-                            ` : ''}
                         </div>
 
                         <!-- الأزرار السفلية في نهاية بطاقة الحالة -->
@@ -3924,6 +3924,12 @@
             activeNotesModalCaseId = caseId;
             document.getElementById('caseNotesModalCaseId').value = caseId;
             document.getElementById('caseNotesModalSubtitle').textContent = c.title || '';
+            const aliasBadge = document.getElementById('caseNotesCurrentAliasBadge');
+            if (aliasBadge) {
+                aliasBadge.textContent = (isAdminMode && currentAdminUser)
+                    ? `${currentAdminUser.name} (${currentAdminUser.role})`
+                    : getVisitorShortAlias();
+            }
             const textEl = document.getElementById('caseNotesModalText');
             const counterEl = document.getElementById('caseNotesModalCounter');
             if (textEl) textEl.value = '';
@@ -3976,15 +3982,18 @@
 
             if (listEl) {
                 if (comments.length === 0) {
-                    listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-bold text-gray-500 border border-gray-200">لا توجد ملاحظات على هذه الحالة بعد، كن أول من يضيف ملاحظة.</div>`;
+                    listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-bold text-gray-500 border border-gray-200">لا توجد رسائل في الدردشة الجماعية لهذه الحالة بعد، ابدأ المحادثة الآن.</div>`;
                 } else {
+                    const myVid = getVisitorDeviceId();
                     listEl.innerHTML = comments.map(cm => {
                         const vid = cm.visitorId || '';
+                        const isMine = !isAdminMode && vid && vid === myVid;
                         const alreadyBlocked = vid && blockedList.some(b => b.visitorId === vid);
+                        const bubbleAlign = isMine ? 'mr-auto bg-[#e8f5ee] border-emerald-400' : 'ml-auto bg-white border-emerald-200/90';
                         return `
-                            <div class="bg-white rounded-2xl p-3 border border-emerald-200/90 shadow-2xs space-y-1.5 text-xs">
+                            <div class="max-w-[90%] ${bubbleAlign} rounded-2xl p-3 border shadow-2xs space-y-1.5 text-xs">
                                 <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-1">
-                                    <span class="font-black text-[#114b29]">${escapeHtml(cm.author || 'زائر')}</span>
+                                    <span class="font-black text-[#114b29]">${escapeHtml(cm.author || getVisitorShortAlias())}</span>
                                     <div class="flex items-center gap-1.5">
                                         <span dir="ltr" class="text-[10px] font-bold text-gray-500">${escapeHtml(cm.timestamp || '')}</span>
                                         ${isAdminMode ? `
@@ -4110,24 +4119,23 @@
 
             if (!isAdminMode && isCurrentVisitorBlocked()) {
                 renderCaseNotesModalContent(caseId);
-                showToast('⛔ تم حظرك من إضافة الملاحظات', 'error');
+                showToast('⛔ تم حظرك من الدردشة الجماعية', 'error');
                 return;
             }
 
-            const authorInput = document.getElementById('caseNotesModalAuthor');
             const textInput = document.getElementById('caseNotesModalText');
             if (!textInput) return;
 
-            const cleanAuthor = (authorInput ? authorInput.value : '')
-                .replace(/[0-9\u0660-\u0669\u06F0-\u06F9]/g, '')
-                .trim() || (isAdminMode && currentAdminUser ? `${currentAdminUser.name} (${currentAdminUser.role})` : 'زائر');
+            const cleanAuthor = (isAdminMode && currentAdminUser)
+                ? `${currentAdminUser.name} (${currentAdminUser.role})`
+                : getVisitorShortAlias();
             const cleanText = textInput.value
                 .replace(/[0-9\u0660-\u0669\u06F0-\u06F9]/g, '')
                 .trim()
                 .slice(0, 200);
 
             if (!cleanText) {
-                showToast('يرجى كتابة نص الملاحظة (بدون أرقام)', 'error');
+                showToast('يرجى كتابة نص الرسالة (بدون أرقام)', 'error');
                 return;
             }
 
@@ -4149,12 +4157,15 @@
             const counterEl = document.getElementById('caseNotesModalCounter');
             if (counterEl) counterEl.textContent = '0 / 200';
 
+            // إظهار الرسالة فوراً في نافذة الدردشة الجماعية ثم المزامنة في الخلفية دون تأخير
             saveStateLocalOnly();
             renderCases();
             renderCaseNotesModalContent(caseId);
-            await pushCaseVoteDeltaToCloud(caseId, { id: noteRecordId, choice: 'note', comment: commentObj });
-            await saveStateToCloud(true);
-            showToast('✓ تم إرسال ملاحظتك ومزامنتها فوراً على جميع المتصفحات', 'success');
+
+            Promise.all([
+                pushCaseVoteDeltaToCloud(caseId, { id: noteRecordId, choice: 'note', comment: commentObj }),
+                saveStateToCloud(true)
+            ]).catch(() => {});
         }
 
         async function blockVisitorFromNotes(caseId, commentId) {
@@ -4860,6 +4871,153 @@
 
         function hideCloudUploadProgress() {
             closeModal('cloudUploadOverlay');
+        }
+
+        async function processAndUploadReceipt(file) {
+            if (!file) return null;
+            const cld = getCloudinaryConfig();
+            if (cld && cld.cloudName && cld.uploadPreset) {
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('upload_preset', cld.uploadPreset);
+                    if (cld.folder) formData.append('folder', cld.folder);
+                    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/image/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.secure_url) return data.secure_url;
+                    }
+                } catch (_) {}
+            }
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 900;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.72));
+                    };
+                    img.onerror = () => resolve(ev.target.result);
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function formatDurationSecs(totalSecs) {
+            const s = Math.max(0, Number(totalSecs) || 0);
+            const mins = String(Math.floor(s / 60)).padStart(2, '0');
+            const secs = String(s % 60).padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        async function handleSendAdminTextMessage(e) {
+            e.preventDefault();
+            if (!isAdminMode || !currentAdminUser) return;
+            const input = document.getElementById('adminChatTextInput');
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+
+            const msgObj = {
+                id: 'chat_' + Date.now() + '_' + Math.floor(100 + Math.random() * 900),
+                type: 'text',
+                text,
+                senderId: currentAdminUser.id,
+                senderName: currentAdminUser.name,
+                senderRole: currentAdminUser.role,
+                timestamp: getFormattedNow(),
+                createdAtMs: Date.now()
+            };
+
+            adminChatMessages.push(msgObj);
+            renderAdminChatMessages();
+            markAdminChatAsSeen();
+
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl) {
+                try {
+                    const token = await getValidFirebaseIdToken();
+                    const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json${authQuery}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(msgObj)
+                    });
+                } catch (_) {}
+            }
+        }
+
+        async function uploadAndSendVoiceBlob(blob, durationStr, ext = 'wav') {
+            if (!isAdminMode || !currentAdminUser || !blob) return;
+            const audioUrl = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(blob);
+            });
+            if (!audioUrl) return;
+
+            const msgObj = {
+                id: 'chat_aud_' + Date.now() + '_' + Math.floor(100 + Math.random() * 900),
+                type: 'audio',
+                audioUrl,
+                duration: durationStr || '00:05',
+                senderId: currentAdminUser.id,
+                senderName: currentAdminUser.name,
+                senderRole: currentAdminUser.role,
+                timestamp: getFormattedNow(),
+                createdAtMs: Date.now()
+            };
+
+            adminChatMessages.push(msgObj);
+            renderAdminChatMessages();
+            markAdminChatAsSeen();
+
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl) {
+                try {
+                    const token = await getValidFirebaseIdToken();
+                    const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json${authQuery}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(msgObj)
+                    });
+                } catch (_) {}
+            }
+        }
+
+        async function deleteAdminChatMessage(msgId) {
+            if (!hasModeratorPermissions()) return;
+            adminChatMessages = adminChatMessages.filter(m => m.id !== msgId);
+            renderAdminChatMessages();
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl) {
+                try {
+                    const token = await getValidFirebaseIdToken();
+                    const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
+                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json${authQuery}`, {
+                        method: 'DELETE'
+                    });
+                } catch (_) {}
+            }
         }
 
         function updateSyncBadge(online, text) {
