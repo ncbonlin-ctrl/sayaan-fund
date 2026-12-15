@@ -1190,6 +1190,44 @@
         </div>
     </div>
 
+    <!-- نافذة ملاحظات ودردشة الحالة المستقلة داخل إطار الموقع -->
+    <div id="caseNotesModal" class="hidden fixed inset-0 z-[62] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg max-h-[88vh] flex flex-col shadow-2xl border-2 border-[#114b29] modal-animate overflow-hidden">
+            <div class="bg-[#114b29] text-white px-4 py-3.5 border-b-2 border-[#d4af37] flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-1.5">
+                        <span>💬</span>
+                        <span>ملاحظات الزوار على الحالة</span>
+                    </h3>
+                    <p id="caseNotesModalSubtitle" class="text-[11px] font-bold text-amber-300 truncate mt-0.5">---</p>
+                </div>
+                <button type="button" onclick="closeCaseNotesModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+            </div>
+
+            <!-- شريط إدارة الزوار المحظورين (يظهر للمشرفين فقط عند وجود محظورين) -->
+            <div id="caseNotesBlockedUsersBar" class="hidden bg-red-50 border-b border-red-200 px-4 py-2 text-xs shrink-0"></div>
+
+            <!-- قائمة الملاحظات المتزامنة -->
+            <div id="caseNotesModalList" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#f4f5f0]"></div>
+
+            <!-- نموذج إضافة ملاحظة جديدة -->
+            <form id="caseNotesModalForm" onsubmit="submitCaseNoteFromModal(event)" class="bg-white p-3.5 border-t border-emerald-200 space-y-2 shrink-0">
+                <input id="caseNotesModalCaseId" type="hidden">
+                <input id="caseNotesModalAuthor" type="text" maxlength="40" oninput="stripDigitsFromInput(this)" placeholder="اسمك (اختياري - بدون أرقام)" class="w-full h-10 bg-gray-50 border border-gray-300 rounded-xl px-3 text-xs font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                <div class="space-y-1">
+                    <textarea id="caseNotesModalText" rows="2" maxlength="200" required oninput="handleModalCaseNoteInput(this)" placeholder="اكتب ملاحظتك هنا (بحد أقصى 200 حرف وبدون أرقام)..." class="w-full bg-gray-50 border border-gray-300 rounded-xl p-2.5 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#114b29]"></textarea>
+                    <div class="flex items-center justify-between text-[11px] font-bold px-1">
+                        <span class="text-amber-800">🚫 يُمنع إدخال الأرقام • تظهر فوراً في جميع المتصفحات</span>
+                        <span id="caseNotesModalCounter" dir="ltr" class="text-emerald-800 font-mono">0 / 200</span>
+                    </div>
+                </div>
+                <button type="submit" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
+                    إرسال الملاحظة ونشرها فوراً
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- 15. نافذة التأكيد المخصصة -->
     <div id="customConfirmModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 text-center">
@@ -1269,7 +1307,7 @@
         let activeCasesTab = 'active';
         let casesVisibleLimit = 4;
         let ledgerVisibleLimit = 10;
-        let openCaseNotesPanels = new Set();
+        let activeNotesModalCaseId = null;
 
         // متغيرات التسجيل الصوتي للدردشة
         let mediaRecorder = null;
@@ -1406,6 +1444,7 @@
                         }
                         if (!Array.isArray(parsed.adminAuditLogs)) parsed.adminAuditLogs = [];
                         if (!Array.isArray(parsed.deletedIds)) parsed.deletedIds = [];
+                        if (!Array.isArray(parsed.blockedVisitors)) parsed.blockedVisitors = [];
                         if (!Array.isArray(parsed.pendingContributions)) parsed.pendingContributions = [];
                         if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
                         return parsed;
@@ -1413,6 +1452,16 @@
                 } catch (_) {}
             }
             return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function getVisitorDeviceId() {
+            const key = 'sayaan_visitor_uid_v1';
+            let vid = safeStorageGet(key);
+            if (!vid) {
+                vid = 'vis_' + Date.now() + '_' + Math.floor(10000 + Math.random() * 90000);
+                safeStorageSet(key, vid);
+            }
+            return vid;
         }
 
         function getAdminUsersList() {
@@ -1743,6 +1792,7 @@
                     lastUpdated: sanitizedState.lastUpdated,
                     syncNonce: Date.now() + '_' + Math.floor(Math.random() * 100000),
                     deletedIds: Array.isArray(sanitizedState.deletedIds) ? sanitizedState.deletedIds : [],
+                    blockedVisitors: Array.isArray(sanitizedState.blockedVisitors) ? sanitizedState.blockedVisitors : [],
                     paymentAccounts: sanitizedState.paymentAccounts,
                     cases: sanitizedState.cases,
                     transactions: sanitizedState.transactions,
@@ -1871,6 +1921,7 @@
                             ...appState,
                             ...cloudData,
                             deletedIds: Array.from(mergedDeletedSet).slice(-500),
+                            blockedVisitors: Array.isArray(cloudData.blockedVisitors) ? cloudData.blockedVisitors : (appState.blockedVisitors || []),
                             cases: effectiveCloudCases,
                             transactions: effectiveCloudTxs,
                             pendingContributions: activePending,
@@ -1880,6 +1931,7 @@
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderAll();
+                        if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
                     } else {
                         const approvedIds = new Set(appState.transactions.map(t => t.id));
                         appState.pendingContributions = cloudPendingItems.filter(p => !approvedIds.has(p.id) && !mergedDeletedSet.has(p.id));
@@ -2009,6 +2061,7 @@
                             const approvedIds = new Set(cleanTxs.map(t => t.id));
 
                             appState.deletedIds = Array.from(mergedDeletedSet).slice(-500);
+                            if (Array.isArray(pData.blockedVisitors)) appState.blockedVisitors = pData.blockedVisitors;
                             appState.cases = cleanCases;
                             appState.transactions = cleanTxs;
                             if (pData.paymentAccounts) appState.paymentAccounts = pData.paymentAccounts;
@@ -2019,6 +2072,7 @@
                             deduplicateStateRecords();
                             safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                             renderAll();
+                            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
                         } else {
                             fetchFromFirebase(false);
                         }
@@ -3662,7 +3716,6 @@
                 const isCompleted = collected >= target;
 
                 const comments = Array.isArray(c.comments) ? c.comments : [];
-                const isNotesPanelOpen = openCaseNotesPanels.has(c.id);
                 const activePalette = cardThemes[caseIndex % cardThemes.length];
                 const caseDonors = appState.transactions.filter(tx => tx.targetType === 'case' && tx.targetId === c.id);
                 const hasMoreThanFourDonors = caseDonors.length > 4;
@@ -3683,107 +3736,12 @@
                             </div>
                         ` : ''}
 
-                        <div class="${activePalette.headerBg} border rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
-                            <span class="${activePalette.catBadge} font-black text-sm px-3 py-1 rounded-xl border shrink-0">${escapeHtml(c.category)}</span>
-                            <h3 class="text-base sm:text-lg font-black ${activePalette.titleColor} flex-1 leading-snug">${escapeHtml(c.title)}</h3>
-                        </div>
-
-                        <p class="text-sm text-gray-800 font-medium leading-relaxed px-1">${escapeHtml(c.description)}</p>
-
-                        <div class="bg-white/90 border border-emerald-200/80 rounded-2xl p-3.5 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-black text-[#114b29]">
-                                <span>نسبة التغطية: <span class="text-emerald-700">%${pct}</span></span>
-                                <span class="text-gray-300">|</span>
-                                <span class="text-amber-700">المطلوب: ${formatNumber(target)} د.ل</span>
-                            </div>
-                            <div class="w-full h-4 bg-gray-200/90 rounded-full overflow-hidden flex items-center p-0.5 border border-gray-300/70">
-                                <div style="width: ${pct}%; background: linear-gradient(270deg, #059669 0%, #34d399 100%);" class="h-full rounded-full transition-all duration-500"></div>
-                            </div>
-                        </div>
-
-                        <!-- شريط مساهمي الحالة المعتمدين مع شريط تمرير عند تجاوز 4 مساهمين -->
-                        ${caseDonors.length > 0 ? `
-                            <div class="bg-white/95 border border-emerald-200/90 rounded-2xl p-3 space-y-2">
-                                <div class="flex items-center justify-between border-b border-emerald-100 pb-1.5">
-                                    <span class="text-xs font-black text-[#114b29] flex items-center gap-1.5">
-                                        <span>🤝</span>
-                                        <span>المساهمون في هذه الحالة (${caseDonors.length})</span>
-                                    </span>
-                                    ${hasMoreThanFourDonors ? `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">مرّر لعرض البقية ↕</span>` : ''}
-                                </div>
-                                <div class="space-y-1.5 ${hasMoreThanFourDonors ? 'max-h-48 overflow-y-auto pl-1 pr-0.5' : ''}">
-                                    ${caseDonors.map(dTx => {
-                                        const isFundTx = isFundDisbursementTx(dTx);
-                                        const creditedAmt = dTx.creditedAmount !== undefined ? Number(dTx.creditedAmount) : Number(dTx.amount);
-                                        const surplusAmt = Number(dTx.surplusToGeneral) || 0;
-                                        return `
-                                            <div class="bg-[#f4faf6] border border-emerald-200/70 rounded-xl px-2.5 py-2 text-[11px] space-y-1">
-                                                <div class="flex items-center justify-between gap-2">
-                                                    <div class="min-w-0 flex-1">
-                                                        <span class="font-black text-[#114b29]">${isFundTx ? '🏛️ خزانة الصندوق العام' : escapeHtml(dTx.donorName)}</span>
-                                                        <span class="text-gray-600 font-bold"> • ${isFundTx ? 'صرف داخلي' : escapeHtml(dTx.branch || '—')}</span>
-                                                    </div>
-                                                    <div class="flex items-center gap-1.5 shrink-0">
-                                                        <span class="bg-[#114b29] text-white font-black px-2 py-0.5 rounded-lg">${formatNumber(creditedAmt)} د.ل</span>
-                                                        <span dir="ltr" class="text-[10px] font-bold text-gray-500">${escapeHtml(dTx.timestamp || '')}</span>
-                                                    </div>
-                                                </div>
-                                                ${(!isFundTx && surplusAmt > 0) ? `
-                                                    <div class="text-[10px] font-extrabold text-amber-900 bg-amber-100/80 border border-amber-300/80 rounded-lg px-2 py-0.5">
-                                                        💡 فائض (${formatNumber(surplusAmt)} د.ل) حُوّل تلقائياً لرصيد الصندوق
-                                                    </div>
-                                                ` : ''}
-                                            </div>
-                                        `;
-                                    }).join('')}
-                                </div>
-                            </div>
-                        ` : ''}
-
-                        <!-- زر أضف ملاحظة بنفس حجم وطول زر المساهمة + نافذة الدردشة والملاحظات المدمجة داخل البطاقة -->
-                        <div class="space-y-3">
-                            <button type="button" onclick="toggleCaseNotesPanel('${c.id}')" class="w-full h-11 bg-[#b87409] hover:bg-[#9c6106] active:scale-[0.99] text-white font-extrabold rounded-2xl shadow border border-amber-300/40 text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                        <!-- زر أضف ملاحظة بنفس الشكل والحجم يفتح نافذة مستقلة داخل إطار الموقع -->
+                        <div class="space-y-2">
+                            <button type="button" onclick="openCaseNotesModal('${c.id}')" class="w-full h-11 bg-[#b87409] hover:bg-[#9c6106] active:scale-[0.99] text-white font-extrabold rounded-2xl shadow border border-amber-300/40 text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                                 <span>💬</span>
                                 <span>أضف ملاحظة (${comments.length})</span>
                             </button>
-
-                            <div id="caseNotesPanel_${c.id}" class="${isNotesPanelOpen ? '' : 'hidden'} bg-white border-2 border-[#114b29] rounded-3xl p-4 shadow-inner space-y-3">
-                                <div class="flex items-center justify-between border-b border-emerald-100 pb-2">
-                                    <span class="text-xs sm:text-sm font-black text-[#114b29]">💬 ملاحظات ودردشة الحالة (${comments.length})</span>
-                                    <button type="button" onclick="toggleCaseNotesPanel('${c.id}')" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center cursor-pointer">✕</button>
-                                </div>
-
-                                <div class="space-y-2 ${comments.length > 4 ? 'max-h-52 overflow-y-auto pl-1 pr-0.5' : ''}">
-                                    ${comments.length === 0 ? `
-                                        <div class="bg-[#f4faf6] rounded-2xl p-3 text-center text-xs font-bold text-gray-500">لا توجد ملاحظات على هذه الحالة بعد، كن أول من يضيف ملاحظة.</div>
-                                    ` : comments.map(cm => `
-                                        <div class="bg-[#f4faf6] rounded-2xl p-2.5 border border-emerald-200/80 space-y-1 text-xs">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <span class="font-black text-[#114b29]">${escapeHtml(cm.author || 'زائر')}</span>
-                                                <div class="flex items-center gap-2">
-                                                    <span dir="ltr" class="text-[10px] font-bold text-gray-500">${escapeHtml(cm.timestamp || '')}</span>
-                                                    ${isAdminMode ? `<button type="button" onclick="deleteCaseComment('${c.id}', '${cm.id}')" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg font-extrabold text-[11px] cursor-pointer">حذف</button>` : ''}
-                                                </div>
-                                            </div>
-                                            <p class="text-gray-800 font-semibold leading-relaxed break-words">${escapeHtml(cm.reason || cm.text || '')}</p>
-                                        </div>
-                                    `).join('')}
-                                </div>
-
-                                <form onsubmit="submitCaseNoteInline(event, '${c.id}')" class="space-y-2.5 pt-2 border-t border-emerald-100">
-                                    <input id="caseNoteAuthor_${c.id}" type="text" maxlength="40" oninput="stripDigitsFromInput(this)" placeholder="الاسم (اختياري - بدون أرقام)" class="w-full h-10 bg-gray-50 border border-gray-300 rounded-xl px-3 text-xs font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
-                                    <div class="space-y-1">
-                                        <textarea id="caseNoteText_${c.id}" rows="2" maxlength="200" required oninput="handleCaseNoteInput(this, '${c.id}')" placeholder="اكتب ملاحظتك هنا (بحد أقصى 200 حرف وبدون أرقام)..." class="w-full bg-gray-50 border border-gray-300 rounded-xl p-2.5 text-xs font-semibold text-gray-900 focus:outline-none focus:border-[#114b29]"></textarea>
-                                        <div class="flex items-center justify-between text-[11px] font-bold px-1">
-                                            <span class="text-amber-800">🚫 يُمنع إدخال أي أرقام في الملاحظة</span>
-                                            <span id="caseNoteCounter_${c.id}" dir="ltr" class="text-emerald-800 font-mono">0 / 200</span>
-                                        </div>
-                                    </div>
-                                    <button type="submit" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
-                                        إرسال الملاحظة
-                                    </button>
-                                </form>
-                            </div>
                         </div>
 
                         ${!isCompleted ? `
@@ -3891,24 +3849,102 @@
         }
 
         // =========================================================
-        // دوال ملاحظات ودردشة الحالات والمزامنة اللحظية عبر جميع المتصفحات
+        // دوال ملاحظات ودردشة الحالات المستقلة والمزامنة اللحظية
         // =========================================================
         let votesLiveEventSource = null;
 
-        function toggleCaseNotesPanel(caseId) {
-            if (openCaseNotesPanels.has(caseId)) {
-                openCaseNotesPanels.delete(caseId);
-            } else {
-                openCaseNotesPanels.add(caseId);
-            }
-            const panel = document.getElementById(`caseNotesPanel_${caseId}`);
-            if (panel) {
-                panel.classList.toggle('hidden', !openCaseNotesPanels.has(caseId));
-                if (openCaseNotesPanels.has(caseId)) {
-                    document.getElementById(`caseNoteText_${caseId}`)?.focus();
+        function openCaseNotesModal(caseId) {
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+            activeNotesModalCaseId = caseId;
+            document.getElementById('caseNotesModalCaseId').value = caseId;
+            document.getElementById('caseNotesModalSubtitle').textContent = c.title || '';
+            const textEl = document.getElementById('caseNotesModalText');
+            const counterEl = document.getElementById('caseNotesModalCounter');
+            if (textEl) textEl.value = '';
+            if (counterEl) counterEl.textContent = '0 / 200';
+            renderCaseNotesModalContent(caseId);
+            openModal('caseNotesModal');
+        }
+
+        function closeCaseNotesModal() {
+            activeNotesModalCaseId = null;
+            closeModal('caseNotesModal');
+        }
+
+        function isCurrentVisitorBlocked() {
+            const vid = getVisitorDeviceId();
+            const list = Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : [];
+            return list.some(b => b && b.visitorId === vid);
+        }
+
+        function renderCaseNotesModalContent(caseId) {
+            const c = appState.cases.find(x => x.id === caseId);
+            const listEl = document.getElementById('caseNotesModalList');
+            const formEl = document.getElementById('caseNotesModalForm');
+            const blockedBar = document.getElementById('caseNotesBlockedUsersBar');
+            if (!c || !listEl) return;
+
+            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
+            const comments = Array.isArray(c.comments) ? c.comments : [];
+            const blockedList = Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : [];
+
+            if (blockedBar) {
+                if (isAdminMode && blockedList.length > 0) {
+                    blockedBar.classList.remove('hidden');
+                    blockedBar.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-extrabold text-red-900">🚫 الزوار المحظورون من الملاحظات (${blockedList.length}):</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${blockedList.map(b => `
+                                    <button type="button" onclick="unblockVisitorFromNotes('${escapeHtml(b.visitorId)}')" class="px-2 py-0.5 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 rounded-lg font-extrabold text-[11px] cursor-pointer">
+                                        ✓ فك حظر: ${escapeHtml(b.author || 'زائر')}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    blockedBar.classList.add('hidden');
                 }
-            } else {
-                renderCases();
+            }
+
+            if (listEl) {
+                if (comments.length === 0) {
+                    listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs font-bold text-gray-500 border border-gray-200">لا توجد ملاحظات على هذه الحالة بعد، كن أول من يضيف ملاحظة.</div>`;
+                } else {
+                    listEl.innerHTML = comments.map(cm => {
+                        const vid = cm.visitorId || '';
+                        const alreadyBlocked = vid && blockedList.some(b => b.visitorId === vid);
+                        return `
+                            <div class="bg-white rounded-2xl p-3 border border-emerald-200/90 shadow-2xs space-y-1.5 text-xs">
+                                <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-1">
+                                    <span class="font-black text-[#114b29]">${escapeHtml(cm.author || 'زائر')}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span dir="ltr" class="text-[10px] font-bold text-gray-500">${escapeHtml(cm.timestamp || '')}</span>
+                                        ${isAdminMode ? `
+                                            ${vid ? `<button type="button" onclick="blockVisitorFromNotes('${caseId}', '${cm.id}')" class="px-2 py-0.5 ${alreadyBlocked ? 'bg-gray-200 text-gray-700' : 'bg-amber-100 hover:bg-amber-200 text-amber-950'} rounded-lg font-extrabold text-[11px] cursor-pointer">${alreadyBlocked ? 'محظور' : '🚫 حظر'}</button>` : ''}
+                                            <button type="button" onclick="deleteCaseComment('${caseId}', '${cm.id}')" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg font-extrabold text-[11px] cursor-pointer">🗑️ حذف</button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                                <p class="text-gray-800 font-semibold leading-relaxed break-words">${escapeHtml(cm.reason || cm.text || '')}</p>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                listEl.scrollTop = listEl.scrollHeight;
+            }
+
+            if (formEl) {
+                if (isCompleted) {
+                    formEl.classList.add('hidden');
+                } else if (!isAdminMode && isCurrentVisitorBlocked()) {
+                    formEl.classList.remove('hidden');
+                    formEl.innerHTML = `<div class="bg-red-50 border border-red-300 text-red-900 rounded-xl p-3 text-center text-xs font-extrabold">⛔ تم حظرك من قبل إدارة الصندوق ولا يمكنك إضافة ملاحظات.</div>`;
+                } else {
+                    formEl.classList.remove('hidden');
+                }
             }
         }
 
@@ -3920,14 +3956,14 @@
             }
         }
 
-        function handleCaseNoteInput(textarea, caseId) {
+        function handleModalCaseNoteInput(textarea) {
             if (!textarea) return;
             const noDigits = textarea.value.replace(/[0-9\u0660-\u0669\u06F0-\u06F9]/g, '');
             const trimmed = noDigits.slice(0, 200);
             if (trimmed !== textarea.value) {
                 textarea.value = trimmed;
             }
-            const counter = document.getElementById(`caseNoteCounter_${caseId}`);
+            const counter = document.getElementById('caseNotesModalCounter');
             if (counter) {
                 counter.textContent = `${textarea.value.length} / 200`;
             }
@@ -3982,6 +4018,7 @@
                 if (hasChanges) {
                     saveStateLocalOnly();
                     renderCases();
+                    if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
                 }
             } catch (_) {}
         }
@@ -4000,18 +4037,25 @@
             } catch (_) {}
         }
 
-        async function submitCaseNoteInline(e, caseId) {
+        async function submitCaseNoteFromModal(e) {
             e.preventDefault();
+            const caseId = document.getElementById('caseNotesModalCaseId').value || activeNotesModalCaseId;
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
 
-            const authorInput = document.getElementById(`caseNoteAuthor_${caseId}`);
-            const textInput = document.getElementById(`caseNoteText_${caseId}`);
+            if (!isAdminMode && isCurrentVisitorBlocked()) {
+                renderCaseNotesModalContent(caseId);
+                showToast('⛔ تم حظرك من إضافة الملاحظات', 'error');
+                return;
+            }
+
+            const authorInput = document.getElementById('caseNotesModalAuthor');
+            const textInput = document.getElementById('caseNotesModalText');
             if (!textInput) return;
 
             const cleanAuthor = (authorInput ? authorInput.value : '')
                 .replace(/[0-9\u0660-\u0669\u06F0-\u06F9]/g, '')
-                .trim() || 'زائر';
+                .trim() || (isAdminMode && currentAdminUser ? `${currentAdminUser.name} (${currentAdminUser.role})` : 'زائر');
             const cleanText = textInput.value
                 .replace(/[0-9\u0660-\u0669\u06F0-\u06F9]/g, '')
                 .trim()
@@ -4025,6 +4069,7 @@
             const noteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
             const commentObj = {
                 id: 'cm_' + Date.now() + '_' + Math.floor(100 + Math.random() * 900),
+                visitorId: isAdminMode ? '' : getVisitorDeviceId(),
                 author: cleanAuthor,
                 reason: cleanText,
                 timestamp: getFormattedNow()
@@ -4034,13 +4079,62 @@
             c.syncedVoteIds.push(noteRecordId);
             if (!Array.isArray(c.comments)) c.comments = [];
             c.comments.push(commentObj);
-            openCaseNotesPanels.add(caseId);
+
+            textInput.value = '';
+            const counterEl = document.getElementById('caseNotesModalCounter');
+            if (counterEl) counterEl.textContent = '0 / 200';
 
             saveStateLocalOnly();
             renderCases();
+            renderCaseNotesModalContent(caseId);
             await pushCaseVoteDeltaToCloud(caseId, { id: noteRecordId, choice: 'note', comment: commentObj });
             await saveStateToCloud(true);
-            showToast('✓ تم إرسال ملاحظتك ومزامنتها فوراً', 'success');
+            showToast('✓ تم إرسال ملاحظتك ومزامنتها فوراً على جميع المتصفحات', 'success');
+        }
+
+        async function blockVisitorFromNotes(caseId, commentId) {
+            if (!hasModeratorPermissions()) {
+                showToast('هذه الصلاحية مخصصة للمشرفين فقط', 'error');
+                return;
+            }
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c || !Array.isArray(c.comments)) return;
+            const targetCm = c.comments.find(cm => cm.id === commentId);
+            if (!targetCm || !targetCm.visitorId) return;
+
+            if (!Array.isArray(appState.blockedVisitors)) appState.blockedVisitors = [];
+            if (!appState.blockedVisitors.some(b => b.visitorId === targetCm.visitorId)) {
+                appState.blockedVisitors.push({
+                    visitorId: targetCm.visitorId,
+                    author: targetCm.author || 'زائر',
+                    blockedAt: getFormattedNow()
+                });
+            }
+
+            // حذف جميع ملاحظات الزائر المحظور من جميع الحالات
+            appState.cases.forEach(itemCase => {
+                if (Array.isArray(itemCase.comments)) {
+                    itemCase.comments.forEach(cm => {
+                        if (cm.visitorId === targetCm.visitorId) markRecordAsDeleted(cm.id);
+                    });
+                    itemCase.comments = itemCase.comments.filter(cm => cm.visitorId !== targetCm.visitorId);
+                }
+            });
+
+            logAdminAction('حظر زائر من الملاحظات', `حظر الزائر (${targetCm.author || 'زائر'}) وحذف ملاحظاته`);
+            renderCases();
+            renderCaseNotesModalContent(caseId);
+            await saveStateToCloud(true);
+            showToast('✓ تم حظر الزائر وحذف ملاحظاته ومزامنة الحظر سحابياً', 'success');
+        }
+
+        async function unblockVisitorFromNotes(visitorId) {
+            if (!hasModeratorPermissions()) return;
+            appState.blockedVisitors = (appState.blockedVisitors || []).filter(b => b.visitorId !== visitorId);
+            logAdminAction('فك حظر زائر', `إلغاء حظر زائر من نافذة الملاحظات`);
+            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
+            await saveStateToCloud(true);
+            showToast('✓ تم فك الحظر عن الزائر ومزامنته', 'success');
         }
 
         async function deleteCaseComment(caseId, commentId) {
@@ -4055,143 +4149,9 @@
             markRecordAsDeleted(commentId);
             logAdminAction('حذف ملاحظة حالة', `حذف ملاحظة (${targetCm ? targetCm.author : 'زائر'}) من حالة (${c.title})`);
             renderCases();
+            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
             await saveStateToCloud(true);
             showToast('✓ تم حذف الملاحظة ومزامنتها على جميع المتصفحات', 'success');
-        }
-
-        async function syncVotesFromCloud() {
-            const baseUrl = getFirebaseBaseUrl();
-            if (!baseUrl) return;
-            try {
-                const res = await fetch(`${baseUrl}/sayaan_votes.json?nocache=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return;
-                const votesTree = await res.json();
-                if (!votesTree || typeof votesTree !== 'object') return;
-
-                let hasChanges = false;
-                appState.cases.forEach(c => {
-                    const caseVotesObj = votesTree[c.id];
-                    if (!caseVotesObj || typeof caseVotesObj !== 'object') return;
-                    if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
-                    if (!Array.isArray(c.comments)) c.comments = [];
-
-                    Object.values(caseVotesObj).forEach(v => {
-                        if (!v || !v.id || c.syncedVoteIds.includes(v.id)) return;
-                        c.syncedVoteIds.push(v.id);
-                        if (v.choice === 'yes') {
-                            c.votesYes = (Number(c.votesYes) || 0) + 1;
-                            hasChanges = true;
-                        } else if (v.choice === 'no') {
-                            c.votesNo = (Number(c.votesNo) || 0) + 1;
-                            if (v.comment && v.comment.id && !c.comments.some(cm => cm.id === v.comment.id)) {
-                                c.comments.push(v.comment);
-                            }
-                            hasChanges = true;
-                        }
-                    });
-                });
-
-                if (hasChanges) {
-                    saveStateLocalOnly();
-                    renderCases();
-                }
-            } catch (_) {}
-        }
-
-        function startVotesLiveStream() {
-            const baseUrl = getFirebaseBaseUrl();
-            if (!baseUrl || typeof EventSource === 'undefined') return;
-            if (votesLiveEventSource) {
-                try { votesLiveEventSource.close(); } catch (_) {}
-            }
-            try {
-                votesLiveEventSource = new EventSource(`${baseUrl}/sayaan_votes.json`);
-                votesLiveEventSource.addEventListener('put', () => {
-                    syncVotesFromCloud();
-                });
-            } catch (_) {}
-        }
-
-        async function voteOnCase(caseId, choice) {
-            const c = appState.cases.find(x => x.id === caseId);
-            if (!c) return;
-
-            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
-            if (isCompleted) return;
-
-            const votes = getUserVotesMap();
-            if (votes[caseId]) return;
-
-            if (choice === 'no') {
-                document.getElementById('voteNoCaseIdInput').value = caseId;
-                document.getElementById('voteNoAuthorInput').value = '';
-                document.getElementById('voteNoReasonInput').value = '';
-                openModal('voteNoReasonModal');
-                return;
-            }
-
-            const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
-            if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
-            c.syncedVoteIds.push(voteRecordId);
-            c.votesYes = (Number(c.votesYes) || 0) + 1;
-            setUserVote(caseId, { choice: 'yes', voteId: voteRecordId });
-
-            saveStateLocalOnly();
-            renderCases();
-            await pushCaseVoteDeltaToCloud(caseId, { id: voteRecordId, choice: 'yes' });
-            await saveStateToCloud(true);
-            showToast('✓ تم تسجيل موافقتك ومزامنتها فوراً', 'success');
-        }
-
-        async function submitNoVoteReason(e) {
-            e.preventDefault();
-            const caseId = document.getElementById('voteNoCaseIdInput').value;
-            const author = document.getElementById('voteNoAuthorInput').value.trim() || 'عضو من القبيلة';
-            const reason = document.getElementById('voteNoReasonInput').value.trim();
-            if (!reason) return;
-            const c = appState.cases.find(x => x.id === caseId);
-            if (!c) return;
-
-            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
-            if (isCompleted) return;
-
-            const votes = getUserVotesMap();
-            if (votes[caseId]) {
-                closeModal('voteNoReasonModal');
-                return;
-            }
-
-            const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
-            const commentObj = { id: 'cm_' + Date.now(), author, reason };
-
-            if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
-            c.syncedVoteIds.push(voteRecordId);
-            if (!Array.isArray(c.comments)) c.comments = [];
-            c.comments.push(commentObj);
-            c.votesNo = (Number(c.votesNo) || 0) + 1;
-            setUserVote(caseId, { choice: 'no', commentId: commentObj.id, voteId: voteRecordId });
-
-            closeModal('voteNoReasonModal');
-            saveStateLocalOnly();
-            renderCases();
-            await pushCaseVoteDeltaToCloud(caseId, { id: voteRecordId, choice: 'no', comment: commentObj });
-            await saveStateToCloud(true);
-            showToast('✓ تم تسجيل تصويتك والسبب ومزامنتهما فوراً', 'success');
-        }
-
-        async function deleteCaseComment(caseId, commentId) {
-            if (!isAdminMode) {
-                showToast('هذه الصلاحية مخصصة للمشرفين فقط', 'error');
-                return;
-            }
-            const c = appState.cases.find(x => x.id === caseId);
-            if (!c || !Array.isArray(c.comments)) return;
-            const targetCm = c.comments.find(cm => cm.id === commentId);
-            c.comments = c.comments.filter(cm => cm.id !== commentId);
-            logAdminAction('حذف تعليق تصويت', `حذف تعليق (${targetCm ? targetCm.author : 'عضو'}) من حالة (${c.title})`);
-            renderCases();
-            await saveStateToCloud(true);
-            showToast('✓ تم حذف التعليق ومزامنته مع Firebase و GitHub', 'success');
         }
 
         function populateTargetSelect(selectEl, selectedVal = 'general') {
