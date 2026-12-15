@@ -2294,7 +2294,7 @@
                                 <span>🎙️ رسالة صوتية</span>
                                 ${msg.duration ? `<span dir="ltr">(${escapeHtml(msg.duration)})</span>` : ''}
                             </div>
-                            <audio controls preload="none" src="${escapeHtml(msg.audioUrl)}" class="w-full h-9 rounded-lg"></audio>
+                            <audio controls preload="metadata" playsinline src="${escapeHtml(msg.audioUrl)}" class="w-full h-10 rounded-lg"></audio>
                         </div>
                     `
                     : `<p class="text-xs sm:text-sm font-semibold leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.text || '')}</p>`;
@@ -2389,10 +2389,30 @@
                 return;
             }
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                });
                 audioChunks = [];
                 recordingSeconds = 0;
-                mediaRecorder = new MediaRecorder(stream);
+
+                const preferredTypes = [
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/mp4',
+                    'audio/ogg;codecs=opus',
+                    'audio/ogg'
+                ];
+                const supportedMime = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported)
+                    ? preferredTypes.find(t => MediaRecorder.isTypeSupported(t)) || ''
+                    : '';
+
+                mediaRecorder = supportedMime
+                    ? new MediaRecorder(stream, { mimeType: supportedMime })
+                    : new MediaRecorder(stream);
 
                 mediaRecorder.ondataavailable = (ev) => {
                     if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
@@ -2404,13 +2424,20 @@
                     document.getElementById('voiceRecordingBar')?.classList.add('hidden');
                     document.getElementById('voiceRecordBtn')?.classList.remove('animate-pulse', 'bg-red-600');
 
-                    if (audioChunks.length === 0 || recordingSeconds < 1) return;
+                    if (audioChunks.length === 0 || recordingSeconds < 1) {
+                        if (recordingSeconds < 1 && audioChunks.length > 0) {
+                            showToast('مدة التسجيل قصيرة جداً، اضغط وتحدث لمدة ثانية على الأقل', 'info');
+                        }
+                        return;
+                    }
                     const durationStr = formatDurationSecs(recordingSeconds);
-                    const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-                    await uploadAndSendVoiceBlob(audioBlob, durationStr);
+                    const finalMime = mediaRecorder.mimeType || supportedMime || 'audio/webm';
+                    const rawBlob = new Blob(audioChunks, { type: finalMime });
+                    const wavBlob = await convertAudioBlobToWav(rawBlob);
+                    await uploadAndSendVoiceBlob(wavBlob || rawBlob, durationStr, wavBlob ? 'wav' : 'webm');
                 };
 
-                mediaRecorder.start();
+                mediaRecorder.start(250);
                 document.getElementById('voiceRecordingBar')?.classList.remove('hidden');
                 document.getElementById('voiceRecordBtn')?.classList.add('animate-pulse', 'bg-red-600');
                 document.getElementById('voiceRecordTimer').textContent = '00:00';
@@ -2424,6 +2451,53 @@
                 }, 1000);
             } catch (_) {
                 showToast('يرجى السماح للمتصفح بالوصول إلى المايكروفون لتسجيل الصوت', 'error');
+            }
+        }
+
+        async function convertAudioBlobToWav(blob) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                const arrayBuf = await blob.arrayBuffer();
+                const ctx = new AudioCtx();
+                const audioBuf = await ctx.decodeAudioData(arrayBuf);
+                const numChannels = 1;
+                const sampleRate = Math.min(audioBuf.sampleRate, 22050);
+                const offlineCtx = new OfflineAudioContext(numChannels, Math.ceil(audioBuf.duration * sampleRate), sampleRate);
+                const src = offlineCtx.createBufferSource();
+                src.buffer = audioBuf;
+                src.connect(offlineCtx.destination);
+                src.start(0);
+                const rendered = await offlineCtx.startRendering();
+                const samples = rendered.getChannelData(0);
+
+                const buffer = new ArrayBuffer(44 + samples.length * 2);
+                const view = new DataView(buffer);
+                const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+
+                writeStr(0, 'RIFF');
+                view.setUint32(4, 36 + samples.length * 2, true);
+                writeStr(8, 'WAVE');
+                writeStr(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, numChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * numChannels * 2, true);
+                view.setUint16(32, numChannels * 2, true);
+                view.setUint16(34, 16, true);
+                writeStr(36, 'data');
+                view.setUint32(40, samples.length * 2, true);
+
+                let offset = 44;
+                for (let i = 0; i < samples.length; i++, offset += 2) {
+                    const s = Math.max(-1, Math.min(1, samples[i]));
+                    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                }
+                if (ctx.close) ctx.close().catch(() => {});
+                return new Blob([buffer], { type: 'audio/wav' });
+            } catch (_) {
+                return null;
             }
         }
 
@@ -2450,7 +2524,7 @@
             return `${m}:${s}`;
         }
 
-        async function uploadAndSendVoiceBlob(blob, durationStr) {
+        async function uploadAndSendVoiceBlob(blob, durationStr, ext = 'wav') {
             if (!currentAdminUser) return;
             showToast('جاري رفع وإرسال الرسالة الصوتية...', 'info');
 
@@ -2459,10 +2533,10 @@
             if (cld && cld.cloudName && cld.uploadPreset) {
                 try {
                     const formData = new FormData();
-                    formData.append('file', blob, `voice_${Date.now()}.webm`);
+                    formData.append('file', blob, `voice_${Date.now()}.${ext}`);
                     formData.append('upload_preset', cld.uploadPreset);
                     formData.append('folder', 'sayaan-admin-voice');
-                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/video/upload`, {
+                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/auto/upload`, {
                         method: 'POST',
                         body: formData
                     });
