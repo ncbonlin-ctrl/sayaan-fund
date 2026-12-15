@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3559,25 +3560,13 @@
                 if (target > 0 && Number(c.collectedAmount) > target) {
                     const overflow = Number(c.collectedAmount) - target;
                     c.collectedAmount = target;
-
-                    const surplusTxId = `tx_surplus_${c.id}`;
-                    const alreadyHasSurplus = appState.transactions.some(t => t.id === surplusTxId);
-                    if (!alreadyHasSurplus && overflow > 0) {
-                        appState.transactions.unshift({
-                            id: surplusTxId,
-                            donorName: `فائض الحالة المكتملة (${c.title})`,
-                            branch: 'رصيد الصندوق العام',
-                            amount: overflow,
-                            targetType: 'general',
-                            targetId: 'general',
-                            targetTitle: 'تحويل تلقائي للفائض إلى الرصيد العام للصندوق',
-                            paymentMethod: 'تحويل فائض حالة مكتملة',
-                            senderPhone: '',
-                            note: `فائض محوّل تلقائياً بعد اكتمال تغطية الحالة (${c.title})`,
-                            receiptData: null,
-                            timestamp: getFormattedNow(),
-                            isSurplusTransfer: true
-                        });
+                    const lastCaseTx = appState.transactions.find(t => t && t.targetType === 'case' && t.targetId === c.id && !t.isSurplusTransfer);
+                    if (lastCaseTx) {
+                        const extraNote = `فائض محوّل تلقائياً إلى الصندوق العام: ${formatMoney(overflow)} د.ل`;
+                        lastCaseTx.surplusAmount = overflow;
+                        if (!String(lastCaseTx.note || '').includes('فائض محوّل تلقائياً')) {
+                            lastCaseTx.note = lastCaseTx.note ? `${lastCaseTx.note} • ${extraNote}` : extraNote;
+                        }
                     }
                 }
             }
@@ -4083,52 +4072,48 @@
                 const cardThemeClass = isFundDisburse
                     ? 'fund-disburse-card'
                     : (isVipDonor ? 'vip-donor-card' : 'bg-gradient-to-br from-white via-[#f9fcfa] to-[#eef7f1] ledger-item-frame');
-                const amountColorClass = isFundDisburse
-                    ? 'text-teal-800'
-                    : (isVipDonor ? 'text-amber-800' : 'text-[#114b29]');
-
-                const receiptSrc = tx.receiptData || tx.receiptUrl || '';
-                const safeReceiptUrl = receiptSrc ? encodeURI(String(receiptSrc)).replace(/'/g, '%27') : '';
-                const receiptBtnHtml = receiptSrc
-                    ? `<button type="button" onclick="previewReceipt('${safeReceiptUrl}')" class="inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:underline cursor-pointer"><span>📎</span><span>عرض الإيصال</span></button>`
-                    : '';
+                const txReceipt = tx.receiptData || tx.receiptUrl || '';
+                const safeReceiptSrc = txReceipt ? encodeURI(String(txReceipt)).replace(/'/g, '%27') : '';
 
                 return `
-                    <div class="${cardThemeClass} rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
-                        <div class="space-y-1.5 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-extrabold text-sm sm:text-base ${isFundDisburse ? 'text-teal-950' : 'text-[#114b29]'}">${escapeHtml(tx.donorName)}</span>
-                                ${isFundDisburse ? `<span class="fund-disburse-badge text-white text-[11px] font-black px-2.5 py-0.5 rounded-full">🏛️ صرف من الصندوق العام</span>` : ''}
-                                ${isVipDonor ? `<span class="vip-donor-badge text-white text-[11px] font-black px-2.5 py-0.5 rounded-full">⭐ داعم مميز</span>` : ''}
-                                ${!isFundDisburse && !isSurplus ? `<span class="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">${escapeHtml(tx.branch || 'غير محدد')}</span>` : ''}
-                                <span class="text-xs font-bold ${isFundDisburse ? 'bg-teal-100 text-teal-900' : 'bg-amber-50 text-amber-900'} px-2.5 py-0.5 rounded-full">${escapeHtml(tx.targetTitle)}</span>
+                    <div class="${cardThemeClass} rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-extrabold text-sm text-[#114b29]">${escapeHtml(tx.donorName || 'مساهم')}</span>
+                                        ${!isFundDisburse && !isSurplus ? `<span class="text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">${escapeHtml(tx.branch || 'غير محدد')}</span>` : ''}
+                                        <span class="text-[11px] px-2 py-0.5 rounded-full font-extrabold ${isFundDisburse ? 'fund-disburse-badge text-white' : (isSurplus ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-900')}">${escapeHtml(tx.targetTitle || 'مساهمة عامة')}</span>
+                                    </div>
+                                    <div class="text-xs text-gray-600 font-semibold">
+                                        طريقة الدفع: <strong>${escapeHtml(tx.paymentMethod || '—')}</strong>
+                                        ${tx.senderPhone ? ` • <span dir="ltr" class="font-mono">${escapeHtml(tx.senderPhone)}</span>` : ''}
+                                    </div>
+                                    <div class="text-[11px] text-gray-400 font-mono" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                </div>
+                                <div class="text-left shrink-0 flex flex-col items-end gap-1">
+                                    ${isVipDonor ? `<span class="vip-donor-badge text-white text-[10px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">⭐ داعم مميز</span>` : ''}
+                                    <div class="text-base sm:text-lg font-black ${isFundDisburse ? 'text-teal-800' : 'text-[#114b29]'}">${isFundDisburse ? '- ' : ''}${formatMoney(amt)} د.ل</div>
+                                </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 font-semibold">
-                                ${isFundDisburse ? `<span>المصدر: خزانة الصندوق العام</span>` : `<span>طريقة الدفع: <strong class="text-gray-800">${escapeHtml(tx.paymentMethod || '—')}</strong></span>`}
-                                ${tx.senderPhone ? `<span dir="ltr" class="font-mono text-gray-700">هاتف: ${escapeHtml(tx.senderPhone)}</span>` : ''}
-                                <span class="text-gray-400">${escapeHtml(tx.timestamp || '')}</span>
-                            </div>
-                            ${tx.note ? `<p class="text-xs text-gray-600 bg-white/80 border border-emerald-100 rounded-xl px-3 py-1.5 inline-block">ملاحظة: ${escapeHtml(tx.note)}</p>` : ''}
-                            ${receiptBtnHtml ? `<div class="pt-0.5">${receiptBtnHtml}</div>` : ''}
+                            ${tx.note ? `<div class="text-xs text-gray-600 bg-white/80 border border-gray-200/80 rounded-xl px-3 py-2 font-semibold">${escapeHtml(tx.note)}</div>` : ''}
+                            ${txReceipt ? `<button type="button" onclick="previewReceipt('${safeReceiptSrc}')" class="text-xs text-blue-700 font-bold hover:underline cursor-pointer">📎 عرض الإيصال</button>` : ''}
                         </div>
 
-                        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 border-t sm:border-t-0 pt-2.5 sm:pt-0 border-gray-100">
-                            <div class="text-lg sm:text-xl font-black ${amountColorClass}">${isFundDisburse ? '-' : ''}${formatMoney(amt)} <span class="text-xs font-bold">د.ل</span></div>
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                ${canUserEditOnce ? `
-                                    <button type="button" onclick="openEditMyContribution('${tx.id}')" class="h-8 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs rounded-lg border border-amber-300 transition cursor-pointer">
-                                        تعديل مساهمتي
-                                    </button>
-                                ` : ''}
-                                ${hasModeratorPermissions() ? `
-                                    <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="h-8 px-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs rounded-lg border border-blue-200 cursor-pointer">
-                                        تعديل
-                                    </button>
-                                    <button type="button" onclick="confirmDeleteTransaction('${tx.id}')" class="h-8 px-2.5 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs rounded-lg border border-red-200 cursor-pointer">
-                                        حذف
-                                    </button>
-                                ` : ''}
-                            </div>
+                        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-200/70">
+                            ${canUserEditOnce ? `
+                                <button type="button" onclick="openEditMyContribution('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-xs rounded-lg border border-emerald-200 cursor-pointer">
+                                    تعديل مساهمتي
+                                </button>
+                            ` : ''}
+                            ${hasModeratorPermissions() ? `
+                                <button type="button" onclick="openAdminEditTxModal('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs rounded-lg border border-blue-200 cursor-pointer">
+                                    تعديل
+                                </button>
+                                <button type="button" onclick="confirmDeleteTransaction('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs rounded-lg border border-red-200 cursor-pointer">
+                                    حذف
+                                </button>
+                            ` : ''}
                         </div>
                     </div>
                 `;
@@ -4136,18 +4121,16 @@
 
             if (paginationEl) {
                 if (remainingCount > 0) {
-                    const stepCount = Math.min(10, remainingCount);
+                    const nextStep = Math.min(10, remainingCount);
                     paginationEl.classList.remove('hidden');
                     paginationEl.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-                            <button type="button" onclick="showMoreLedgerItems(10)" class="h-10 px-5 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-xs sm:text-sm transition cursor-pointer">
-                                عرض المزيد (${stepCount} من أصل ${remainingCount} متبقية) ↓
+                        <div class="flex flex-wrap items-center justify-center gap-2.5">
+                            <button type="button" onclick="showMoreLedgerItems(10)" class="h-10 px-5 bg-white hover:bg-emerald-50 text-[#114b29] font-extrabold rounded-xl border-2 border-[#114b29] text-xs cursor-pointer">
+                                عرض المزيد (${nextStep} من أصل ${remainingCount} متبقية) ↓
                             </button>
-                            ${remainingCount > 10 ? `
-                                <button type="button" onclick="showAllLedgerItems()" class="h-10 px-4 bg-white hover:bg-emerald-50 text-[#114b29] font-extrabold rounded-xl border border-[#114b29] text-xs transition cursor-pointer">
-                                    عرض الكل (${filtered.length})
-                                </button>
-                            ` : ''}
+                            <button type="button" onclick="showAllLedgerItems()" class="h-10 px-4 bg-[#114b29] hover:bg-[#0d3b20] text-white font-bold rounded-xl text-xs cursor-pointer">
+                                عرض الكل (${filtered.length})
+                            </button>
                         </div>
                     `;
                 } else {
@@ -4464,24 +4447,10 @@
                     if (targetAmt > 0 && nextCollected > targetAmt) {
                         const surplusAmt = nextCollected - targetAmt;
                         c.collectedAmount = targetAmt;
-
-                        const surplusTx = {
-                            id: 'tx_surplus_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                            donorName: `فائض الحالة المكتملة (${c.title})`,
-                            branch: 'رصيد الصندوق العام',
-                            amount: surplusAmt,
-                            targetType: 'general',
-                            targetId: 'general',
-                            targetTitle: 'تحويل تلقائي للفائض إلى الرصيد العام للصندوق',
-                            paymentMethod: 'تحويل فائض حالة مكتملة',
-                            senderPhone: '',
-                            note: `فائض محوّل تلقائياً من مساهمة (${approvedTx.donorName}) بعد اكتمال تغطية الحالة`,
-                            receiptData: null,
-                            timestamp: getFormattedNow(),
-                            isSurplusTransfer: true
-                        };
-                        appState.transactions.unshift(surplusTx);
-                        showToast(`✓ تم اعتماد المساهمة واكتملت الحالة، وحُوّل فائض (${formatMoney(surplusAmt)} د.ل) للرصيد العام`, 'success');
+                        const extraNote = `فائض محوّل تلقائياً إلى الصندوق العام: ${formatMoney(surplusAmt)} د.ل`;
+                        approvedTx.surplusAmount = surplusAmt;
+                        approvedTx.note = approvedTx.note ? `${approvedTx.note} • ${extraNote}` : extraNote;
+                        showToast(`✓ تم اعتماد المساهمة واكتملت الحالة، وسُجّل فائض (${formatMoney(surplusAmt)} د.ل) ضمن بطاقة المساهم`, 'success');
                     } else {
                         c.collectedAmount = nextCollected;
                     }
@@ -5039,7 +5008,7 @@
 
             const amountInput = document.getElementById('disburseAmountInput');
             amountInput.max = String(maxAllowed);
-            amountInput.value = String(maxAllowed);
+            amountInput.value = String(remaining);
 
             openModal('disburseFromFundModal');
         }
@@ -5297,3 +5266,4 @@
     </script>
 </body>
 </html>
+```
