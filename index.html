@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -505,9 +506,9 @@
         <!-- طرق الدفع المعتمدة -->
         <section class="bg-white rounded-3xl p-5 sm:p-6 glow-section-frame space-y-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-6 rounded-full bg-[#114b29]"></span>
-                    <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#114b29]">طرق الدفع المعتمدة</h2>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-7 rounded-full bg-[#114b29]"></span>
+                    <h2 class="text-lg sm:text-xl lg:text-2xl font-black text-[#0d3b20] tracking-tight">طرق الدفع المعتمدة</h2>
                 </div>
                 <button id="editAccountsBtn" type="button" onclick="openEditAccountsModal()" class="hidden h-9 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs rounded-xl border border-amber-300 transition cursor-pointer">
                     تعديل الحسابات
@@ -516,40 +517,40 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 lg:gap-5">
                 <div class="bg-gradient-to-b from-white to-[#f4faf6] payment-method-frame rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
-                    <button type="button" onclick="copyText(appState.paymentAccounts.bankAccount, 'رقم الحساب المصرفي')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-xs transition cursor-pointer">
+                    <button type="button" onclick="copyText(appState.paymentAccounts.bankAccount, 'رقم الحساب المصرفي')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-sm transition cursor-pointer">
                         <span>📋</span>
                         <span>نسخ الحساب</span>
                     </button>
-                    <div class="text-xs font-extrabold text-gray-600">حساب المصرف (<span id="bankNameLabel">الجمهورية</span>)</div>
-                    <div id="bankAccountDisplay" dir="ltr" class="font-mono font-black text-sm sm:text-base text-[#114b29] tracking-wide bg-white px-3 py-1 rounded-xl border border-gray-200 w-full">0000-000000-000</div>
+                    <div class="text-sm font-black text-slate-800">حساب المصرف (<span id="bankNameLabel">الجمهورية</span>)</div>
+                    <div id="bankAccountDisplay" dir="ltr" class="font-mono font-black text-base sm:text-lg text-[#0d3b20] tracking-wide bg-white px-3 py-1.5 rounded-xl border border-gray-300 w-full">0000-000000-000</div>
                 </div>
 
                 <div class="bg-gradient-to-b from-white to-[#f4faf6] payment-method-frame rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
-                    <button type="button" onclick="copyText(appState.paymentAccounts.libyanaPhone, 'رقم ليبيانا')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-xs transition cursor-pointer">
+                    <button type="button" onclick="copyText(appState.paymentAccounts.libyanaPhone, 'رقم ليبيانا')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-sm transition cursor-pointer">
                         <span>📋</span>
                         <span>نسخ ليبيانا</span>
                     </button>
-                    <div class="text-xs font-extrabold text-gray-600">تحويل رصيد ليبيانا</div>
-                    <div id="libyanaPhoneDisplay" dir="ltr" class="font-mono font-black text-sm sm:text-base text-[#114b29] tracking-wide bg-white px-3 py-1 rounded-xl border border-gray-200 w-full">092-0000000</div>
+                    <div class="text-sm font-black text-slate-800">تحويل رصيد ليبيانا</div>
+                    <div id="libyanaPhoneDisplay" dir="ltr" class="font-mono font-black text-base sm:text-lg text-[#0d3b20] tracking-wide bg-white px-3 py-1.5 rounded-xl border border-gray-300 w-full">092-0000000</div>
                 </div>
 
                 <div class="bg-gradient-to-b from-white to-[#f4faf6] payment-method-frame rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
-                    <button type="button" onclick="copyText(appState.paymentAccounts.almadarPhone, 'رقم المدار')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-xs transition cursor-pointer">
+                    <button type="button" onclick="copyText(appState.paymentAccounts.almadarPhone, 'رقم المدار')" class="w-40 h-11 bg-[#114b29] hover:bg-[#0d3b20] active:scale-[0.98] text-white font-extrabold rounded-xl shadow border-2 border-[#d4af37] flex items-center justify-center gap-1.5 text-sm transition cursor-pointer">
                         <span>📋</span>
                         <span>نسخ المدار</span>
                     </button>
-                    <div class="text-xs font-extrabold text-gray-600">تحويل رصيد المدار</div>
-                    <div id="almadarPhoneDisplay" dir="ltr" class="font-mono font-black text-sm sm:text-base text-[#114b29] tracking-wide bg-white px-3 py-1 rounded-xl border border-gray-200 w-full">091-0000000</div>
+                    <div class="text-sm font-black text-slate-800">تحويل رصيد المدار</div>
+                    <div id="almadarPhoneDisplay" dir="ltr" class="font-mono font-black text-base sm:text-lg text-[#0d3b20] tracking-wide bg-white px-3 py-1.5 rounded-xl border border-gray-300 w-full">091-0000000</div>
                 </div>
             </div>
         </section>
 
         <!-- قسم الحالات المطروحة للتصويت والتغطية -->
         <section class="space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-6 rounded-full bg-[#f59e0b]"></span>
-                    <h2 class="text-base sm:text-lg font-extrabold text-[#114b29]">الحالات المطروحة للتصويت والتكافل</h2>
+            <div class="flex items-center justify-between gap-2 bg-white/90 px-4 py-3 rounded-2xl border border-emerald-200 shadow-2xs">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-7 rounded-full bg-[#f59e0b]"></span>
+                    <h2 class="text-lg sm:text-xl lg:text-2xl font-black text-[#0d3b20] tracking-tight">الحالات المطروحة للتصويت والتكافل</h2>
                 </div>
                 <button id="addCaseBtn" type="button" onclick="openCaseModal()" class="hidden h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-bold px-4 rounded-xl text-xs sm:text-sm shadow flex items-center gap-1.5 transition cursor-pointer">
                     <span>+</span>
@@ -576,13 +577,13 @@
         <!-- سجل المساهمات والعمليات المعتمدة -->
         <section class="bg-white rounded-3xl p-5 sm:p-6 glow-section-frame space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-6 rounded-full bg-[#114b29]"></span>
-                    <h2 class="text-base sm:text-lg lg:text-xl font-extrabold text-[#114b29]">سجل المساهمات والعمليات المعتمدة</h2>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-7 rounded-full bg-[#114b29]"></span>
+                    <h2 class="text-lg sm:text-xl lg:text-2xl font-black text-[#0d3b20] tracking-tight">سجل المساهمات والعمليات المعتمدة</h2>
                 </div>
                 <div class="flex items-center gap-2">
-                    <span id="ledgerScrollHint" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">مرّر لعرض المزيد ↕</span>
-                    <span id="ledgerCountLabel" class="text-xs font-bold text-gray-500">0 عملية</span>
+                    <span id="ledgerScrollHint" class="hidden text-xs font-extrabold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">مرّر لعرض المزيد ↕</span>
+                    <span id="ledgerCountLabel" class="text-sm font-extrabold text-slate-700">0 عملية</span>
                 </div>
             </div>
 
@@ -1299,6 +1300,7 @@
         let firebaseAuthSession = null;
         let liveEventSource = null;
         let chatLiveEventSource = null;
+        let votesLiveEventSource = null;
         let knownPendingIds = new Set();
         let adminChatMessages = [];
         let isChatModalOpen = false;
@@ -2027,52 +2029,19 @@
             } catch (_) {}
         }
 
-        function startFirebaseLiveStream() {
+        function startPublicVotesLiveStream() {
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl || typeof EventSource === 'undefined') return;
-            if (liveEventSource) {
-                try { liveEventSource.close(); } catch (_) {}
+            if (votesLiveEventSource) {
+                try { votesLiveEventSource.close(); } catch (_) {}
             }
             try {
-                liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
-                liveEventSource.addEventListener('put', (ev) => {
-                    try {
-                        const payload = JSON.parse(ev.data || '{}');
-                        if (!payload || !payload.data) return;
-                        const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
-                        const approvedIds = new Set((appState.transactions || []).map(t => t.id));
-                        if (payload.path === '/') {
-                            const rawList = payload.data && typeof payload.data === 'object'
-                                ? Object.values(payload.data).filter(x =>
-                                    x && x.id && x.type !== 'chat_note' && !x.visitorId && !x.comment && Number(x.amount) > 0
-                                )
-                                : [];
-                            const newItems = rawList.filter(item => !approvedIds.has(item.id) && !deletedSet.has(item.id));
-                            const prevIds = new Set((appState.pendingContributions || []).map(p => p.id));
-                            const added = newItems.filter(item => !prevIds.has(item.id));
-                            appState.pendingContributions = newItems;
-                            saveStateLocalOnly();
-                            renderPendingSection();
-                            if (added.length > 0 && hasModeratorPermissions()) {
-                                notifyIncomingPendingContributions(added);
-                            }
-                        } else if (payload.data && typeof payload.data === 'object' && payload.data.id) {
-                            const item = payload.data;
-                            if (item.type === 'chat_note' || item.visitorId || item.comment || !(Number(item.amount) > 0)) return;
-                            if (approvedIds.has(item.id) || deletedSet.has(item.id)) return;
-                            if (!Array.isArray(appState.pendingContributions)) appState.pendingContributions = [];
-                            const exists = appState.pendingContributions.some(p => p.id === item.id);
-                            if (!exists) {
-                                appState.pendingContributions.unshift(item);
-                                saveStateLocalOnly();
-                                renderPendingSection();
-                                if (hasModeratorPermissions()) {
-                                    notifyIncomingPendingContributions([item]);
-                                }
-                            }
-                        }
-                    } catch (_) {}
-                });
+                votesLiveEventSource = new EventSource(`${baseUrl}/sayaan_votes.json`);
+                const handleVoteEvent = () => {
+                    fetchFromFirebase(false).catch(() => {});
+                };
+                votesLiveEventSource.addEventListener('put', handleVoteEvent);
+                votesLiveEventSource.addEventListener('patch', handleVoteEvent);
             } catch (_) {}
         }
 
@@ -3725,13 +3694,13 @@
                                 </span>
                             </div>
 
-                            <h3 class="text-base sm:text-lg font-extrabold text-[#114b29] leading-snug">${escapeHtml(c.title)}</h3>
-                            <p class="text-[18px] text-gray-700 leading-relaxed">${escapeHtml(c.description)}</p>
+                            <h3 class="text-lg sm:text-xl font-black text-[#0d3b20] leading-snug bg-emerald-50/70 border-r-4 border-[#114b29] pr-3 py-1.5 rounded-l-xl">${escapeHtml(c.title)}</h3>
+                            <p class="text-[18px] sm:text-[19px] font-bold text-slate-900 leading-relaxed">${escapeHtml(c.description)}</p>
 
-                            <div class="bg-[#f8faf9] rounded-2xl p-3.5 border border-gray-100 space-y-2">
-                                <div class="flex items-center justify-between text-xs font-bold">
-                                    <span class="text-gray-600">المطلوب: <strong class="text-gray-900">${formatMoney(target)} د.ل</strong></span>
-                                    <span class="text-emerald-700">المغطى: <strong>${formatMoney(collected)} د.ل</strong></span>
+                            <div class="bg-[#f8faf9] rounded-2xl p-3.5 border border-gray-200 space-y-2">
+                                <div class="flex items-center justify-between text-sm font-extrabold">
+                                    <span class="text-slate-800">المطلوب: <strong class="text-slate-950">${formatMoney(target)} د.ل</strong></span>
+                                    <span class="text-emerald-900">المغطى: <strong>${formatMoney(collected)} د.ل</strong></span>
                                 </div>
                                 <div class="relative w-full h-3.5 bg-gray-200 rounded-full overflow-visible">
                                     <div class="relative h-full rounded-full transition-all duration-500 overflow-hidden ${isCompleted ? 'bg-emerald-600' : 'bg-gradient-to-l from-[#114b29] via-[#10b981] to-[#f59e0b]'}" style="width: ${pct}%">
@@ -3739,7 +3708,7 @@
                                     </div>
                                     ${!isCompleted ? `<span title="بداية التغطية" class="progress-start-beacon absolute -top-1 right-0 w-5 h-5 rounded-full bg-amber-400 border-2 border-[#114b29] shadow-md pointer-events-none"></span>` : ''}
                                 </div>
-                                <div class="flex items-center justify-between text-[11px] font-extrabold text-gray-500 pt-0.5">
+                                <div class="flex items-center justify-between text-xs font-extrabold text-slate-700 pt-0.5">
                                     <span>${isCompleted ? 'اكتمل المبلغ المطلوب بالكامل' : 'جاري جمع التغطية'}</span>
                                     <span>${pct}%</span>
                                 </div>
@@ -4008,8 +3977,15 @@
                 await fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseObj.id)}/${encodeURIComponent(newNote.id)}.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
                     body: JSON.stringify(newNote)
                 });
+                // تحديث طابع التحديث في التغذية العامة في الخلفية لالتقاطه فوراً في جميع المتصفحات
+                await fetch(`${baseUrl}/sayaan_public_feed/lastUpdated.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(Date.now())
+                }).catch(() => {});
             } catch (_) {}
             if (hasModeratorPermissions()) {
                 await saveStateToCloud(true).catch(() => {});
@@ -4036,26 +4012,12 @@
             if (activeNotesModalCaseId === caseId) renderCaseNotesModalContent(caseId);
             showToast('تم حذف الملاحظة بنجاح', 'info');
         }
-
-        async function blockChatVisitor(caseId, visitorAlias) {
-            if (!hasModeratorPermissions() || !visitorAlias) return;
-            if (!Array.isArray(appState.blockedVisitors)) appState.blockedVisitors = [];
-            if (!appState.blockedVisitors.includes(visitorAlias)) {
-                appState.blockedVisitors.push(visitorAlias);
-            }
-            logAdminAction('حظر زائر من الدردشة', `حظر (${visitorAlias}) من الدردشة الجماعية للحالة (${caseId})`);
-            await saveStateToCloud(true);
-            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
-            showToast(`تم حظر ${visitorAlias} من الدردشة الجماعية`, 'info');
-        }
-
-        async function unblockChatVisitor(visitorAlias) {
-            if (!hasModeratorPermissions() || !visitorAlias) return;
-            appState.blockedVisitors = (appState.blockedVisitors || []).filter(x => x !== visitorAlias);
-            logAdminAction('فك حظر زائر من الدردشة', `إلغاء حظر (${visitorAlias}) من الدردشة الجماعية`);
-            await saveStateToCloud(true);
-            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
-            showToast(`تم فك الحظر عن ${visitorAlias}`, 'success');
+        function maskPhoneForPublic(phoneStr) {
+            const digits = String(phoneStr || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (hasModeratorPermissions()) return String(phoneStr);
+            const lastThree = digits.slice(-3);
+            return `*******${lastThree}`;
         }
 
         function renderLedger() {
@@ -4090,7 +4052,7 @@
             document.getElementById('ledgerCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'عملية' : 'عمليات'}`;
 
             if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs sm:text-sm text-gray-500 font-bold">لا توجد عمليات مطابقة للبحث أو الفلتر الحالي.</div>`;
+                listEl.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-700 font-extrabold">لا توجد عمليات مطابقة للبحث أو الفلتر الحالي.</div>`;
                 if (scrollHint) scrollHint.classList.add('hidden');
                 if (paginationEl) {
                     paginationEl.classList.add('hidden');
@@ -4118,6 +4080,7 @@
                     : (isVipDonor ? 'vip-donor-card' : 'bg-gradient-to-br from-white via-[#f9fcfa] to-[#eef7f1] ledger-item-frame');
                 const txReceipt = tx.receiptData || tx.receiptUrl || '';
                 const safeReceiptSrc = txReceipt ? encodeURI(String(txReceipt)).replace(/'/g, '%27') : '';
+                const displayedPhone = tx.senderPhone ? maskPhoneForPublic(tx.senderPhone) : '';
 
                 return `
                     <div class="${cardThemeClass} rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
@@ -4125,10 +4088,24 @@
                             <div class="flex items-start justify-between gap-2">
                                 <div class="space-y-1 min-w-0">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="font-extrabold text-sm text-[#114b29]">${escapeHtml(tx.donorName || 'مساهم')}</span>
-                                        ${!isFundDisburse && !isSurplus ? `<span class="text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">${escapeHtml(tx.branch || 'غير محدد')}</span>` : ''}
-                                        <span class="text-[11px] px-2 py-0.5 rounded-full font-extrabold ${isFundDisburse ? 'fund-disburse-badge text-white' : (isSurplus ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-900')}">${escapeHtml(tx.targetTitle || 'مساهمة عامة')}</span>
+                                        <span class="font-black text-base text-[#0d3b20]">${escapeHtml(tx.donorName || 'مساهم')}</span>
+                                        ${!isFundDisburse && !isSurplus ? `<span class="text-xs bg-emerald-100 text-emerald-950 border border-emerald-300 px-2.5 py-0.5 rounded-full font-extrabold">${escapeHtml(tx.branch || 'غير محدد')}</span>` : ''}
+                                        <span class="text-xs px-2.5 py-0.5 rounded-full font-extrabold ${isFundDisburse ? 'fund-disburse-badge text-white' : (isSurplus ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-950')}">${escapeHtml(tx.targetTitle || 'مساهمة عامة')}</span>
                                     </div>
+                                    <div class="text-sm text-slate-800 font-bold">
+                                        طريقة الدفع: <strong class="text-slate-950">${escapeHtml(tx.paymentMethod || '—')}</strong>
+                                        ${displayedPhone ? ` • <span dir="ltr" class="font-mono font-extrabold text-slate-900">${escapeHtml(displayedPhone)}</span>` : ''}
+                                    </div>
+                                    <div class="text-xs text-slate-600 font-mono font-bold" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
+                                </div>
+                                <div class="text-left shrink-0 flex flex-col items-end gap-1">
+                                    ${isVipDonor ? `<span class="vip-donor-badge text-white text-[11px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">⭐ داعم مميز</span>` : ''}
+                                    <div class="text-lg sm:text-xl font-black ${isFundDisburse ? 'text-teal-900' : 'text-[#0d3b20]'}">${isFundDisburse ? '- ' : ''}${formatMoney(amt)} د.ل</div>
+                                </div>
+                            </div>
+                            ${tx.note ? `<div class="text-sm text-slate-800 bg-white/90 border border-gray-300 rounded-xl px-3 py-2 font-bold">${escapeHtml(tx.note)}</div>` : ''}
+                            ${hasModeratorPermissions() && txReceipt ? `<button type="button" onclick="previewReceipt('${safeReceiptSrc}')" class="text-xs text-blue-800 font-extrabold hover:underline cursor-pointer">📎 عرض الإيصال (خاص بالإدارة)</button>` : ''}
+                        </div>
                                     <div class="text-xs text-gray-600 font-semibold">
                                         طريقة الدفع: <strong>${escapeHtml(tx.paymentMethod || '—')}</strong>
                                         ${tx.senderPhone ? ` • <span dir="ltr" class="font-mono">${escapeHtml(tx.senderPhone)}</span>` : ''}
@@ -5282,6 +5259,7 @@
                 startAdminChatLiveStream();
             }
             startFirebaseLiveStream();
+            startPublicVotesLiveStream();
             setInterval(async () => {
                 if (isSyncCycleRunning) return;
                 isSyncCycleRunning = true;
@@ -5310,3 +5288,4 @@
     </script>
 </body>
 </html>
+```
