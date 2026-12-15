@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -686,6 +687,10 @@
                     <label class="block text-xs font-bold text-gray-700 mb-1">كلمة المرور *</label>
                     <input id="adminPassInput" type="password" dir="ltr" required autocomplete="new-password" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                 </div>
+                <label class="flex items-center gap-2.5 bg-emerald-50/80 border border-emerald-200 rounded-xl px-3 py-2.5 cursor-pointer select-none">
+                    <input id="rememberAdminLoginCheckbox" type="checkbox" class="w-4 h-4 accent-[#114b29] rounded cursor-pointer">
+                    <span class="text-xs font-extrabold text-[#114b29]">تذكر بيانات الدخول (البريد الإلكتروني وكلمة المرور)</span>
+                </label>
                 <div id="adminLoginErrorBox" class="hidden bg-red-50 border border-red-300 text-red-800 rounded-xl px-3 py-2 text-xs font-extrabold"></div>
                 <button id="adminLoginSubmitBtn" type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-sm transition cursor-pointer flex items-center justify-center gap-2">
                     <span>دخول المشرف</span>
@@ -1062,8 +1067,8 @@
                     <label class="block text-xs font-bold text-gray-700 mb-1">ملاحظة إضافية</label>
                     <input id="editMyNote" type="text" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm">
                 </div>
-                <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-sm shadow cursor-pointer">
-                    حفظ التعديل وإرساله للاعتماد
+            <button type="button" onclick="closeModal('editAccountsModal')" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-sm cursor-pointer">
+                    حفظ التعديلات
                 </button>
             </form>
         </div>
@@ -1271,6 +1276,8 @@
             uploadPreset: 'pdtymqpb',
             folder: 'sayaan-receipts'
         };
+        const ADMIN_REMEMBER_KEY = 'sayaan_admin_remember_v1';
+        let publicLiveEventSource = null;
 
         const DEFAULT_ADMIN_USERS = [
             { id: 'adm_1', name: 'عبد الباسط', role: 'المشرف العام', email: 'abdulbaset@alsian.ly', isSuperAdmin: true, disabled: false },
@@ -1825,8 +1832,11 @@
                 });
 
                 // بث مباشر للتغذية العامة لضمان ظهور أي اعتماد أو تعديل أو حذف فوري في جميع المتصفحات
-                const publicStream = new EventSource(`${baseUrl}/sayaan_public_feed.json`);
-                publicStream.addEventListener('put', (ev) => {
+                if (publicLiveEventSource) {
+                    try { publicLiveEventSource.close(); } catch (_) {}
+                }
+                publicLiveEventSource = new EventSource(`${baseUrl}/sayaan_public_feed.json`);
+                publicLiveEventSource.addEventListener('put', (ev) => {
                     try {
                         const payload = JSON.parse(ev.data);
                         if (!payload || !payload.data) return;
@@ -2481,10 +2491,24 @@
                 }
                 const emailInput = document.getElementById('adminEmailInput');
                 const passInput = document.getElementById('adminPassInput');
-                if (emailInput) emailInput.value = '';
-                if (passInput) passInput.value = '';
+                const rememberCb = document.getElementById('rememberAdminLoginCheckbox');
+                let savedCreds = null;
+                try {
+                    const rawCreds = safeStorageGet(ADMIN_REMEMBER_KEY);
+                    if (rawCreds) savedCreds = JSON.parse(rawCreds);
+                } catch (_) {}
+
+                if (savedCreds && savedCreds.email) {
+                    if (emailInput) emailInput.value = savedCreds.email;
+                    if (passInput) passInput.value = savedCreds.pass || '';
+                    if (rememberCb) rememberCb.checked = true;
+                } else {
+                    if (emailInput) emailInput.value = '';
+                    if (passInput) passInput.value = '';
+                    if (rememberCb) rememberCb.checked = false;
+                }
                 openModal('adminLoginModal');
-                setTimeout(() => emailInput?.focus(), 100);
+                setTimeout(() => (savedCreds && savedCreds.email ? passInput?.focus() : emailInput?.focus()), 100);
             }
         }
 
@@ -2577,6 +2601,14 @@
 
                 isAdminMode = true;
                 currentAdminUser = matchedProfile;
+
+                const rememberCb = document.getElementById('rememberAdminLoginCheckbox');
+                if (rememberCb && rememberCb.checked) {
+                    safeStorageSet(ADMIN_REMEMBER_KEY, JSON.stringify({ email, pass }));
+                } else {
+                    try { localStorage.removeItem(ADMIN_REMEMBER_KEY); } catch (_) {}
+                }
+
                 document.getElementById('adminPassInput').value = '';
                 logAdminAction('دخول إلى وضع الإدارة', `تسجيل دخول موثّق للمشرف (${matchedProfile.name} - ${matchedProfile.role}) عبر Firebase Auth`);
                 closeModal('adminLoginModal');
@@ -3672,7 +3704,6 @@
             list.innerHTML = visibleTxs.map(tx => {
                 const editCount = myContribs[tx.id];
                 const isMine = editCount !== undefined;
-                const remainingEdits = isMine ? Math.max(0, 1 - Number(editCount)) : 0;
                 const canSeeReceipt = tx.receiptData && isAdminMode;
                 const isFundDisbursement = isFundDisbursementTx(tx);
                 const isVipDonor = !isFundDisbursement && (Boolean(tx.isVipManual) || Number(tx.amount) >= 10000);
@@ -3714,7 +3745,6 @@
 
                         <div class="flex flex-wrap items-center gap-2 pt-1">
                             ${canSeeReceipt ? `<button type="button" onclick="viewReceiptByTxId('${tx.id}')" class="h-8 px-3 bg-sky-100 text-sky-900 font-bold rounded-xl text-xs cursor-pointer">صورة الإيصال</button>` : ''}
-                            ${isMine && remainingEdits > 0 ? `<button type="button" onclick="openEditMyContributionModal('${tx.id}')" class="h-8 px-3 bg-amber-100 text-amber-900 border border-amber-300 font-extrabold rounded-xl text-xs cursor-pointer">تعديل مساهمتي</button>` : ''}
                             ${isAdminMode ? `
                                 ${canShowVipToggleBtn ? `
                                     <button type="button" onclick="toggleManualVipDonor('${tx.id}')" class="h-8 px-3 ${tx.isVipManual ? 'bg-amber-200 text-amber-950 border border-amber-400' : 'bg-yellow-50 text-amber-900 border border-amber-300'} font-extrabold rounded-xl text-xs cursor-pointer">
@@ -3978,7 +4008,106 @@
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
             renderAll();
-            showToast(item.isEdit ? '✓ تم اعتماد المساهمة المعدّلة وإعادتها للسجل العام' : '✓ تم اعتماد المساهمة', 'success');
+            showToast('✓ تم رفض الطلب المعلق', 'info');
+        }
+
+        function openAdminEditTxModal(txId) {
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx) return;
+            const isFund = isFundDisbursementTx(tx);
+            document.getElementById('adminEditTxId').value = tx.id;
+            document.getElementById('adminEditIsFundFlag').value = isFund ? '1' : '0';
+            document.getElementById('adminEditFundBanner').classList.toggle('hidden', !isFund);
+            document.getElementById('adminEditTxNameBox').classList.toggle('hidden', isFund);
+            document.getElementById('adminEditTxBranchBox').classList.toggle('hidden', isFund);
+            document.getElementById('adminEditTxMethodBox').classList.toggle('hidden', isFund);
+            document.getElementById('adminEditTxName').value = tx.donorName || '';
+            document.getElementById('adminEditTxBranch').value = tx.branch || 'الهمايلة';
+            document.getElementById('adminEditTxAmount').value = tx.amount;
+            populateTargetSelect(document.getElementById('adminEditTxTarget'), tx.targetType === 'case' ? tx.targetId : 'general');
+            document.getElementById('adminEditTxPaymentMethod').value = (tx.paymentMethod || '').includes('النقال') ? 'النقال (تحويل رصيد)' : 'المصرف (تحويل مصرفي)';
+            document.getElementById('adminEditTxPhone').value = tx.senderPhone || '';
+            document.getElementById('adminEditTxNote').value = tx.note || '';
+            document.getElementById('adminEditRemoveReceiptFlag').value = '0';
+            document.getElementById('adminEditTxReceiptFile').value = '';
+
+            const prevBox = document.getElementById('adminEditCurrentReceiptPreview');
+            const prevImg = document.getElementById('adminEditCurrentReceiptImg');
+            if (!isFund && tx.receiptData && !(tx.paymentMethod || '').includes('النقال')) {
+                prevImg.src = tx.receiptData;
+                prevBox.classList.remove('hidden');
+            } else {
+                prevBox.classList.add('hidden');
+            }
+            toggleAdminEditPaymentFields();
+            openModal('adminEditTxModal');
+        }
+
+        function toggleAdminEditPaymentFields() {
+            const isFund = document.getElementById('adminEditIsFundFlag').value === '1';
+            const method = document.getElementById('adminEditTxPaymentMethod').value;
+            document.getElementById('adminEditTxReceiptBox').classList.toggle('hidden', isFund || method.includes('النقال'));
+            document.getElementById('adminEditTxPhoneBox').classList.toggle('hidden', isFund || !method.includes('النقال'));
+        }
+
+        function removeAdminTxReceiptImage() {
+            document.getElementById('adminEditRemoveReceiptFlag').value = '1';
+            document.getElementById('adminEditCurrentReceiptPreview').classList.add('hidden');
+        }
+
+        function handleAdminEditReceiptSelect(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('adminEditRemoveReceiptFlag').value = '0';
+                previewSelectedReceipt(input, 'adminEditCurrentReceiptPreview', 'adminEditCurrentReceiptImg');
+            }
+        }
+
+        async function saveAdminTxEdit(e) {
+            e.preventDefault();
+            const txId = document.getElementById('adminEditTxId').value;
+            const tx = appState.transactions.find(t => t.id === txId);
+            if (!tx) return;
+            const isFund = document.getElementById('adminEditIsFundFlag').value === '1';
+            const targetVal = document.getElementById('adminEditTxTarget').value;
+            let targetType = 'general', targetId = 'general', targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
+            if (targetVal !== 'general') {
+                const c = appState.cases.find(x => x.id === targetVal);
+                if (c) { targetType = 'case'; targetId = c.id; targetTitle = c.title; }
+            }
+
+            if (!isFund) {
+                const method = document.getElementById('adminEditTxPaymentMethod').value;
+                const phone = document.getElementById('adminEditTxPhone').value.trim();
+                const removeFlag = document.getElementById('adminEditRemoveReceiptFlag').value === '1';
+                const newFile = document.getElementById('adminEditTxReceiptFile').files[0];
+
+                if (method.includes('النقال') && !isValidLibyanPhone(phone)) {
+                    showToast('رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 09', 'error');
+                    return;
+                }
+                tx.donorName = document.getElementById('adminEditTxName').value.trim();
+                tx.branch = document.getElementById('adminEditTxBranch').value;
+                tx.paymentMethod = method;
+                tx.senderPhone = method.includes('النقال') ? phone : '';
+                if (method.includes('النقال') || removeFlag) {
+                    tx.receiptData = null;
+                }
+                if (!method.includes('النقال') && newFile) {
+                    tx.receiptData = await processAndUploadReceipt(newFile);
+                }
+            }
+
+            tx.amount = Number(document.getElementById('adminEditTxAmount').value);
+            tx.targetType = targetType;
+            tx.targetId = targetId;
+            tx.targetTitle = targetTitle;
+            tx.note = document.getElementById('adminEditTxNote').value.trim();
+
+            logAdminAction('تعديل عملية معتمدة', `تعديل سجل (${tx.donorName}) بقيمة ${formatNumber(tx.amount)} د.ل`);
+            closeModal('adminEditTxModal');
+            await saveStateToCloud(true);
+            renderAll();
+            showToast('✓ تم حفظ التعديل ومزامنته على جميع المتصفحات', 'success');
         }
 
         async function rejectPendingContribution(id) {
