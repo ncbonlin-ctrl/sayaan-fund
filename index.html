@@ -1936,7 +1936,24 @@
                             ...cloudData,
                             deletedIds: Array.from(mergedDeletedSet).slice(-500),
                             blockedVisitors: Array.isArray(cloudData.blockedVisitors) ? cloudData.blockedVisitors : (appState.blockedVisitors || []),
-                            cases: effectiveCloudCases,
+                            cases: effectiveCloudCases.map(ec => {
+                                const localC = (appState.cases || []).find(lc => lc.id === ec.id);
+                                const mergedCommentsMap = new Map();
+                                (Array.isArray(ec.comments) ? ec.comments : []).forEach(cm => {
+                                    if (cm && cm.id && !mergedDeletedSet.has(cm.id)) mergedCommentsMap.set(cm.id, cm);
+                                });
+                                (localC && Array.isArray(localC.comments) ? localC.comments : []).forEach(cm => {
+                                    if (cm && cm.id && !mergedDeletedSet.has(cm.id)) mergedCommentsMap.set(cm.id, cm);
+                                });
+                                return {
+                                    ...ec,
+                                    comments: Array.from(mergedCommentsMap.values()),
+                                    syncedVoteIds: Array.from(new Set([
+                                        ...(Array.isArray(ec.syncedVoteIds) ? ec.syncedVoteIds : []),
+                                        ...(localC && Array.isArray(localC.syncedVoteIds) ? localC.syncedVoteIds : [])
+                                    ]))
+                                };
+                            }),
                             transactions: effectiveCloudTxs,
                             pendingContributions: activePending,
                             adminUsers: cleanCloudAdmins,
@@ -2076,7 +2093,24 @@
 
                             appState.deletedIds = Array.from(mergedDeletedSet).slice(-500);
                             if (Array.isArray(pData.blockedVisitors)) appState.blockedVisitors = pData.blockedVisitors;
-                            appState.cases = cleanCases;
+                            appState.cases = cleanCases.map(ec => {
+                                const localC = (appState.cases || []).find(lc => lc.id === ec.id);
+                                const mergedCommentsMap = new Map();
+                                (Array.isArray(ec.comments) ? ec.comments : []).forEach(cm => {
+                                    if (cm && cm.id && !mergedDeletedSet.has(cm.id)) mergedCommentsMap.set(cm.id, cm);
+                                });
+                                (localC && Array.isArray(localC.comments) ? localC.comments : []).forEach(cm => {
+                                    if (cm && cm.id && !mergedDeletedSet.has(cm.id)) mergedCommentsMap.set(cm.id, cm);
+                                });
+                                return {
+                                    ...ec,
+                                    comments: Array.from(mergedCommentsMap.values()),
+                                    syncedVoteIds: Array.from(new Set([
+                                        ...(Array.isArray(ec.syncedVoteIds) ? ec.syncedVoteIds : []),
+                                        ...(localC && Array.isArray(localC.syncedVoteIds) ? localC.syncedVoteIds : [])
+                                    ]))
+                                };
+                            });
                             appState.transactions = cleanTxs;
                             if (pData.paymentAccounts) appState.paymentAccounts = pData.paymentAccounts;
                             if (Array.isArray(pData.adminAuditLogs)) appState.adminAuditLogs = pData.adminAuditLogs;
@@ -4048,17 +4082,32 @@
             if (!baseUrl) return;
             try {
                 const voteRecordId = payloadObj.id || ('v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000));
-                await fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(voteRecordId)}.json?nocache=${Date.now()}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify({
-                        id: voteRecordId,
-                        caseId,
-                        ...payloadObj,
-                        createdAtMs: Date.now()
-                    })
+                const noteBody = JSON.stringify({
+                    id: voteRecordId,
+                    caseId,
+                    ...payloadObj,
+                    createdAtMs: Date.now()
                 });
+                await Promise.all([
+                    fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(voteRecordId)}.json?nocache=${Date.now()}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: noteBody
+                    }).catch(() => null),
+                    fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(voteRecordId)}.json?nocache=${Date.now()}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify({
+                            id: voteRecordId,
+                            isChatNoteRecord: true,
+                            caseId,
+                            comment: payloadObj.comment || null,
+                            createdAtMs: Date.now()
+                        })
+                    }).catch(() => null)
+                ]);
             } catch (_) {}
         }
 
@@ -4066,25 +4115,42 @@
             const baseUrl = getFirebaseBaseUrl();
             if (!baseUrl) return;
             try {
-                const res = await fetch(`${baseUrl}/sayaan_votes.json?nocache=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return;
-                const votesTree = await res.json();
-                if (!votesTree || typeof votesTree !== 'object') return;
+                const [votesRes, pendingRes] = await Promise.all([
+                    fetch(`${baseUrl}/sayaan_votes.json?nocache=${Date.now()}`, { cache: 'no-store' }).catch(() => null),
+                    fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, { cache: 'no-store' }).catch(() => null)
+                ]);
+
+                const votesTree = (votesRes && votesRes.ok) ? await votesRes.json().catch(() => null) : null;
+                const pendingTree = (pendingRes && pendingRes.ok) ? await pendingRes.json().catch(() => null) : null;
 
                 const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
+                const blockedSet = new Set((Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : []).map(b => b.visitorId));
                 let hasChanges = false;
+
                 appState.cases.forEach(c => {
-                    const caseVotesObj = votesTree[c.id];
-                    if (!caseVotesObj || typeof caseVotesObj !== 'object') return;
                     if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
                     if (!Array.isArray(c.comments)) c.comments = [];
 
-                    Object.values(caseVotesObj).forEach(v => {
-                        if (!v || !v.id || c.syncedVoteIds.includes(v.id)) return;
-                        c.syncedVoteIds.push(v.id);
-                        if (v.comment && v.comment.id && !deletedSet.has(v.comment.id) && !c.comments.some(cm => cm.id === v.comment.id)) {
-                            c.comments.push(v.comment);
-                            hasChanges = true;
+                    const collectedRecords = [];
+                    if (votesTree && typeof votesTree === 'object' && votesTree[c.id] && typeof votesTree[c.id] === 'object') {
+                        collectedRecords.push(...Object.values(votesTree[c.id]));
+                    }
+                    if (pendingTree && typeof pendingTree === 'object') {
+                        Object.values(pendingTree).forEach(pItem => {
+                            if (pItem && pItem.isChatNoteRecord && pItem.caseId === c.id) {
+                                collectedRecords.push(pItem);
+                            }
+                        });
+                    }
+
+                    collectedRecords.forEach(v => {
+                        if (!v || !v.id) return;
+                        if (!c.syncedVoteIds.includes(v.id)) c.syncedVoteIds.push(v.id);
+                        if (v.comment && v.comment.id && !deletedSet.has(v.comment.id) && !blockedSet.has(v.comment.visitorId)) {
+                            if (!c.comments.some(cm => cm.id === v.comment.id)) {
+                                c.comments.push(v.comment);
+                                hasChanges = true;
+                            }
                         }
                     });
                 });
@@ -4157,14 +4223,14 @@
             const counterEl = document.getElementById('caseNotesModalCounter');
             if (counterEl) counterEl.textContent = '0 / 200';
 
-            // إظهار الرسالة فوراً في نافذة الدردشة الجماعية ثم المزامنة في الخلفية دون تأخير
+            // إظهار الرسالة فوراً في نافذة الدردشة الجماعية وتحديث العداد ثم المزامنة في الخلفية
             saveStateLocalOnly();
             renderCases();
             renderCaseNotesModalContent(caseId);
 
             Promise.all([
                 pushCaseVoteDeltaToCloud(caseId, { id: noteRecordId, choice: 'note', comment: commentObj }),
-                saveStateToCloud(true)
+                isAdminMode ? saveStateToCloud(true) : Promise.resolve()
             ]).catch(() => {});
         }
 
