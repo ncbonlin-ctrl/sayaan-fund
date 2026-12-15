@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3622,28 +3623,32 @@
                             </div>
                         ` : ''}
 
-                        <!-- أزرار التصويت (أوافق / لا أوافق فقط) -->
+                        <!-- أزرار التصويت أو إحصائيات النسب عند اكتمال السداد -->
                         <div class="bg-white/90 border border-gray-200 rounded-2xl p-3.5 space-y-2.5">
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <button type="button" onclick="voteOnCase('${c.id}', 'yes')" class="h-10 rounded-xl font-extrabold text-xs border transition cursor-pointer ${myVote && myVote.choice === 'yes' ? 'bg-emerald-600 text-white border-emerald-700 shadow' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300'}">
-                                    👍 أوافق (${yesCount} • %${yesPct})
-                                </button>
-                                <button type="button" onclick="voteOnCase('${c.id}', 'no')" class="h-10 rounded-xl font-extrabold text-xs border transition cursor-pointer ${myVote && myVote.choice === 'no' ? 'bg-red-600 text-white border-red-700 shadow' : 'bg-red-50 hover:bg-red-100 text-red-900 border-red-300'}">
-                                    👎 لا أوافق (${noCount} • %${noPct})
-                                </button>
-                            </div>
-                            ${myVote ? `
-                                <div class="flex items-center justify-between bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200 text-[11px] font-bold">
-                                    <span class="text-gray-600">تم تسجيل صوتك</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" onclick="voteOnCase('${c.id}', '${myVote.choice === 'yes' ? 'no' : 'yes'}')" class="text-amber-700 hover:underline cursor-pointer">تعديل تصويتي</button>
-                                        <button type="button" onclick="removeMyVote('${c.id}')" class="text-red-700 hover:underline cursor-pointer">حذف تصويتي</button>
+                            ${isCompleted ? `
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between text-xs font-extrabold">
+                                        <span class="text-emerald-800">👍 أوافق: ${yesCount} (%${yesPct})</span>
+                                        <span class="text-red-800">👎 لا أوافق: ${noCount} (%${noPct})</span>
+                                    </div>
+                                    <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden flex">
+                                        <div style="width: ${yesPct}%" class="h-full bg-emerald-600 transition-all duration-500"></div>
+                                        <div style="width: ${noPct}%" class="h-full bg-red-600 transition-all duration-500"></div>
                                     </div>
                                 </div>
-                            ` : ''}
+                            ` : `
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <button type="button" ${myVote ? 'disabled' : ''} onclick="voteOnCase('${c.id}', 'yes')" class="h-11 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition ${myVote ? 'cursor-default' : 'cursor-pointer'} ${myVote && myVote.choice === 'yes' ? 'bg-emerald-600 text-white border-emerald-700 shadow-md' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300'}">
+                                        👍 أوافق (${yesCount} • %${yesPct})
+                                    </button>
+                                    <button type="button" ${myVote ? 'disabled' : ''} onclick="voteOnCase('${c.id}', 'no')" class="h-11 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition ${myVote ? 'cursor-default' : 'cursor-pointer'} ${myVote && myVote.choice === 'no' ? 'bg-red-600 text-white border-red-700 shadow-md' : 'bg-red-50 hover:bg-red-100 text-red-900 border-red-300'}">
+                                        👎 لا أوافق (${noCount} • %${noPct})
+                                    </button>
+                                </div>
+                            `}
                         </div>
 
-                        ${(!isCompleted && comments.length > 0) ? `
+                        ${comments.length > 0 ? `
                             <div class="bg-red-50/80 border border-red-200 rounded-2xl p-3 space-y-1.5">
                                 <div class="text-xs font-extrabold text-red-900">ملاحظات غير الموافقين (${comments.length}):</div>
                                 ${comments.map(cm => `
@@ -3760,13 +3765,91 @@
         }
 
         // =========================================================
-        // دوال التصويت والمساهمات والإدارة
+        // دوال التصويت والمزامنة السحابية اللحظية عبر جميع المتصفحات
         // =========================================================
+        let votesLiveEventSource = null;
+
+        async function pushCaseVoteDeltaToCloud(caseId, payloadObj) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+                await fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(voteRecordId)}.json?nocache=${Date.now()}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    cache: 'no-store',
+                    body: JSON.stringify({
+                        id: voteRecordId,
+                        caseId,
+                        ...payloadObj,
+                        createdAtMs: Date.now()
+                    })
+                });
+            } catch (_) {}
+        }
+
+        async function syncVotesFromCloud() {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                const res = await fetch(`${baseUrl}/sayaan_votes.json?nocache=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const votesTree = await res.json();
+                if (!votesTree || typeof votesTree !== 'object') return;
+
+                let hasChanges = false;
+                appState.cases.forEach(c => {
+                    const caseVotesObj = votesTree[c.id];
+                    if (!caseVotesObj || typeof caseVotesObj !== 'object') return;
+                    if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
+                    if (!Array.isArray(c.comments)) c.comments = [];
+
+                    Object.values(caseVotesObj).forEach(v => {
+                        if (!v || !v.id || c.syncedVoteIds.includes(v.id)) return;
+                        c.syncedVoteIds.push(v.id);
+                        if (v.choice === 'yes') {
+                            c.votesYes = (Number(c.votesYes) || 0) + 1;
+                            hasChanges = true;
+                        } else if (v.choice === 'no') {
+                            c.votesNo = (Number(c.votesNo) || 0) + 1;
+                            if (v.comment && v.comment.id && !c.comments.some(cm => cm.id === v.comment.id)) {
+                                c.comments.push(v.comment);
+                            }
+                            hasChanges = true;
+                        }
+                    });
+                });
+
+                if (hasChanges) {
+                    saveStateLocalOnly();
+                    renderCases();
+                }
+            } catch (_) {}
+        }
+
+        function startVotesLiveStream() {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl || typeof EventSource === 'undefined') return;
+            if (votesLiveEventSource) {
+                try { votesLiveEventSource.close(); } catch (_) {}
+            }
+            try {
+                votesLiveEventSource = new EventSource(`${baseUrl}/sayaan_votes.json`);
+                votesLiveEventSource.addEventListener('put', () => {
+                    syncVotesFromCloud();
+                });
+            } catch (_) {}
+        }
+
         async function voteOnCase(caseId, choice) {
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
+
+            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
+            if (isCompleted) return;
+
             const votes = getUserVotesMap();
-            const existing = votes[caseId];
+            if (votes[caseId]) return;
 
             if (choice === 'no') {
                 document.getElementById('voteNoCaseIdInput').value = caseId;
@@ -3776,19 +3859,17 @@
                 return;
             }
 
-            if (existing) {
-                if (existing.choice === 'yes') return;
-                c.votesNo = Math.max(0, (Number(c.votesNo) || 0) - 1);
-                if (existing.commentId && Array.isArray(c.comments)) {
-                    c.comments = c.comments.filter(cm => cm.id !== existing.commentId);
-                }
-            }
-
+            const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+            if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
+            c.syncedVoteIds.push(voteRecordId);
             c.votesYes = (Number(c.votesYes) || 0) + 1;
-            setUserVote(caseId, { choice: 'yes' });
+            setUserVote(caseId, { choice: 'yes', voteId: voteRecordId });
+
+            saveStateLocalOnly();
             renderCases();
+            await pushCaseVoteDeltaToCloud(caseId, { id: voteRecordId, choice: 'yes' });
             await saveStateToCloud(true);
-            showToast('✓ تم تسجيل صوتك بالموافقة', 'success');
+            showToast('✓ تم تسجيل موافقتك ومزامنتها فوراً', 'success');
         }
 
         async function submitNoVoteReason(e) {
@@ -3800,39 +3881,31 @@
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
 
+            const isCompleted = (Number(c.collectedAmount) || 0) >= (Number(c.targetAmount) || 1);
+            if (isCompleted) return;
+
             const votes = getUserVotesMap();
-            const existing = votes[caseId];
-            if (existing) {
-                if (existing.choice === 'yes') c.votesYes = Math.max(0, (Number(c.votesYes) || 0) - 1);
-                else if (existing.choice === 'no') {
-                    c.votesNo = Math.max(0, (Number(c.votesNo) || 0) - 1);
-                    if (existing.commentId && Array.isArray(c.comments)) c.comments = c.comments.filter(cm => cm.id !== existing.commentId);
-                }
+            if (votes[caseId]) {
+                closeModal('voteNoReasonModal');
+                return;
             }
 
-            const commentId = 'cm_' + Date.now();
+            const voteRecordId = 'v_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000);
+            const commentObj = { id: 'cm_' + Date.now(), author, reason };
+
+            if (!Array.isArray(c.syncedVoteIds)) c.syncedVoteIds = [];
+            c.syncedVoteIds.push(voteRecordId);
             if (!Array.isArray(c.comments)) c.comments = [];
-            c.comments.push({ id: commentId, author, reason });
+            c.comments.push(commentObj);
             c.votesNo = (Number(c.votesNo) || 0) + 1;
-            setUserVote(caseId, { choice: 'no', commentId });
-            closeModal('voteNoReasonModal');
-            renderCases();
-            await saveStateToCloud(true);
-        }
+            setUserVote(caseId, { choice: 'no', commentId: commentObj.id, voteId: voteRecordId });
 
-        async function removeMyVote(caseId) {
-            const c = appState.cases.find(x => x.id === caseId);
-            const votes = getUserVotesMap();
-            const existing = votes[caseId];
-            if (!c || !existing) return;
-            if (existing.choice === 'yes') c.votesYes = Math.max(0, (Number(c.votesYes) || 0) - 1);
-            else if (existing.choice === 'no') {
-                c.votesNo = Math.max(0, (Number(c.votesNo) || 0) - 1);
-                if (existing.commentId && Array.isArray(c.comments)) c.comments = c.comments.filter(cm => cm.id !== existing.commentId);
-            }
-            setUserVote(caseId, null);
+            closeModal('voteNoReasonModal');
+            saveStateLocalOnly();
             renderCases();
+            await pushCaseVoteDeltaToCloud(caseId, { id: voteRecordId, choice: 'no', comment: commentObj });
             await saveStateToCloud(true);
+            showToast('✓ تم تسجيل تصويتك والسبب ومزامنتهما فوراً', 'success');
         }
 
         async function deleteCaseComment(caseId, commentId) {
@@ -4007,7 +4080,7 @@
             await removePendingContributionFromFirebase(id);
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم رفض الطلب المعلق', 'info');
+            showToast('✓ تم اعتماد المساهمة وإضافتها للرصيد', 'success');
         }
 
         function openAdminEditTxModal(txId) {
@@ -4239,22 +4312,6 @@
                 hideCloudUploadProgress();
                 showToast('حدث خطأ أثناء إرسال التعديل، حاول مرة أخرى', 'error');
             }
-        }
-
-        async function saveAdminTxEdit(e) {
-            e.preventDefault();
-            const txId = document.getElementById('adminEditTxId').value;
-            const tx = appState.transactions.find(t => t.id === txId);
-            if (!tx) return;
-            tx.donorName = document.getElementById('adminEditTxName').value.trim();
-            tx.branch = document.getElementById('adminEditTxBranch').value;
-            tx.amount = Number(document.getElementById('adminEditTxAmount').value);
-            tx.creditedAmount = tx.amount;
-            tx.note = document.getElementById('adminEditTxNote').value.trim();
-            closeModal('adminEditTxModal');
-            await saveStateToCloud(true);
-            renderAll();
-            showToast('✓ تم حفظ التعديل', 'success');
         }
 
         function confirmDeleteTransaction(txId) {
@@ -4510,15 +4567,19 @@
             updateClockDisplay();
             setInterval(updateClockDisplay, 1000);
             fetchFromFirebase(false);
+            syncVotesFromCloud();
             syncPendingContributionsFromCloud(isAdminMode);
             startFirebaseLiveStream();
+            startVotesLiveStream();
             setInterval(() => {
                 fetchFromFirebase(false);
+                syncVotesFromCloud();
                 if (isAdminMode) syncPendingContributionsFromCloud(false);
             }, 3500);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     fetchFromFirebase(false);
+                    syncVotesFromCloud();
                     syncPendingContributionsFromCloud(false);
                     if (isAdminMode) syncAdminChatMessages(false);
                 }
