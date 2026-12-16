@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -940,7 +941,7 @@
     </div>
 
     <!-- 10. نافذة تعديل مساهمتي -->
-    <div id="editMyContributionModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="editMyContributionModal" class="hidden fixed inset-0 z-[80] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 my-auto">
             <div class="flex items-center justify-between border-b pb-3">
                 <h3 class="text-lg font-extrabold text-[#114b29]">تعديل مساهمتي (مرة واحدة فقط)</h3>
@@ -1007,7 +1008,7 @@
     </div>
 
     <!-- 11. نافذة تعديل المساهمة من قبل المشرف -->
-    <div id="adminEditTxModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="adminEditTxModal" class="hidden fixed inset-0 z-[80] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 my-auto">
             <div class="flex items-center justify-between border-b pb-3">
                 <h3 id="adminEditTxModalTitle" class="text-lg font-extrabold text-[#114b29]">تعديل سجل المساهمة (الإدارة)</h3>
@@ -1124,7 +1125,7 @@
     </div>
 
     <!-- 14. نافذة معاينة الإيصال المصرفي -->
-    <div id="receiptPreviewModal" class="hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="receiptPreviewModal" class="hidden fixed inset-0 z-[85] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-md p-5 shadow-2xl border-2 border-[#114b29] modal-animate space-y-3 text-center">
             <div class="flex items-center justify-between border-b pb-2.5">
                 <h3 class="text-base font-extrabold text-[#114b29]">معاينة إيصال التحويل</h3>
@@ -1197,7 +1198,7 @@
     </div>
 
     <!-- 15. نافذة التأكيد المخصصة -->
-    <div id="customConfirmModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="customConfirmModal" class="hidden fixed inset-0 z-[90] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border-2 border-[#114b29] modal-animate space-y-4 text-center">
             <h3 id="confirmModalTitle" class="text-lg font-extrabold text-[#114b29]">تأكيد</h3>
             <p id="confirmModalMessage" class="text-xs text-gray-600 leading-relaxed"></p>
@@ -4422,6 +4423,8 @@
             const isMod = hasModeratorPermissions();
             const newNote = {
                 id: 'note_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+                type: 'chat_note',
+                caseId: caseId,
                 author: isMod ? `${currentAdminUser.name} (مشرف)` : myAlias,
                 visitorAlias: isMod ? null : myAlias,
                 isAdmin: isMod,
@@ -4446,6 +4449,13 @@
                 saveStateToCloud(true),
                 baseUrl
                     ? fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(newNote.id)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newNote)
+                    }).catch(() => {})
+                    : Promise.resolve(),
+                baseUrl
+                    ? fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(newNote.id)}.json`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(newNote)
