@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -337,98 +338,42 @@
                 </button>
             </div>
 
-            <!-- سجل رقابة وحركات المشرفين -->
-            <div class="max-w-4xl mx-auto bg-[#061c12]/95 border-2 border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/25 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-5 rounded-full bg-emerald-400"></span>
-                        <h3 class="text-sm sm:text-base font-black text-white">سجل رقابة وحركات المشرفين اليومية</h3>
+            <!-- زر بارز لفتح سجل رقابة وحركات المشرفين اليومية -->
+            <div class="max-w-4xl mx-auto">
+                <button type="button" onclick="openAuditLogModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex items-center justify-between gap-3 transition cursor-pointer group">
+                    <div class="flex items-center gap-3 sm:gap-4 text-right">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0b351d] border-2 border-[#d4af37] flex items-center justify-center text-2xl shrink-0 shadow-inner group-hover:scale-105 transition">
+                            🛡️
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-xl font-black text-white tracking-tight">سجل رقابة وحركات المشرفين اليومية</h3>
+                            <p class="text-xs sm:text-sm font-bold text-[#f59e0b] mt-0.5">اضغط هنا لاستعراض جميع حركات المشرفين وتوقيتها بالتفصيل</p>
+                        </div>
                     </div>
-                    <span id="auditLogCountBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                        0 حركة
-                    </span>
-                </div>
-                <p class="text-[11px] text-emerald-200/80 leading-relaxed">
-                    • يقيّد هذا السجل تلقائياً كل حركة يقوم بها أي مشرف (اعتماد، رفض، تعديل، حذف، صرف، إضافة حالة) بالتاريخ والوقت وتُزامن فوراً على جميع المتصفحات.
-                </p>
-                <div id="adminAuditLogList" class="max-h-[280px] overflow-y-auto space-y-2 pl-1 pr-0.5"></div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="auditLogCountBadge" class="bg-[#f59e0b] text-[#0b351d] text-xs sm:text-sm font-black px-3 py-1.5 rounded-full shadow">0 حركة</span>
+                        <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white font-black text-base group-hover:-translate-x-1 transition">←</span>
+                    </div>
+                </button>
             </div>
 
-            <!-- كشف الحساب المالي الشهري -->
-            <div class="max-w-4xl mx-auto bg-[#061c12]/95 border-2 border-[#d4af37]/50 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xl">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/25 pb-2.5">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-5 rounded-full bg-[#f59e0b]"></span>
-                        <h3 class="text-sm sm:text-base font-black text-white">كشف الحساب المالي الشهري للصندوق</h3>
+            <!-- زر بارز لفتح كشف الحساب المالي الشهري للصندوق -->
+            <div class="max-w-4xl mx-auto">
+                <button type="button" onclick="openStatementModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex items-center justify-between gap-3 transition cursor-pointer group">
+                    <div class="flex items-center gap-3 sm:gap-4 text-right">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0b351d] border-2 border-[#d4af37] flex items-center justify-center text-2xl shrink-0 shadow-inner group-hover:scale-105 transition">
+                            📊
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-xl font-black text-white tracking-tight">كشف الحساب المالي الشهري للصندوق</h3>
+                            <p class="text-xs sm:text-sm font-bold text-[#f59e0b] mt-0.5">اضغط هنا لاستعراض الأرصدة والحركات المالية التفصيلية والطباعة</p>
+                        </div>
                     </div>
-                    <span class="bg-amber-500/20 text-[#f59e0b] border border-[#f59e0b]/40 text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                        🔒 سري • يظهر للإدارة فقط
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                    <div class="bg-[#0b2b1c] border border-emerald-500/25 rounded-xl p-2.5">
-                        <div class="text-[10px] text-emerald-200/80 font-bold">إجمالي وارد الصندوق</div>
-                        <div id="stmtTotalIn" class="text-xs sm:text-sm font-black text-emerald-400 mt-0.5">0 د.ل</div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="statementSummaryBadge" class="bg-[#f59e0b] text-[#0b351d] text-xs sm:text-sm font-black px-3 py-1.5 rounded-full shadow">🔒 للإدارة فقط</span>
+                        <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white font-black text-base group-hover:-translate-x-1 transition">←</span>
                     </div>
-                    <div class="bg-[#0b2b1c] border border-red-400/25 rounded-xl p-2.5">
-                        <div class="text-[10px] text-red-200/80 font-bold">المصروف من الخزانة</div>
-                        <div id="stmtTotalOut" class="text-xs sm:text-sm font-black text-red-400 mt-0.5">0 د.ل</div>
-                    </div>
-                    <div class="bg-[#0b2b1c] border border-amber-400/25 rounded-xl p-2.5">
-                        <div class="text-[10px] text-amber-200/80 font-bold">إجمالي دعم الحالات</div>
-                        <div id="stmtCasesSupport" class="text-xs sm:text-sm font-black text-amber-300 mt-0.5">0 د.ل</div>
-                    </div>
-                    <div class="bg-[#0f3824] border border-[#d4af37]/50 rounded-xl p-2.5">
-                        <div class="text-[10px] text-[#f59e0b] font-bold">صافي رصيد الخزانة</div>
-                        <div id="stmtNetBalance" class="text-xs sm:text-sm font-black text-white mt-0.5">0 د.ل</div>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto rounded-xl border border-emerald-500/30">
-                    <table class="w-full text-right border-collapse text-[11px] sm:text-xs">
-                        <thead>
-                            <tr class="bg-[#12452b] text-[#f59e0b] font-extrabold border-b border-emerald-500/30">
-                                <th class="py-2.5 px-3">الشهر / الفترة</th>
-                                <th class="py-2.5 px-2.5">إجمالي المساهمات</th>
-                                <th class="py-2.5 px-2.5">المصروف من الصندوق</th>
-                                <th class="py-2.5 px-2.5">المدفوع للحالات</th>
-                                <th class="py-2.5 px-3">صافي الشهر</th>
-                            </tr>
-                        </thead>
-                        <tbody id="monthlyStatementBody" class="divide-y divide-emerald-500/20 text-white font-bold"></tbody>
-                    </table>
-                </div>
-
-                <div class="space-y-2 pt-1">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-[#f59e0b]">📋 سجل الحركات المالية التفصيلي للكشف:</span>
-                        <span id="statementDetailsCount" class="text-[11px] font-bold text-emerald-200/80">0 حركة</span>
-                    </div>
-                    <div class="overflow-x-auto max-h-[340px] overflow-y-auto rounded-xl border border-emerald-500/30">
-                        <table class="w-full text-right border-collapse text-[11px] sm:text-xs">
-                            <thead class="sticky top-0 z-10">
-                                <tr class="bg-[#12452b] text-[#f59e0b] font-extrabold border-b border-emerald-500/30">
-                                    <th class="py-2.5 px-2.5">الاسم / المصدر</th>
-                                    <th class="py-2.5 px-2">الانتماء</th>
-                                    <th class="py-2.5 px-2.5">الوجهة</th>
-                                    <th class="py-2.5 px-2">القيمة</th>
-                                    <th class="py-2.5 px-2.5">طريقة التحويل / الدفع</th>
-                                    <th class="py-2.5 px-2.5">التاريخ والوقت</th>
-                                </tr>
-                            </thead>
-                            <tbody id="statementDetailsBody" class="divide-y divide-emerald-500/20 text-white font-bold"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-between gap-2 pt-1">
-                    <span id="monthlyStatementNote" class="text-xs font-extrabold text-emerald-200/85">كشف مالي للصندوق</span>
-                    <button type="button" onclick="printOfficialStatement()" class="h-10 px-4 bg-[#14532d] hover:bg-[#166534] text-white font-extrabold rounded-xl border border-[#d4af37]/60 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer shrink-0">
-                        <span>🖨️</span>
-                        <span>طباعة الكشف الرسمي</span>
-                    </button>
-                </div>
+                </button>
             </div>
 
             <!-- تقرير حالة الربط السحابي الفعلي -->
@@ -1297,6 +1242,120 @@
             <div class="bg-white px-4 py-3 border-t border-emerald-200 shrink-0 flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-gray-500">تحديث فوري ومباشر من السحابة</span>
                 <button type="button" onclick="closeModal('ledgerModal')" class="h-10 px-6 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs cursor-pointer">إغلاق السجل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة سجل رقابة وحركات المشرفين اليومية المستقلة -->
+    <div id="auditLogModal" class="hidden fixed inset-0 z-[64] bg-black/70 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-[#061c12] text-white rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border-2 border-[#d4af37] modal-animate overflow-hidden">
+            <div class="bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] px-4 sm:px-6 py-4 border-b-2 border-[#d4af37] flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-[#0b351d] border border-[#d4af37] flex items-center justify-center text-lg shrink-0">🛡️</span>
+                    <div class="min-w-0">
+                        <h3 class="text-base sm:text-lg font-black text-white truncate">سجل رقابة وحركات المشرفين اليومية</h3>
+                        <p class="text-[11px] font-bold text-[#f59e0b]">توثيق تلقائي لكل حركة إدارية بالتاريخ والوقت ومزامنتها سحابياً</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="auditLogModalCountBadge" class="bg-[#f59e0b] text-[#0b351d] text-xs font-black px-2.5 py-1 rounded-full">0 حركة</span>
+                    <button type="button" onclick="closeModal('auditLogModal')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <div class="bg-[#0b2b1c] px-4 py-2.5 border-b border-emerald-500/25 shrink-0">
+                <p class="text-[11px] sm:text-xs text-emerald-200/90 font-bold leading-relaxed">
+                    • يقيّد هذا السجل تلقائياً كل حركة يقوم بها أي مشرف (اعتماد، رفض، تعديل، حذف، صرف، إضافة حالة) بالتاريخ والوقت وتُزامن فوراً على جميع المتصفحات.
+                </p>
+            </div>
+
+            <div id="adminAuditLogList" class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-2.5"></div>
+
+            <div class="bg-[#0b2b1c] px-4 py-3 border-t border-emerald-500/30 shrink-0 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-200/80">رقابة إدارية موثقة ومباشرة</span>
+                <button type="button" onclick="closeModal('auditLogModal')" class="h-10 px-6 bg-[#114b29] hover:bg-[#166534] text-white font-extrabold rounded-xl border border-[#d4af37]/50 text-xs cursor-pointer">إغلاق السجل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة كشف الحساب المالي الشهري للصندوق المستقلة -->
+    <div id="statementModal" class="hidden fixed inset-0 z-[64] bg-black/70 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-[#061c12] text-white rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl border-2 border-[#d4af37] modal-animate overflow-hidden">
+            <div class="bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] px-4 sm:px-6 py-4 border-b-2 border-[#d4af37] flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-[#0b351d] border border-[#d4af37] flex items-center justify-center text-lg shrink-0">📊</span>
+                    <div class="min-w-0">
+                        <h3 class="text-base sm:text-lg font-black text-white truncate">كشف الحساب المالي الشهري للصندوق</h3>
+                        <p class="text-[11px] font-bold text-[#f59e0b]">🔒 سري • يظهر للإدارة فقط</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('statementModal')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                    <div class="bg-[#0b2b1c] border border-emerald-500/30 rounded-2xl p-3">
+                        <div class="text-[11px] text-emerald-200/80 font-bold">إجمالي وارد الصندوق</div>
+                        <div id="stmtTotalIn" class="text-sm sm:text-base font-black text-emerald-400 mt-1">0 د.ل</div>
+                    </div>
+                    <div class="bg-[#0b2b1c] border border-red-400/30 rounded-2xl p-3">
+                        <div class="text-[11px] text-red-200/80 font-bold">المصروف من الخزانة</div>
+                        <div id="stmtTotalOut" class="text-sm sm:text-base font-black text-red-400 mt-1">0 د.ل</div>
+                    </div>
+                    <div class="bg-[#0b2b1c] border border-amber-400/30 rounded-2xl p-3">
+                        <div class="text-[11px] text-amber-200/80 font-bold">إجمالي دعم الحالات</div>
+                        <div id="stmtCasesSupport" class="text-sm sm:text-base font-black text-amber-300 mt-1">0 د.ل</div>
+                    </div>
+                    <div class="bg-[#0f3824] border-2 border-[#d4af37]/60 rounded-2xl p-3">
+                        <div class="text-[11px] text-[#f59e0b] font-bold">صافي رصيد الخزانة</div>
+                        <div id="stmtNetBalance" class="text-sm sm:text-base font-black text-white mt-1">0 د.ل</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-emerald-500/30">
+                    <table class="w-full text-right border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-[#12452b] text-[#f59e0b] font-extrabold border-b border-emerald-500/30">
+                                <th class="py-2.5 px-3">الشهر / الفترة</th>
+                                <th class="py-2.5 px-2.5">إجمالي المساهمات</th>
+                                <th class="py-2.5 px-2.5">المصروف من الصندوق</th>
+                                <th class="py-2.5 px-2.5">المدفوع للحالات</th>
+                                <th class="py-2.5 px-3">صافي الشهر</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyStatementBody" class="divide-y divide-emerald-500/20 text-white font-bold"></tbody>
+                    </table>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-extrabold text-[#f59e0b]">📋 سجل الحركات المالية التفصيلي للكشف:</span>
+                        <span id="statementDetailsCount" class="text-xs font-bold text-emerald-200/80">0 حركة</span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[340px] overflow-y-auto rounded-2xl border border-emerald-500/30">
+                        <table class="w-full text-right border-collapse text-xs">
+                            <thead class="sticky top-0 z-10">
+                                <tr class="bg-[#12452b] text-[#f59e0b] font-extrabold border-b border-emerald-500/30">
+                                    <th class="py-2.5 px-2.5">الاسم / المصدر</th>
+                                    <th class="py-2.5 px-2">الانتماء</th>
+                                    <th class="py-2.5 px-2.5">الوجهة</th>
+                                    <th class="py-2.5 px-2">القيمة</th>
+                                    <th class="py-2.5 px-2.5">طريقة التحويل / الدفع</th>
+                                    <th class="py-2.5 px-2.5">التاريخ والوقت</th>
+                                </tr>
+                            </thead>
+                            <tbody id="statementDetailsBody" class="divide-y divide-emerald-500/20 text-white font-bold"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-[#0b2b1c] px-4 py-3 border-t border-emerald-500/30 shrink-0 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="printOfficialStatement()" class="h-10 px-4 bg-[#14532d] hover:bg-[#166534] text-white font-extrabold rounded-xl border border-[#d4af37]/70 text-xs flex items-center justify-center gap-1.5 shadow transition cursor-pointer">
+                    <span>🖨️</span>
+                    <span>طباعة الكشف الرسمي</span>
+                </button>
+                <button type="button" onclick="closeModal('statementModal')" class="h-10 px-6 bg-white/10 hover:bg-white/20 text-white font-extrabold rounded-xl text-xs cursor-pointer">إغلاق الكشف</button>
             </div>
         </div>
     </div>
@@ -2518,11 +2577,16 @@
         function renderAdminAuditLog() {
             const container = document.getElementById('adminAuditLogList');
             const badge = document.getElementById('auditLogCountBadge');
+            const modalBadge = document.getElementById('auditLogModalCountBadge');
             if (!container) return;
 
             const logs = Array.isArray(appState.adminAuditLogs) ? appState.adminAuditLogs : [];
+            const badgeText = `${logs.length} ${logs.length === 1 ? 'حركة' : 'حركات'}`;
             if (badge) {
-                badge.textContent = `${logs.length} ${logs.length === 1 ? 'حركة' : 'حركات'}`;
+                badge.textContent = badgeText;
+            }
+            if (modalBadge) {
+                modalBadge.textContent = badgeText;
             }
 
             if (logs.length === 0) {
@@ -4601,6 +4665,24 @@
         function openLedgerModal() {
             renderLedger();
             openModal('ledgerModal');
+        }
+
+        function openAuditLogModal() {
+            if (!hasModeratorPermissions()) {
+                showToast('سجل رقابة المشرفين متاح للإدارة فقط', 'error');
+                return;
+            }
+            renderAdminAuditLog();
+            openModal('auditLogModal');
+        }
+
+        function openStatementModal() {
+            if (!hasModeratorPermissions()) {
+                showToast('كشف الحساب المالي متاح للإدارة فقط', 'error');
+                return;
+            }
+            renderMonthlyFinancialStatement();
+            openModal('statementModal');
         }
 
         function renderPendingSection() {
