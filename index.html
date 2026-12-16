@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1980,19 +1981,28 @@
                 ]);
 
                 let cloudData = null;
+                let publicSnapshotData = null;
+                let stateSnapshotData = null;
                 if (stateRes && stateRes.ok) {
                     const sJson = await stateRes.json().catch(() => null);
                     if (sJson && typeof sJson === 'object' && Array.isArray(sJson.cases)) {
-                        cloudData = sJson;
+                        stateSnapshotData = sJson;
                     }
                 }
                 if (publicRes && publicRes.ok) {
                     const pJson = await publicRes.json().catch(() => null);
                     if (pJson && typeof pJson === 'object' && Array.isArray(pJson.cases)) {
-                        if (!cloudData || (Number(pJson.lastUpdated) || 0) >= (Number(cloudData.lastUpdated) || 0)) {
-                            cloudData = { ...(cloudData || {}), ...pJson };
-                        }
+                        publicSnapshotData = pJson;
                     }
+                }
+                if (stateSnapshotData && publicSnapshotData) {
+                    const pubTs = Number(publicSnapshotData.lastUpdated) || 0;
+                    const stTs = Number(stateSnapshotData.lastUpdated) || 0;
+                    cloudData = pubTs >= stTs
+                        ? { ...stateSnapshotData, ...publicSnapshotData }
+                        : { ...publicSnapshotData, ...stateSnapshotData };
+                } else {
+                    cloudData = publicSnapshotData || stateSnapshotData;
                 }
 
                 let cloudVotesByCase = {};
@@ -4506,7 +4516,29 @@
             }
             try {
                 publicLiveEventSource = new EventSource(`${baseUrl}/sayaan_public_feed.json`);
-                const onPublicChange = () => {
+                const onPublicChange = (ev) => {
+                    try {
+                        const parsedEv = JSON.parse(ev.data || '{}');
+                        const payload = parsedEv.path === '/' ? parsedEv.data : null;
+                        if (payload && Array.isArray(payload.cases) && Array.isArray(payload.transactions)) {
+                            const deletedSet = new Set([
+                                ...(Array.isArray(appState.deletedIds) ? appState.deletedIds : []),
+                                ...(Array.isArray(payload.deletedIds) ? payload.deletedIds : [])
+                            ]);
+                            appState.deletedIds = Array.from(deletedSet).slice(-500);
+                            appState.cases = payload.cases.filter(c => c && c.id && !deletedSet.has(c.id));
+                            appState.transactions = payload.transactions.filter(t => t && t.id && !deletedSet.has(t.id));
+                            if (payload.paymentAccounts) appState.paymentAccounts = payload.paymentAccounts;
+                            if (Array.isArray(payload.adminAuditLogs)) appState.adminAuditLogs = payload.adminAuditLogs;
+                            if (payload.lastUpdated) appState.lastUpdated = Math.max(Number(appState.lastUpdated) || 0, Number(payload.lastUpdated) || 0);
+                            const approvedIds = new Set(appState.transactions.map(t => t.id));
+                            appState.pendingContributions = (appState.pendingContributions || []).filter(p => !approvedIds.has(p.id) && !deletedSet.has(p.id));
+                            saveStateLocalOnly();
+                            renderAll();
+                            updateSyncBadge(true, 'متزامن لحظياً');
+                            return;
+                        }
+                    } catch (_) {}
                     fetchFromFirebase(false).catch(() => {});
                 };
                 publicLiveEventSource.addEventListener('put', onPublicChange);
@@ -5019,10 +5051,12 @@
 
             saveStateLocalOnly();
             renderAll();
-            await removePendingContributionFromFirebase(pendingId);
-            await saveStateToCloud(true);
+            await Promise.all([
+                removePendingContributionFromFirebase(pendingId),
+                saveStateToCloud(true)
+            ]);
             renderAll();
-            showToast(`✓ تم اعتماد مساهمة ${approvedTx.donorName} وإضافتها للسجل والرصيد`, 'success');
+            showToast(`✓ تم اعتماد مساهمة ${approvedTx.donorName} ومزامنتها لحظياً على جميع المتصفحات`, 'success');
         }
 
         async function rejectPendingContribution(pendingId) {
