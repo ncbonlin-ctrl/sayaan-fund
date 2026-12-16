@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -292,6 +293,14 @@
                     <span class="text-lg">💬🎙️</span>
                     <span>غرفة دردشة وتواصل المشرفين (كتابية وصوتية)</span>
                     <span id="panelChatUnreadBadge" class="hidden bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full border border-white">0</span>
+                </button>
+            </div>
+
+            <!-- زر تفعيل الصوت والإشعارات الفورية للمشرف -->
+            <div class="max-w-xl mx-auto">
+                <button id="enableAdminAlertsBtn" type="button" onclick="enableAdminSoundAndBrowserAlerts()" class="w-full h-10 rounded-2xl px-4 bg-amber-500/20 hover:bg-amber-500/30 border border-[#f59e0b]/60 flex items-center justify-center gap-2 font-extrabold text-xs text-[#f59e0b] transition cursor-pointer">
+                    <span>🔔</span>
+                    <span id="enableAdminAlertsText">تفعيل التنبيه الصوتي وإشعارات المتصفح عند وصول مساهمة جديدة</span>
                 </button>
             </div>
 
@@ -1360,6 +1369,7 @@
         let chatLiveEventSource = null;
         let votesLiveEventSource = null;
         let knownPendingIds = new Set();
+        let hasInitializedPendingBaseline = false;
         let adminChatMessages = [];
         let isChatModalOpen = false;
         let lastRenderedChatSignature = '';
@@ -2114,27 +2124,39 @@
                 const res = await fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const pData = await res.json().catch(() => null);
-                if (!pData || typeof pData !== 'object') return;
                 const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
                 const approvedIds = new Set((appState.transactions || []).map(t => t.id));
-                const validItems = Object.values(pData).filter(item =>
-                    item &&
-                    typeof item === 'object' &&
-                    item.id &&
-                    item.type !== 'chat_note' &&
-                    !item.visitorId &&
-                    !item.comment &&
-                    Number(item.amount) > 0 &&
-                    !approvedIds.has(item.id) &&
-                    !deletedSet.has(item.id)
-                );
-                const prevIds = new Set((appState.pendingContributions || []).map(p => p.id));
-                const added = validItems.filter(item => !prevIds.has(item.id));
+                const validItems = (pData && typeof pData === 'object')
+                    ? Object.values(pData).filter(item =>
+                        item &&
+                        typeof item === 'object' &&
+                        item.id &&
+                        item.type !== 'chat_note' &&
+                        !item.visitorId &&
+                        !item.comment &&
+                        Number(item.amount) > 0 &&
+                        !approvedIds.has(item.id) &&
+                        !deletedSet.has(item.id)
+                    )
+                    : [];
+
+                if (!hasInitializedPendingBaseline) {
+                    validItems.forEach(item => knownPendingIds.add(item.id));
+                    hasInitializedPendingBaseline = true;
+                    appState.pendingContributions = validItems;
+                    saveStateLocalOnly();
+                    renderPendingSection();
+                    return;
+                }
+
+                const added = validItems.filter(item => !knownPendingIds.has(item.id));
                 appState.pendingContributions = validItems;
                 saveStateLocalOnly();
                 renderPendingSection();
                 if (triggerNotification && added.length > 0 && hasModeratorPermissions()) {
                     notifyIncomingPendingContributions(added);
+                } else {
+                    added.forEach(item => knownPendingIds.add(item.id));
                 }
             } catch (_) {}
         }
@@ -3431,61 +3453,84 @@
                 markAdminChatAsSeen();
             }
 
-            let cloudAudioUrl = '';
-            const cld = getCloudinaryConfig();
-            if (cld && cld.cloudName && cld.uploadPreset) {
-                try {
-                    const ext = String(blob.type || '').includes('mp4') ? 'm4a' : (String(blob.type || '').includes('ogg') ? 'ogg' : 'webm');
+            try {
+                const cfg = getCloudinaryConfig();
+                let uploadedAudioUrl = null;
+                if (cfg && cfg.cloudName && cfg.uploadPreset) {
                     const formData = new FormData();
-                    formData.append('file', blob, `voice_${Date.now()}.${ext}`);
-                    formData.append('upload_preset', cld.uploadPreset);
-                    if (cld.folder) formData.append('folder', `${cld.folder}/admin-voice`);
-                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/auto/upload`, {
+                    formData.append('file', blob, `${msgId}.webm`);
+                    formData.append('upload_preset', cfg.uploadPreset);
+                    if (cfg.folder) formData.append('folder', cfg.folder);
+                    const cldRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/video/upload`, {
                         method: 'POST',
                         body: formData
                     });
-                    if (upRes.ok) {
-                        const upData = await upRes.json();
-                        cloudAudioUrl = upData.secure_url || upData.url || '';
+                    if (cldRes.ok) {
+                        const cldData = await cldRes.json();
+                        uploadedAudioUrl = cldData.secure_url || cldData.url || null;
                     }
-                } catch (_) {}
-            }
-
-            if (cloudAudioUrl) {
-                msgObj.audioUrl = cloudAudioUrl;
-                msgObj.audioBase64 = null;
-                if (!adminChatMessages.some(m => m.id === msgId)) {
-                    adminChatMessages.push(msgObj);
                 }
-                lastRenderedChatSignature = '';
-                renderAdminChatMessages();
-            } else if (!localPreviewDataUrl || localPreviewDataUrl.length > 900000) {
-                adminChatMessages = adminChatMessages.filter(m => m.id !== msgId);
-                lastRenderedChatSignature = '';
-                renderAdminChatMessages();
-                showToast('تعذر رفع المقطع الصوتي الكبير، حاول تسجيلاً أقصر', 'error');
-                return;
-            }
-
-            const baseUrl = getFirebaseBaseUrl();
-            if (baseUrl) {
-                try {
+                if (uploadedAudioUrl) {
+                    msgObj.audioUrl = uploadedAudioUrl;
+                    msgObj.audioBase64 = null;
+                }
+                const baseUrl = getFirebaseBaseUrl();
+                if (baseUrl) {
                     const token = await getValidFirebaseIdToken();
                     const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
-                    const fbRes = await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgObj.id)}.json${authQuery}`, {
+                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json${authQuery}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(msgObj)
                     });
-                    if (fbRes.ok) {
-                        showToast('✓ تم إرسال وتثبيت الرسالة الصوتية للمشرفين', 'success');
-                    } else {
-                        showToast('⚠️ تعذر تثبيت الصوت في قاعدة البيانات (تحقق من صلاحيات الكتابة)', 'error');
-                    }
-                } catch (_) {
-                    showToast('تعذر مزامنة الرسالة الصوتية حالياً', 'error');
                 }
+                showToast('✓ تم إرسال الرسالة الصوتية للمشرفين', 'success');
+            } catch (_) {
+                showToast('⚠️ تم حفظ الصوت محلياً وتعذر رفعه للسحابة حالياً', 'info');
             }
+        }
+
+        function playAdminIncomingChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                if (ctx.state === 'suspended') {
+                    ctx.resume().catch(() => {});
+                }
+                const now = ctx.currentTime;
+                const notes = [880, 1174.66, 1318.51];
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.36);
+                });
+            } catch (_) {}
+        }
+
+        async function enableAdminSoundAndBrowserAlerts() {
+            playAdminIncomingChime();
+            const txtEl = document.getElementById('enableAdminAlertsText');
+            if ('Notification' in window) {
+                try {
+                    const perm = await Notification.requestPermission();
+                    if (perm === 'granted') {
+                        if (txtEl) txtEl.textContent = '✓ التنبيه الصوتي وإشعارات المتصفح مفعّلة للمشرف';
+                        showToast('✓ تم تفعيل الصوت وإشعارات المتصفح عند وصول أي مساهمة جديدة', 'success');
+                        return;
+                    }
+                } catch (_) {}
+            }
+            if (txtEl) txtEl.textContent = '✓ تم تفعيل التنبيه الصوتي الفوري داخل لوحة الإدارة';
+            showToast('✓ تم تفعيل نغمة التنبيه الفورية للمشرف', 'success');
         }
 
         function notifyIncomingPendingContributions(newItems) {
@@ -3494,15 +3539,33 @@
             if (unseen.length === 0) return;
             unseen.forEach(it => knownPendingIds.add(it.id));
 
+            playAdminIncomingChime();
+
             const latest = unseen[0];
+            const alertMsg = unseen.length === 1
+                ? `وصلت مساهمة جديدة من (${latest.donorName || 'مساهم'}) بقيمة (${formatMoney(latest.amount)} د.ل) بانتظار المراجعة والاعتماد.`
+                : `وصلت (${unseen.length}) مساهمات جديدة بانتظار المراجعة والاعتماد.`;
+
             const banner = document.getElementById('adminIncomingAlertBanner');
             const textEl = document.getElementById('adminIncomingAlertText');
             if (banner && textEl) {
-                textEl.textContent = unseen.length === 1
-                    ? `وصلت مساهمة جديدة من (${latest.donorName || 'مساهم'}) بقيمة (${formatMoney(latest.amount)} د.ل) بانتظار المراجعة.`
-                    : `وصلت (${unseen.length}) مساهمات جديدة بانتظار المراجعة والاعتماد.`;
+                textEl.textContent = alertMsg;
                 banner.classList.remove('hidden');
             }
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    const sysNotif = new Notification('🔔 مساهمة جديدة - صندوق التكافل', {
+                        body: alertMsg,
+                        tag: 'sayaan-new-contribution'
+                    });
+                    sysNotif.onclick = () => {
+                        window.focus();
+                        jumpToPendingSection();
+                    };
+                } catch (_) {}
+            }
+
             showToast(`🔔 مساهمة جديدة من ${latest.donorName || 'مساهم'} (${formatMoney(latest.amount)} د.ل)`, 'info');
         }
 
@@ -4422,7 +4485,6 @@
             try {
                 liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
                 const onPendingChange = () => {
-                    fetchFromFirebase(false).catch(() => {});
                     syncPendingContributionsFromCloud(hasModeratorPermissions()).catch(() => {});
                 };
                 liveEventSource.addEventListener('put', onPendingChange);
@@ -4818,6 +4880,9 @@
                 appState.pendingContributions.unshift(pendingItem);
                 saveStateLocalOnly();
                 await pushPendingContributionToFirebase(pendingItem);
+                if (hasModeratorPermissions()) {
+                    notifyIncomingPendingContributions([pendingItem]);
+                }
                 renderPendingSection();
 
                 showUploadOverlay('اكتمل الإرسال بنجاح', 'تم تسجيل المساهمة وإرسالها للمراجعة.', 100);
