@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -2079,7 +2080,9 @@
                     const hasDifferentLogs = cloudLogs.length !== (appState.adminAuditLogs || []).length ||
                         (cloudLogs[0]?.id !== (appState.adminAuditLogs || [])[0]?.id);
 
-                    if (cloudTs > localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentLogs || !safeStorageGet(STORAGE_KEY)) {
+                    const canPullCloudOverLocal = cloudTs >= localTs || !safeStorageGet(STORAGE_KEY);
+
+                    if (canPullCloudOverLocal && (cloudTs > localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentLogs || !safeStorageGet(STORAGE_KEY))) {
                         const cleanCloudAdmins = (Array.isArray(cloudData.adminUsers) && cloudData.adminUsers.length > 0)
                             ? cloudData.adminUsers.map((u, idx) => ({
                                 id: u.id || `adm_${idx + 1}`,
@@ -4058,27 +4061,25 @@
                     const totalPaid = Number(d.amount) || 0;
                     const surplusAmt = Number(d.surplusAmount) || 0;
                     const netForCase = surplusAmt > 0 ? Math.max(0, totalPaid - surplusAmt) : totalPaid;
+                    const branchTxt = d.branch || 'غير محدد';
+                    const methodTxt = d.paymentMethod || '—';
                     return `
-                        <div class="bg-white rounded-2xl p-3.5 border-2 border-emerald-300 shadow-2xs space-y-2">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="space-y-1">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="bg-[#114b29] text-white text-[11px] font-black px-2 py-0.5 rounded-full">#${idx + 1}</span>
-                                        <span class="font-black text-sm sm:text-base text-[#0d3b20]">${escapeHtml(d.donorName || 'مساهم')}</span>
-                                        <span class="bg-emerald-100 text-emerald-950 border border-emerald-300 px-2.5 py-0.5 rounded-full text-xs font-extrabold">${escapeHtml(d.branch || 'غير محدد')}</span>
-                                    </div>
-                                    <div dir="ltr" class="text-xs font-mono font-bold text-slate-600 text-right">${escapeHtml(d.timestamp || '—')}</div>
+                        <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-2xs flex items-center justify-between gap-2">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs font-black text-emerald-800">#${idx + 1}</span>
+                                    <span class="text-sm font-black text-[#0d3b20]">${escapeHtml(d.donorName || 'مساهم')}</span>
+                                    <span class="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">${escapeHtml(branchTxt)}</span>
                                 </div>
-                                <div class="text-left shrink-0">
-                                    <div class="text-base sm:text-lg font-black text-[#0d3b20]">${formatMoney(totalPaid)} د.ل</div>
-                                    ${surplusAmt > 0 ? `<div class="text-[11px] font-extrabold text-emerald-800">للحالة: ${formatMoney(netForCase)} د.ل</div>` : ''}
+                                <div class="text-[11px] text-gray-600 font-bold">
+                                    <span>${escapeHtml(methodTxt)}</span>
+                                    ${d.timestamp ? ` • <span dir="ltr" class="font-mono">${escapeHtml(d.timestamp)}</span>` : ''}
                                 </div>
+                                ${surplusAmt > 0 ? `<div class="text-[11px] text-amber-800 font-bold">إجمالي الدفع ${formatMoney(totalPaid)} د.ل (فائض محوّل للصندوق: ${formatMoney(surplusAmt)} د.ل)</div>` : ''}
                             </div>
-                            ${surplusAmt > 0 ? `
-                                <div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs font-extrabold text-amber-950">
-                                    💡 ملاحظة: هذه المساهمة غطّت احتياج الحالة بالكامل، وتم تحويل الفائض البالغ (${formatMoney(surplusAmt)} د.ل) تلقائياً إلى ميزانية الصندوق العام.
-                                </div>
-                            ` : ''}
+                            <div class="text-left shrink-0">
+                                <span class="text-sm sm:text-base font-black text-[#114b29]">${formatMoney(netForCase)} د.ل</span>
+                            </div>
                         </div>
                     `;
                 }).join('');
@@ -4087,14 +4088,10 @@
         }
 
         function printCompletedCaseReport(caseId) {
-            const c = (appState.cases || []).find(x => x.id === caseId);
+            const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
             const target = Number(c.targetAmount) || 0;
             const collected = Number(c.collectedAmount) || 0;
-            if (collected < target) {
-                showToast('زر الطباعة متاح للحالات المكتملة التغطية فقط', 'info');
-                return;
-            }
 
             const printSheet = document.getElementById('directPrintSheet');
             if (!printSheet) {
@@ -5010,6 +5007,10 @@
                         }
                     }
                 }
+            } else {
+                approvedTx.targetType = 'general';
+                approvedTx.targetId = 'general';
+                approvedTx.targetTitle = approvedTx.targetTitle || 'مساهمة عامة لصندوق التكافل الاجتماعي';
             }
 
             logAdminAction(
@@ -5017,6 +5018,8 @@
                 `اعتماد مساهمة (${approvedTx.donorName}) بقيمة (${formatMoney(approvedTx.amount)} د.ل) لصالح (${approvedTx.targetTitle})`
             );
 
+            saveStateLocalOnly();
+            renderAll();
             await removePendingContributionFromFirebase(pendingId);
             await saveStateToCloud(true);
             renderAll();
@@ -5430,9 +5433,11 @@
                 logAdminAction('تعديل مساهمة معتمدة', `تعديل سجل المساهمة (${newName}) بقيمة (${formatMoney(newAmount)} د.ل)`);
             }
 
-            await saveStateToCloud(true);
+            saveStateLocalOnly();
             renderAll();
             closeModal('adminEditTxModal');
+            await saveStateToCloud(true);
+            renderAll();
             showToast('✓ تم حفظ التعديل ومزامنته سحابياً بنجاح', 'success');
         }
 
