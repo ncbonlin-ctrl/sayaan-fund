@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -272,7 +271,14 @@
                     <span class="text-emerald-200 font-bold">👤 المشرف: <strong id="activeAdminNameBadge" class="text-[#f59e0b] font-black">---</strong></span>
                     <span id="activeAdminRoleBadge" class="text-[10px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full font-bold">---</span>
                 </div>
-                <span class="text-[11px] text-emerald-300/80 hidden sm:inline">جلسة إدارة موثقة ومفعّلة</span>
+                <div class="flex items-center gap-2.5">
+                    <button id="adminBellBtn" type="button" onclick="jumpToPendingSection()" class="relative h-7 px-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-[#f59e0b]/60 rounded-full flex items-center gap-1.5 text-[11px] font-extrabold text-[#f59e0b] cursor-pointer">
+                        <span>🔔</span>
+                        <span>الإشعارات</span>
+                        <span id="adminBellBadge" class="hidden bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <span class="text-[11px] text-emerald-300/80 hidden sm:inline">جلسة إدارة موثقة ومفعّلة</span>
+                </div>
             </div>
         </div>
     </header>
@@ -615,7 +621,6 @@
     <!-- نافذة غرفة دردشة وتواصل المشرفين (كتابية وصوتية) -->
     <div id="adminChatModal" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
         <div class="bg-[#092718] text-white rounded-3xl w-full max-w-lg h-[88vh] max-h-[680px] flex flex-col shadow-2xl border-2 border-[#d4af37] modal-animate overflow-hidden">
-            <!-- رأس غرفة الدردشة -->
             <div class="bg-[#114b29] px-4 py-3.5 border-b border-[#d4af37]/50 flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-2xl bg-[#072216] border border-[#d4af37] flex items-center justify-center text-lg">💬</div>
@@ -633,12 +638,10 @@
                 </div>
             </div>
 
-            <!-- قائمة الرسائل -->
             <div id="adminChatMessagesContainer" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#061c12]">
                 <div class="text-center text-xs text-emerald-200/70 py-8 font-bold">جاري تحميل رسائل المشرفين...</div>
             </div>
 
-            <!-- شريط التسجيل الصوتي النشط -->
             <div id="voiceRecordingBar" class="hidden bg-red-950/95 border-t border-red-400/50 px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2 text-xs font-extrabold text-red-200">
                     <span class="w-3 h-3 rounded-full bg-red-500 animate-ping"></span>
@@ -651,7 +654,6 @@
                 </div>
             </div>
 
-            <!-- شريط الإرسال السفلي -->
             <form onsubmit="handleSendAdminTextMessage(event)" class="bg-[#0d3520] p-3 border-t border-emerald-500/30 flex items-center gap-2 shrink-0">
                 <button id="voiceRecordBtn" type="button" onclick="toggleVoiceRecording()" title="تسجيل رسالة صوتية" class="w-11 h-11 rounded-2xl bg-amber-600 hover:bg-amber-500 active:scale-95 text-white flex items-center justify-center text-lg shadow shrink-0 transition cursor-pointer">
                     🎙️
@@ -1063,7 +1065,7 @@
                     <label class="block text-xs font-bold text-gray-700 mb-1">ملاحظة إضافية</label>
                     <input id="editMyNote" type="text" class="w-full h-11 border border-gray-300 rounded-xl px-3.5 text-sm">
                 </div>
-            <button type="button" onclick="closeModal('editAccountsModal')" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-sm cursor-pointer">
+                <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-sm cursor-pointer">
                     حفظ التعديلات
                 </button>
             </form>
@@ -1233,13 +1235,9 @@
                 <button type="button" onclick="closeCaseNotesModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0 cursor-pointer">✕</button>
             </div>
 
-            <!-- شريط إدارة الزوار المحظورين (يظهر للمشرفين فقط عند وجود محظورين) -->
             <div id="caseNotesBlockedUsersBar" class="hidden bg-red-50 border-b border-red-200 px-4 py-2 text-xs shrink-0"></div>
-
-            <!-- قائمة الملاحظات المتزامنة -->
             <div id="caseNotesModalList" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#f4f5f0]"></div>
 
-            <!-- نموذج إضافة ملاحظة جديدة -->
             <form id="caseNotesModalForm" onsubmit="submitCaseNoteFromModal(event)" class="bg-white p-3.5 border-t border-emerald-200 space-y-2 shrink-0">
                 <input id="caseNotesModalCaseId" type="hidden">
                 <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 text-[11px] font-extrabold text-[#114b29]">
@@ -1832,7 +1830,6 @@
                     }))
                 };
 
-                // دفع الحالة الكاملة إلى المسار الرئيسي وإلى التغذية العامة لضمان وصولها لجميع المتصفحات
                 const publicSnapshot = {
                     lastUpdated: sanitizedState.lastUpdated,
                     syncNonce: Date.now() + '_' + Math.floor(Math.random() * 100000),
@@ -2004,6 +2001,8 @@
                             : getAdminUsersList();
 
                         const activePending = cloudPendingItems.filter(p => !cloudTxIds.has(p.id) && !mergedDeletedSet.has(p.id));
+                        const prevPendingIds = new Set((appState.pendingContributions || []).map(p => p.id));
+                        const newlyArrivedPending = activePending.filter(p => !prevPendingIds.has(p.id));
 
                         appState = {
                             ...defaultState,
@@ -2021,12 +2020,21 @@
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderAll();
                         if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
+                        if (newlyArrivedPending.length > 0 && hasModeratorPermissions()) {
+                            notifyIncomingPendingContributions(newlyArrivedPending);
+                        }
                     } else {
                         const approvedIds = new Set(appState.transactions.map(t => t.id));
-                        appState.pendingContributions = cloudPendingItems.filter(p => !approvedIds.has(p.id) && !mergedDeletedSet.has(p.id));
+                        const activePending = cloudPendingItems.filter(p => !approvedIds.has(p.id) && !mergedDeletedSet.has(p.id));
+                        const prevPendingIds = new Set((appState.pendingContributions || []).map(p => p.id));
+                        const newlyArrivedPending = activePending.filter(p => !prevPendingIds.has(p.id));
+                        appState.pendingContributions = activePending;
                         deduplicateStateRecords();
                         safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                         renderPendingSection();
+                        if (newlyArrivedPending.length > 0 && hasModeratorPermissions()) {
+                            notifyIncomingPendingContributions(newlyArrivedPending);
+                        }
                     }
                 }
                 updateSyncBadge(true, 'متصل بالسحابة');
@@ -2085,20 +2093,21 @@
                 const res = await fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const pData = await res.json().catch(() => null);
-                if (!pData || typeof pData !== 'object') return;
                 const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
                 const approvedIds = new Set((appState.transactions || []).map(t => t.id));
-                const validItems = Object.values(pData).filter(item =>
-                    item &&
-                    typeof item === 'object' &&
-                    item.id &&
-                    item.type !== 'chat_note' &&
-                    !item.visitorId &&
-                    !item.comment &&
-                    Number(item.amount) > 0 &&
-                    !approvedIds.has(item.id) &&
-                    !deletedSet.has(item.id)
-                );
+                const validItems = (pData && typeof pData === 'object')
+                    ? Object.values(pData).filter(item =>
+                        item &&
+                        typeof item === 'object' &&
+                        item.id &&
+                        item.type !== 'chat_note' &&
+                        !item.visitorId &&
+                        !item.comment &&
+                        Number(item.amount) > 0 &&
+                        !approvedIds.has(item.id) &&
+                        !deletedSet.has(item.id)
+                    )
+                    : [];
                 const prevIds = new Set((appState.pendingContributions || []).map(p => p.id));
                 const added = validItems.filter(item => !prevIds.has(item.id));
                 appState.pendingContributions = validItems;
@@ -2184,7 +2193,7 @@
             isAdminMode = true;
             updateAdminUIState();
             startAdminChatLiveStream();
-            await syncPendingContributionsFromCloud(false);
+            await syncPendingContributionsFromCloud(true);
         }
 
         async function handleAdminLogin(e) {
@@ -2263,11 +2272,12 @@
 
             currentAdminUser = { ...matchedAdmin, email: emailVal };
             isAdminMode = true;
+            knownPendingIds = new Set();
             closeModal('adminLoginModal');
             updateAdminUIState();
             renderAll();
             startAdminChatLiveStream();
-            await syncPendingContributionsFromCloud(false);
+            await syncPendingContributionsFromCloud(true);
             logAdminAction('تسجيل دخول مشرف', `دخول المشرف (${currentAdminUser.name} - ${currentAdminUser.role}) عبر المصادقة السحابية`);
             await saveStateToCloud(true);
             showToast(`مرحباً بك يا ${currentAdminUser.name} • تم تفعيل وضع الإدارة`, 'success');
@@ -2986,7 +2996,6 @@
                 const cloudList = data && typeof data === 'object' ? Object.values(data) : [];
                 const byId = new Map();
 
-                // الاحتفاظ بالرسائل المحلية الحديثة التي لم تُحذف حتى تثبت في السحابة
                 (Array.isArray(adminChatMessages) ? adminChatMessages : []).forEach(m => {
                     if (m && m.id && (m.text || m.audioUrl || m.audioBase64)) {
                         byId.set(m.id, m);
@@ -3394,7 +3403,6 @@
                 timeLabel: getFormattedNow()
             };
 
-            // تثبيت فوري في واجهة المحادثة
             if (localPreviewDataUrl) {
                 adminChatMessages.push(msgObj);
                 lastRenderedChatSignature = '';
@@ -3459,22 +3467,45 @@
             }
         }
 
+        function playAdminAlertChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [880, 1174.66].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.16);
+                    gain.gain.setValueAtTime(0.001, now + i * 0.16);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.32);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.16);
+                    osc.stop(now + i * 0.16 + 0.34);
+                });
+            } catch (_) {}
+        }
+
         function notifyIncomingPendingContributions(newItems) {
             if (!hasModeratorPermissions() || !Array.isArray(newItems) || newItems.length === 0) return;
             const unseen = newItems.filter(it => it && it.id && !knownPendingIds.has(it.id));
             if (unseen.length === 0) return;
             unseen.forEach(it => knownPendingIds.add(it.id));
 
+            playAdminAlertChime();
             const latest = unseen[0];
             const banner = document.getElementById('adminIncomingAlertBanner');
             const textEl = document.getElementById('adminIncomingAlertText');
             if (banner && textEl) {
                 textEl.textContent = unseen.length === 1
-                    ? `وصلت مساهمة جديدة من (${latest.donorName || 'مساهم'}) بقيمة (${formatMoney(latest.amount)} د.ل) بانتظار المراجعة.`
+                    ? `وصلت مساهمة جديدة من (${latest.donorName || 'مساهم'}) بقيمة (${formatMoney(latest.amount)} د.ل) لصالح (${latest.targetTitle || 'الصندوق'}) بانتظار المراجعة.`
                     : `وصلت (${unseen.length}) مساهمات جديدة بانتظار المراجعة والاعتماد.`;
                 banner.classList.remove('hidden');
             }
-            showToast(`🔔 مساهمة جديدة من ${latest.donorName || 'مساهم'} (${formatMoney(latest.amount)} د.ل)`, 'info');
+            showToast(`🔔 تنبيه إدارة: مساهمة جديدة من ${latest.donorName || 'مساهم'} (${formatMoney(latest.amount)} د.ل)`, 'info');
         }
 
         function dismissAdminIncomingAlert() {
@@ -3739,7 +3770,6 @@
             const loadMoreWrap = document.getElementById('casesLoadMoreWrap');
             const allCases = Array.isArray(appState.cases) ? appState.cases : [];
             const allTransactions = Array.isArray(appState.transactions) ? appState.transactions : [];
-            const summary = calculateFinancialSummary();
 
             const activeCasesList = allCases.filter(c => Number(c.collectedAmount) < Number(c.targetAmount));
             const completedCasesList = allCases.filter(c => Number(c.collectedAmount) >= Number(c.targetAmount));
@@ -3787,7 +3817,6 @@
             container.innerHTML = visibleCases.map((c, idx) => {
                 const target = Number(c.targetAmount) || 1;
                 const collected = Number(c.collectedAmount) || 0;
-                const remaining = Math.max(0, target - collected);
                 const pct = Math.min(100, Math.round((collected / target) * 100));
                 const isCompleted = collected >= target;
                 const frameClass = getCaseFrameClass(idx, isCompleted);
@@ -3935,15 +3964,10 @@
                                     <div dir="ltr" class="text-xs font-mono font-bold text-slate-600 text-right">${escapeHtml(d.timestamp || '—')}</div>
                                 </div>
                                 <div class="text-left shrink-0">
-                                    <div class="text-base sm:text-lg font-black text-[#0d3b20]">${formatMoney(totalPaid)} د.ل</div>
-                                    ${surplusAmt > 0 ? `<div class="text-[11px] font-extrabold text-emerald-800">للحالة: ${formatMoney(netForCase)} د.ل</div>` : ''}
+                                    <div class="text-base sm:text-lg font-black text-emerald-800">${formatMoney(netForCase)} د.ل</div>
+                                    ${surplusAmt > 0 ? `<div class="text-[11px] font-bold text-amber-800">فائض للصندوق: ${formatMoney(surplusAmt)} د.ل</div>` : ''}
                                 </div>
                             </div>
-                            ${surplusAmt > 0 ? `
-                                <div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs font-extrabold text-amber-950">
-                                    💡 ملاحظة: هذه المساهمة غطّت احتياج الحالة بالكامل، وتم تحويل الفائض البالغ (${formatMoney(surplusAmt)} د.ل) تلقائياً إلى ميزانية الصندوق العام.
-                                </div>
-                            ` : ''}
                         </div>
                     `;
                 }).join('');
@@ -3951,162 +3975,281 @@
             openModal('caseDonorsModal');
         }
 
-        function printCompletedCaseReport(caseId) {
-            const c = (appState.cases || []).find(x => x.id === caseId);
-            if (!c) return;
-            const target = Number(c.targetAmount) || 0;
-            const collected = Number(c.collectedAmount) || 0;
-            if (collected < target) {
-                showToast('زر الطباعة متاح للحالات المكتملة التغطية فقط', 'info');
+        function renderLedger() {
+            const list = document.getElementById('ledgerList');
+            const paginationWrap = document.getElementById('ledgerPaginationControls');
+            const search = (document.getElementById('ledgerSearchInput').value || '').trim().toLowerCase();
+            const filter = document.getElementById('ledgerFilterSelect').value;
+            const myContribs = getMyContribsMap();
+
+            const filtered = appState.transactions.filter(tx => {
+                if (filter === 'general' && tx.targetType !== 'general') return false;
+                if (filter === 'cases' && tx.targetType !== 'case') return false;
+                if (search) {
+                    const hay = `${tx.donorName} ${tx.branch} ${tx.targetTitle} ${tx.note || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('ledgerCountLabel').textContent = `${filtered.length} عملية`;
+            const scrollHint = document.getElementById('ledgerScrollHint');
+            if (scrollHint) scrollHint.classList.toggle('hidden', filtered.length <= 10);
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="col-span-full text-center py-8 text-gray-500 text-xs font-bold">لا توجد عمليات مطابقة في السجل حالياً.</div>`;
+                if (paginationWrap) {
+                    paginationWrap.classList.add('hidden');
+                    paginationWrap.innerHTML = '';
+                }
                 return;
             }
 
-            const printSheet = document.getElementById('directPrintSheet');
-            if (!printSheet) {
-                window.print();
-                return;
-            }
+            const visibleItems = filtered.slice(0, ledgerVisibleLimit);
+            const remainingItemsCount = filtered.length - visibleItems.length;
 
-            const donors = (appState.transactions || []).filter(tx =>
-                tx &&
-                tx.targetId === c.id &&
-                tx.targetType !== 'surplus_transfer'
-            );
+            list.innerHTML = visibleItems.map((tx, idx) => {
+                const isOwnEditable = Object.prototype.hasOwnProperty.call(myContribs, tx.id) && (Number(myContribs[tx.id]) || 0) < 1;
+                const amountNum = Number(tx.amount) || 0;
+                const isFundDisburse = Boolean(
+                    tx.isFundDisbursement === true ||
+                    tx.targetType === 'fund_disbursement' ||
+                    tx.source === 'صندوق التكافل العام' ||
+                    String(tx.donorName || '').includes('صرف من الصندوق') ||
+                    String(tx.donorName || '').includes('خزانة الصندوق') ||
+                    String(tx.targetTitle || '').startsWith('صرف لحالة:')
+                );
+                const isVipDonor = !isFundDisburse && amountNum >= 5000;
+                const cardVariantClass = isFundDisburse
+                    ? 'fund-disburse-card'
+                    : (isVipDonor ? 'vip-donor-card' : 'bg-[#fbfcfb] ledger-item-frame');
 
-            const donorsRowsHtml = donors.length > 0
-                ? donors.map((d, idx) => {
-                    const isFundDisburse = d.isFundDisbursement === true || d.targetType === 'fund_disbursement' || String(d.donorName || '').includes('صرف من الصندوق');
-                    const totalPaid = Number(d.amount) || 0;
-                    const surplusAmt = Number(d.surplusAmount) || 0;
-                    const netForCase = surplusAmt > 0 ? Math.max(0, totalPaid - surplusAmt) : totalPaid;
-                    const donorNameTxt = d.donorName || 'مساهم';
-                    const branchTxt = isFundDisburse ? 'خزانة الصندوق العام' : (d.branch || 'غير محدد');
-                    const methodTxt = isFundDisburse ? 'صرف من رصيد الصندوق' : (d.paymentMethod || '—');
-                    const noteParts = [];
-                    if (surplusAmt > 0) {
-                        noteParts.push(`إجمالي الدفع: ${formatMoney(totalPaid)} د.ل (فائض محوّل للصندوق: ${formatMoney(surplusAmt)} د.ل)`);
-                    }
-                    if (d.note && !String(d.note).includes('تم تحويله تلقائياً إلى ميزانية الصندوق')) {
-                        noteParts.push(d.note);
-                    }
-                    return `
-                        <tr>
-                            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${idx + 1}</td>
-                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:800;color:#0d3b20;">${escapeHtml(donorNameTxt)}</td>
-                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:700;">${escapeHtml(branchTxt)}</td>
-                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:900;color:#065f46;white-space:nowrap;">${formatMoney(netForCase)} د.ل</td>
-                            <td style="padding:7px 8px;border:1px solid #cbd5e1;">${escapeHtml(methodTxt)}</td>
-                            <td dir="ltr" style="padding:7px 8px;border:1px solid #cbd5e1;font-family:monospace;font-size:11px;white-space:nowrap;">${escapeHtml(d.timestamp || '—')}</td>
-                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-size:11px;color:#374151;">${escapeHtml(noteParts.join(' • ') || '—')}</td>
-                        </tr>
+                return `
+                    <div class="${cardVariantClass} rounded-2xl p-4 sm:p-5 flex flex-col gap-2.5 transition">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${isFundDisburse
+                                        ? `<span class="fund-disburse-badge inline-flex items-center gap-1.5 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-xl">
+                                            <span>🏛️</span>
+                                            <span>${escapeHtml(tx.donorName)}</span>
+                                           </span>`
+                                        : `<span class="font-black text-base sm:text-lg ${isVipDonor ? 'text-amber-950' : 'text-[#0d3b20]'}">${escapeHtml(tx.donorName)}</span>`
+                                    }
+                                    ${isVipDonor ? `
+                                        <span class="vip-donor-badge inline-flex items-center gap-1 text-white text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full">
+                                            <span>👑</span>
+                                            <span>مساهم سخي</span>
+                                        </span>
+                                    ` : ''}
+                                    ${!isFundDisburse ? `<span class="text-xs sm:text-sm bg-emerald-100 text-emerald-950 border border-emerald-300 px-3 py-0.5 rounded-full font-extrabold">${escapeHtml(tx.branch)}</span>` : ''}
+                                </div>
+                                <div class="text-sm sm:text-base font-extrabold text-slate-800">
+                                    الوجهة: <strong class="${isFundDisburse ? 'text-teal-900' : 'text-[#114b29]'}">${escapeHtml(tx.targetTitle)}</strong>
+                                </div>
+                                ${tx.note ? `<div class="text-xs sm:text-sm text-amber-950 font-bold bg-amber-50/90 border border-amber-200 px-3 py-1 rounded-xl">${escapeHtml(tx.note)}</div>` : ''}
+                            </div>
+                            <div class="text-left shrink-0">
+                                <div class="text-lg sm:text-xl font-black ${isFundDisburse ? 'text-teal-800' : (isVipDonor ? 'text-amber-700' : 'text-emerald-800')}">${formatMoney(tx.amount)} د.ل</div>
+                                ${tx.surplusAmount ? `<div class="text-xs font-extrabold text-amber-800">منها ${formatMoney(tx.surplusAmount)} د.ل فائض للصندوق</div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-gray-200/80 text-xs sm:text-sm font-bold text-slate-700">
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${isFundDisburse
+                                    ? `<span class="inline-flex items-center gap-1.5 bg-teal-50 border border-teal-200 text-teal-900 px-3 py-1 rounded-xl text-xs font-extrabold">
+                                        <span>🏦</span>
+                                        <span>صرف مباشر من رصيد الصندوق العام</span>
+                                       </span>`
+                                    : `<span>طريقة الدفع: <strong class="text-slate-900">${escapeHtml(tx.paymentMethod)}</strong></span>`
+                                }
+                                ${!isFundDisburse && tx.senderPhone ? `<span>• هاتف: <strong dir="ltr" class="font-mono text-slate-900">${escapeHtml(tx.senderPhone)}</strong></span>` : ''}
+                                ${!isFundDisburse && tx.receiptData ? `
+                                    <button type="button" onclick="openReceiptPreview('${tx.id}', 'approved')" class="px-3 py-1 bg-sky-100 hover:bg-sky-200 text-sky-950 border border-sky-300 font-extrabold rounded-xl text-xs cursor-pointer">
+                                        🖼️ عرض الإيصال
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span dir="ltr" class="font-mono text-xs font-bold text-slate-700">${escapeHtml(tx.timestamp)}</span>
+                                ${isOwnEditable ? `
+                                    <button type="button" onclick="openEditMyContributionModal('${tx.id}')" class="px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold rounded-xl text-xs cursor-pointer">
+                                        تعديل مساهمتي
+                                    </button>
+                                ` : ''}
+                                ${hasModeratorPermissions() ? `
+                                    <button type="button" onclick="openAdminEditTxModal('${tx.id}')" class="px-3 py-1 bg-blue-100 hover:bg-blue-200 text-blue-900 border border-blue-300 font-extrabold rounded-xl text-xs cursor-pointer">
+                                        تعديل
+                                    </button>
+                                    <button type="button" onclick="confirmDeleteTransaction('${tx.id}')" class="px-3 py-1 bg-red-100 hover:bg-red-200 text-red-900 border border-red-300 font-extrabold rounded-xl text-xs cursor-pointer">
+                                        حذف
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (paginationWrap) {
+                if (remainingItemsCount > 0) {
+                    const nextStep = Math.min(10, remainingItemsCount);
+                    paginationWrap.classList.remove('hidden');
+                    paginationWrap.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                            <button type="button" onclick="showMoreLedgerItems(10)" class="h-10 px-5 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl shadow text-xs sm:text-sm transition cursor-pointer">
+                                عرض ${nextStep} إضافية (${remainingItemsCount} متبقية) ↓
+                            </button>
+                            ${remainingItemsCount > 10 ? `
+                                <button type="button" onclick="showAllLedgerItems()" class="h-10 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border border-emerald-300 font-extrabold rounded-xl text-xs sm:text-sm transition cursor-pointer">
+                                    عرض الكل (${filtered.length})
+                                </button>
+                            ` : ''}
+                        </div>
                     `;
-                }).join('')
-                : `<tr><td colspan="7" style="padding:12px;border:1px solid #cbd5e1;text-align:center;color:#64748b;font-weight:700;">لا توجد مساهمات مسجلة في السجل لهذه الحالة.</td></tr>`;
+                } else if (filtered.length > 10) {
+                    paginationWrap.classList.remove('hidden');
+                    paginationWrap.innerHTML = `
+                        <div class="text-center pt-2">
+                            <button type="button" onclick="resetLedgerLimitAndRender()" class="h-9 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-xl text-xs transition cursor-pointer">
+                                طي القائمة وعرض أحدث 10 عمليات ↑
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    paginationWrap.classList.add('hidden');
+                    paginationWrap.innerHTML = '';
+                }
+            }
+        }
 
-            const issuerLine = hasModeratorPermissions() && currentAdminUser
-                ? `<div><strong>المُصدر:</strong> ${escapeHtml(currentAdminUser.name)} (${escapeHtml(currentAdminUser.role || 'مشرف')})</div>`
-                : `<div><strong>الصفة:</strong> وثيقة كشف حالة مكتملة التغطية</div>`;
+        function renderPendingSection() {
+            const section = document.getElementById('adminPendingSection');
+            const list = document.getElementById('pendingList');
+            const badge = document.getElementById('pendingCountBadge');
+            const bellBadge = document.getElementById('adminBellBadge');
 
-            printSheet.innerHTML = `
-                <div style="font-family:'Cairo',sans-serif;color:#111827;background:#ffffff;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #114b29;padding-bottom:10px;margin-bottom:14px;">
+            if (!hasModeratorPermissions()) {
+                section.classList.add('hidden');
+                if (bellBadge) bellBadge.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+            const pendingCount = appState.pendingContributions.length;
+            badge.textContent = String(pendingCount);
+            if (bellBadge) {
+                if (pendingCount > 0) {
+                    bellBadge.textContent = String(pendingCount);
+                    bellBadge.classList.remove('hidden');
+                } else {
+                    bellBadge.classList.add('hidden');
+                }
+            }
+
+            if (pendingCount === 0) {
+                list.innerHTML = `<div class="bg-white/80 rounded-2xl p-4 text-center text-xs font-bold text-amber-800 border border-amber-200">لا توجد مساهمات معلقة بانتظار الاعتماد حالياً.</div>`;
+                return;
+            }
+
+            list.innerHTML = appState.pendingContributions.map(item => `
+                <div class="bg-white rounded-2xl p-4 border-2 border-amber-400 shadow-sm space-y-2.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-extrabold text-sm sm:text-base text-gray-900">${escapeHtml(item.donorName)}</span>
+                                <span class="text-xs bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-full font-extrabold">${escapeHtml(item.branch)}</span>
+                            </div>
+                            <div class="text-xs font-bold text-gray-700">الوجهة: <strong class="text-[#114b29]">${escapeHtml(item.targetTitle)}</strong></div>
+                            <div class="text-xs font-bold text-gray-600">الدفع: ${escapeHtml(item.paymentMethod)} ${item.senderPhone ? `• هاتف: <span dir="ltr" class="font-mono font-extrabold text-slate-900">${escapeHtml(item.senderPhone)}</span>` : ''}</div>
+                            ${item.note ? `<div class="text-xs font-bold text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">ملاحظة: ${escapeHtml(item.note)}</div>` : ''}
+                        </div>
+                        <div class="text-left">
+                            <div class="text-lg font-black text-amber-800">${formatMoney(item.amount)} د.ل</div>
+                            <div dir="ltr" class="text-[11px] font-mono text-gray-500">${escapeHtml(item.timestamp)}</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
                         <div>
-                            <div style="font-size:19px;font-weight:900;color:#114b29;">صندوق التكافل الاجتماعي - قبيلة الصيعان</div>
-                            <div style="font-size:12.5px;font-weight:800;color:#b45309;margin-top:2px;">كشف تفاصيل الحالة وسجل المساهمين المعتمد (حالة مكتملة التغطية)</div>
+                            ${item.receiptData ? `
+                                <button type="button" onclick="openReceiptPreview('${item.id}', 'pending')" class="h-9 px-3 bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold rounded-xl text-xs cursor-pointer">
+                                    معاينة صورة الإيصال
+                                </button>
+                            ` : `<span class="text-[11px] text-gray-400 font-bold">بدون صورة إيصال</span>`}
                         </div>
-                        <div style="text-align:left;font-size:11px;color:#374151;line-height:1.6;">
-                            <div><strong>تاريخ الطباعة:</strong> <span dir="ltr">${escapeHtml(getFormattedNow())}</span></div>
-                            ${issuerLine}
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="approvePendingContribution('${item.id}')" class="h-9 px-4 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
+                                ✓ اعتماد المساهمة
+                            </button>
+                            <button type="button" onclick="rejectPendingContribution('${item.id}')" class="h-9 px-3 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-xl text-xs cursor-pointer">
+                                ✕ رفض وحذف
+                            </button>
                         </div>
-                    </div>
-
-                    <div style="border:2px solid #114b29;border-radius:12px;padding:12px 14px;background:#f8faf9;margin-bottom:14px;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #d1fae5;padding-bottom:8px;margin-bottom:10px;">
-                            <div style="font-size:16px;font-weight:900;color:#0d3b20;">اسم الحالة: ${escapeHtml(c.title)}</div>
-                            <span style="background:#d1fae5;color:#065f46;border:1px solid #10b981;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:900;">✓ مكتملة التغطية (100%)</span>
-                        </div>
-
-                        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;text-align:center;">
-                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:7px;">
-                                <div style="font-size:10.5px;color:#475569;font-weight:700;">تصنيف الحالة</div>
-                                <div style="font-size:13px;font-weight:900;color:#114b29;margin-top:2px;">${escapeHtml(c.category || '—')}</div>
-                            </div>
-                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:7px;">
-                                <div style="font-size:10.5px;color:#475569;font-weight:700;">تاريخ إضافة الحالة</div>
-                                <div dir="ltr" style="font-size:13px;font-weight:900;color:#111827;margin-top:2px;font-family:monospace;">${escapeHtml(c.createdAt || '—')}</div>
-                            </div>
-                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:7px;">
-                                <div style="font-size:10.5px;color:#475569;font-weight:700;">القيمة المطلوبة</div>
-                                <div style="font-size:13.5px;font-weight:900;color:#92400e;margin-top:2px;">${formatMoney(target)} د.ل</div>
-                            </div>
-                            <div style="background:#ecfdf5;border:1px solid #10b981;border-radius:8px;padding:7px;">
-                                <div style="font-size:10.5px;color:#065f46;font-weight:700;">إجمالي المبلغ المغطى</div>
-                                <div style="font-size:13.5px;font-weight:900;color:#064e3b;margin-top:2px;">${formatMoney(collected)} د.ل</div>
-                            </div>
-                        </div>
-
-                        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:9px 11px;">
-                            <div style="font-size:12px;font-weight:900;color:#114b29;margin-bottom:4px;">الأسباب وتفاصيل الحالة بالكامل:</div>
-                            <div style="font-size:12.5px;font-weight:700;color:#1f2937;line-height:1.7;white-space:pre-line;">${escapeHtml(c.description || '—')}</div>
-                        </div>
-                    </div>
-
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <div style="font-size:13.5px;font-weight:900;color:#114b29;">سجل المساهمين والجهات الداعمة لهذه الحالة (${donors.length} عملية)</div>
-                        <div style="font-size:11.5px;font-weight:800;color:#065f46;">إجمالي التغطية المعتمدة: ${formatMoney(collected)} د.ل</div>
-                    </div>
-
-                    <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:right;">
-                        <thead>
-                            <tr style="background:#114b29;color:#ffffff;">
-                                <th style="padding:7px 8px;border:1px solid #114b29;text-align:center;">#</th>
-                                <th style="padding:7px 8px;border:1px solid #114b29;">اسم المساهم / المصدر</th>
-                                <th style="padding:7px 8px;border:1px solid #114b29;">اللحمة / الانتماء</th>
-                                <th style="padding:7px 8px;border:1px solid #114b29;">القيمة المودعة للحالة</th>
-                                <th style="padding:7px 8px;border:1px solid #114b29;">طريقة الدفع</th>
-                                <th style="padding:7px 8px;border:1px solid #114b29;">التاريخ والوقت</th>
-                                <th style="padding:7px 8px;border:1px solid #114b29;">ملاحظات وتفاصيل</th>
-                            </tr>
-                        </thead>
-                        <tbody>${donorsRowsHtml}</tbody>
-                    </table>
-
-                    <div style="margin-top:16px;padding-top:8px;border-top:1px dashed #94a3b8;display:flex;justify-content:space-between;font-size:10.5px;color:#475569;font-weight:700;">
-                        <span>صندوق التكافل الاجتماعي لقبيلة الصيعان • للأورام والدية فقط</span>
-                        <span>كشف رسمي صادر من سجل الحالات المكتملة</span>
                     </div>
                 </div>
-            `;
+            `).join('');
+        }
 
-            if (hasModeratorPermissions()) {
-                logAdminAction('طباعة كشف حالة مكتملة', `طباعة كشف وتفاصيل الحالة المكتملة (${c.title})`);
-                saveStateToCloud(true).catch(() => {});
+        // =========================================================
+        // التصويت وملاحظات الزوار المستقلة لكل حالة
+        // =========================================================
+        function isVisitorBlocked(visitorId) {
+            if (!visitorId) return false;
+            const list = Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : [];
+            return list.some(b => b && b.id === visitorId);
+        }
+
+        async function blockVisitorFromChat(visitorId, visitorAlias) {
+            if (!hasModeratorPermissions()) {
+                showToast('صلاحية حظر الزوار متاحة للمشرفين فقط', 'error');
+                return;
             }
+            if (!visitorId) {
+                showToast('لا يمكن حظر هذه الرسالة لعدم توفر معرّف الزائر', 'info');
+                return;
+            }
+            if (!Array.isArray(appState.blockedVisitors)) appState.blockedVisitors = [];
+            if (!appState.blockedVisitors.some(b => b && b.id === visitorId)) {
+                appState.blockedVisitors.push({
+                    id: visitorId,
+                    alias: visitorAlias || 'زائر',
+                    blockedBy: currentAdminUser ? currentAdminUser.name : 'مشرف',
+                    blockedAt: getFormattedNow()
+                });
+            }
+            logAdminAction('حظر زائر من الدردشة', `حظر (${visitorAlias || visitorId}) من الكتابة في ملاحظات الحالات`);
+            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
+            await saveStateToCloud(true);
+            showToast(`تم حظر (${visitorAlias || 'الزائر'}) من إرسال الملاحظات`, 'success');
+        }
 
-            setTimeout(() => {
-                window.print();
-            }, 80);
+        async function unblockVisitorFromChat(visitorId) {
+            if (!hasModeratorPermissions() || !visitorId) return;
+            appState.blockedVisitors = (appState.blockedVisitors || []).filter(b => b && b.id !== visitorId);
+            logAdminAction('إلغاء حظر زائر', `رفع الحظر عن الزائر (${visitorId})`);
+            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
+            await saveStateToCloud(true);
+            showToast('✓ تم رفع الحظر عن الزائر بنجاح', 'success');
         }
 
         function openCaseNotesModal(caseId) {
             const c = appState.cases.find(x => x.id === caseId);
-            if (!c || Number(c.collectedAmount) >= Number(c.targetAmount)) {
-                closeCaseNotesModal();
-                return;
-            }
+            if (!c) return;
             activeNotesModalCaseId = caseId;
-            const idInput = document.getElementById('caseNotesModalCaseId');
-            const textInput = document.getElementById('caseNotesModalText');
-            const counterEl = document.getElementById('caseNotesModalCounter');
+            document.getElementById('caseNotesModalCaseId').value = caseId;
+            document.getElementById('caseNotesModalSubtitle').textContent = `الحالة: ${c.title}`;
             const aliasBadge = document.getElementById('caseNotesCurrentAliasBadge');
-            if (idInput) idInput.value = caseId;
-            if (textInput) textInput.value = '';
-            if (counterEl) counterEl.textContent = '0 / 200';
             if (aliasBadge) {
                 aliasBadge.textContent = hasModeratorPermissions()
-                    ? `${currentAdminUser.name} (مشرف)`
+                    ? `🛡️ ${currentAdminUser.name} (الإدارة)`
                     : getVisitorShortAlias();
             }
+            const txtEl = document.getElementById('caseNotesModalText');
+            if (txtEl) txtEl.value = '';
+            const cntEl = document.getElementById('caseNotesModalCounter');
+            if (cntEl) cntEl.textContent = '0 / 200';
             renderCaseNotesModalContent(caseId);
             openModal('caseNotesModal');
             fetchFromFirebase(false).catch(() => {});
@@ -4119,52 +4262,46 @@
 
         function handleModalCaseNoteInput(textarea) {
             if (!textarea) return;
-            const cleaned = textarea.value.replace(/[0-9\u0660-\u0669]/g, '');
-            if (cleaned !== textarea.value) {
+            let cleaned = String(textarea.value || '').replace(/[0-9\u0660-\u0669\u06F0-\u06F9]/g, '');
+            if (cleaned.length > 200) cleaned = cleaned.slice(0, 200);
+            if (textarea.value !== cleaned) {
                 textarea.value = cleaned;
-                showToast('غير مسموح بكتابة الأرقام في الملاحظات', 'error');
             }
-            if (textarea.value.length > 200) {
-                textarea.value = textarea.value.slice(0, 200);
-            }
-            const counterEl = document.getElementById('caseNotesModalCounter');
-            if (counterEl) counterEl.textContent = `${textarea.value.length} / 200`;
+            const cntEl = document.getElementById('caseNotesModalCounter');
+            if (cntEl) cntEl.textContent = `${cleaned.length} / 200`;
         }
 
         function renderCaseNotesModalContent(caseId) {
             const c = appState.cases.find(x => x.id === caseId);
-            const subtitleEl = document.getElementById('caseNotesModalSubtitle');
             const listEl = document.getElementById('caseNotesModalList');
             const blockedBar = document.getElementById('caseNotesBlockedUsersBar');
             const formEl = document.getElementById('caseNotesModalForm');
-            const aliasBadge = document.getElementById('caseNotesCurrentAliasBadge');
             if (!c || !listEl) return;
 
-            if (Number(c.collectedAmount) >= Number(c.targetAmount)) {
-                c.comments = [];
-                closeCaseNotesModal();
-                return;
-            }
+            const myVisitorId = getVisitorDeviceId();
+            const amBlocked = !hasModeratorPermissions() && isVisitorBlocked(myVisitorId);
 
-            if (subtitleEl) subtitleEl.textContent = `الحالة: ${c.title}`;
-            const myAlias = getVisitorShortAlias();
-            const blockedList = Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : [];
-            const isCurrentVisitorBlocked = !hasModeratorPermissions() && blockedList.includes(myAlias);
-
-            if (aliasBadge) {
-                aliasBadge.textContent = hasModeratorPermissions() ? `${currentAdminUser.name} (مشرف)` : myAlias;
+            if (formEl) {
+                if (amBlocked) {
+                    formEl.innerHTML = `
+                        <div class="bg-red-50 border-2 border-red-300 text-red-900 rounded-2xl p-3 text-center text-xs font-extrabold">
+                            ⛔ تم حظرك من إرسال الرسائل في ملاحظات الحالات من قِبل إدارة الصندوق.
+                        </div>
+                    `;
+                }
             }
 
             if (blockedBar) {
+                const blockedList = Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : [];
                 if (hasModeratorPermissions() && blockedList.length > 0) {
                     blockedBar.classList.remove('hidden');
                     blockedBar.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-extrabold text-red-900">🚫 الزوار المحظورون (${blockedList.length}):</span>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="font-extrabold text-red-900">🚫 المحظورون من الدردشة (${blockedList.length}):</span>
                             <div class="flex flex-wrap gap-1.5">
-                                ${blockedList.map(alias => `
-                                    <button type="button" onclick="unblockChatVisitor('${escapeHtml(alias)}')" class="px-2 py-0.5 bg-white hover:bg-red-100 text-red-800 border border-red-300 rounded-lg text-[11px] font-extrabold cursor-pointer">
-                                        فك حظر ${escapeHtml(alias)} ✕
+                                ${blockedList.map(b => `
+                                    <button type="button" onclick="unblockVisitorFromChat('${escapeHtml(b.id)}')" class="bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-400 px-2 py-0.5 rounded-lg text-[11px] font-extrabold cursor-pointer">
+                                        ✓ رفع الحظر عن ${escapeHtml(b.alias || 'زائر')}
                                     </button>
                                 `).join('')}
                             </div>
@@ -4176,456 +4313,302 @@
                 }
             }
 
-            if (formEl) {
-                const submitBtn = formEl.querySelector('button[type="submit"]');
-                const textArea = document.getElementById('caseNotesModalText');
-                if (isCurrentVisitorBlocked) {
-                    if (textArea) {
-                        textArea.disabled = true;
-                        textArea.placeholder = 'تم حظرك من إرسال رسائل في هذه الدردشة الجماعية.';
-                    }
-                    if (submitBtn) submitBtn.disabled = true;
-                } else {
-                    if (textArea) {
-                        textArea.disabled = false;
-                        textArea.placeholder = 'اكتب رسالتك في الدردشة الجماعية هنا (بحد أقصى 200 حرف وبدون أرقام)...';
-                    }
-                    if (submitBtn) submitBtn.disabled = false;
-                }
-            }
-
             const comments = Array.isArray(c.comments) ? c.comments : [];
             if (comments.length === 0) {
-                listEl.innerHTML = `<div class="text-center py-8 text-xs font-bold text-gray-500 bg-white rounded-2xl border border-gray-200">لا توجد رسائل في الدردشة الجماعية لهذه الحالة بعد. ابدأ التفاعل الآن.</div>`;
+                listEl.innerHTML = `
+                    <div class="text-center py-8 px-4 space-y-1.5 bg-white rounded-2xl border border-emerald-100">
+                        <div class="text-2xl">💬</div>
+                        <p class="text-xs font-extrabold text-gray-700">لا توجد ملاحظات مسجلة على هذه الحالة بعد.</p>
+                        <p class="text-[11px] text-gray-500">كن أول من يشارك بملاحظة أو دعاء بالأسفل.</p>
+                    </div>
+                `;
                 return;
             }
 
             listEl.innerHTML = comments.map((cm, idx) => {
-                const authorLabel = cm.author || cm.visitorAlias || 'زائر';
-                const isMine = !hasModeratorPermissions() && authorLabel === myAlias;
-                const isBlockedAuthor = blockedList.includes(authorLabel);
+                const authorLabel = cm.author || cm.alias || 'زائر';
+                const canDelete = hasModeratorPermissions() || (cm.visitorId && cm.visitorId === myVisitorId);
+                const canBlock = hasModeratorPermissions() && cm.visitorId && !cm.isAdminAuthor && !isVisitorBlocked(cm.visitorId);
                 return `
-                    <div class="rounded-2xl p-3 border shadow-2xs space-y-1.5 ${
-                        cm.isAdmin
-                            ? 'bg-amber-50/90 border-amber-300'
-                            : (isMine ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-emerald-100')
-                    }">
-                        <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[#114b29]">${cm.isAdmin ? '🛡️' : '💬'} ${escapeHtml(authorLabel)}</span>
-                                ${isMine ? `<span class="text-[10px] bg-emerald-700 text-white px-1.5 py-0.2 rounded-full">أنت</span>` : ''}
-                                ${isBlockedAuthor ? `<span class="text-[10px] bg-red-100 text-red-800 px-1.5 py-0.2 rounded-full">محظور</span>` : ''}
-                            </div>
+                    <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-2xs space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5">
-                                <span class="text-gray-400 font-mono text-[10px]">${escapeHtml(cm.time || '')}</span>
-                                ${hasModeratorPermissions() ? `
-                                    ${!cm.isAdmin && !isBlockedAuthor ? `
-                                        <button type="button" onclick="blockChatVisitor('${escapeHtml(c.id)}', '${escapeHtml(authorLabel)}')" class="px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded text-[10px] font-extrabold cursor-pointer">🚫 حظر</button>
-                                    ` : ''}
-                                    <button type="button" onclick="deleteCaseNote('${escapeHtml(c.id)}', ${idx})" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-700 rounded text-[10px] font-extrabold cursor-pointer">🗑️ حذف</button>
-                                ` : ''}
+                                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${cm.isAdminAuthor ? 'bg-amber-100 text-amber-950 border border-amber-300' : 'bg-emerald-100 text-emerald-950'}">
+                                    ${cm.isAdminAuthor ? '🛡️' : '👤'} ${escapeHtml(authorLabel)}
+                                </span>
+                                ${cm.visitorId && isVisitorBlocked(cm.visitorId) ? `<span class="text-[10px] bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-extrabold">محظور</span>` : ''}
                             </div>
-                        </div>
-                        <p class="text-xs text-gray-800 font-semibold leading-relaxed break-words">${escapeHtml(cm.text || '')}</p>
-                    </div>
-                `;
-            }).join('');
-            listEl.scrollTop = listEl.scrollHeight;
-        }
-
-        async function submitCaseNoteFromModal(e) {
-            e.preventDefault();
-            const caseId = document.getElementById('caseNotesModalCaseId')?.value || activeNotesModalCaseId;
-            const c = appState.cases.find(x => x.id === caseId);
-            if (!c || Number(c.collectedAmount) >= Number(c.targetAmount)) {
-                closeCaseNotesModal();
-                return;
-            }
-
-            const myAlias = getVisitorShortAlias();
-            const blockedList = Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : [];
-            if (!hasModeratorPermissions() && blockedList.includes(myAlias)) {
-                showToast('تم حظرك من إرسال الرسائل في الدردشة الجماعية', 'error');
-                return;
-            }
-
-            const inputEl = document.getElementById('caseNotesModalText');
-            const rawText = String(inputEl?.value || '').trim();
-            if (!rawText) {
-                showToast('يرجى كتابة نص الرسالة أولاً', 'error');
-                return;
-            }
-            if (/[0-9\u0660-\u0669]/.test(rawText)) {
-                showToast('غير مسموح بإدخال الأرقام في الملاحظات', 'error');
-                return;
-            }
-            if (rawText.length > 200) {
-                showToast('الحد الأقصى للملاحظة هو 200 حرف', 'error');
-                return;
-            }
-
-            const isMod = hasModeratorPermissions();
-            const newNote = {
-                id: 'note_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-                author: isMod ? `${currentAdminUser.name} (مشرف)` : myAlias,
-                visitorAlias: isMod ? null : myAlias,
-                isAdmin: isMod,
-                text: rawText,
-                time: new Date().toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit' }),
-                createdAt: Date.now()
-            };
-
-            if (!Array.isArray(c.comments)) c.comments = [];
-            c.comments.push(newNote);
-            if (inputEl) inputEl.value = '';
-            const counterEl = document.getElementById('caseNotesModalCounter');
-            if (counterEl) counterEl.textContent = '0 / 200';
-
-            saveStateLocalOnly();
-            renderCases();
-            renderCaseNotesModalContent(caseId);
-            showToast('✓ تم إرسال رسالتك في الدردشة الجماعية', 'success');
-
-            // مزامنة في الخلفية بشكل مستقل تماماً عن مسار المساهمات المعلقة
-            backgroundSyncChatNote(c, newNote).catch(() => {});
-        }
-
-        async function backgroundSyncChatNote(caseObj, newNote) {
-            const baseUrl = getFirebaseBaseUrl();
-            if (!baseUrl || !caseObj || !newNote) return;
-            const sharedChatPayload = {
-                ...newNote,
-                type: 'chat_note',
-                caseId: caseObj.id,
-                amount: 0
-            };
-            await Promise.all([
-                fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(newNote.id)}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify(sharedChatPayload)
-                }).catch(() => {}),
-                fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseObj.id)}/${encodeURIComponent(newNote.id)}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify(newNote)
-                }).catch(() => {})
-            ]);
-            if (hasModeratorPermissions()) {
-                await saveStateToCloud(true).catch(() => {});
-            }
-        }
-
-        async function deleteCaseNote(caseId, index) {
-            if (!hasModeratorPermissions()) {
-                showToast('حذف الملاحظات متاح للمشرفين فقط', 'error');
-                return;
-            }
-            const c = appState.cases.find(x => x.id === caseId);
-            if (!c || !Array.isArray(c.comments) || !c.comments[index]) return;
-            const removed = c.comments[index];
-            if (removed.id) markRecordAsDeleted(removed.id);
-            c.comments.splice(index, 1);
-            logAdminAction('حذف ملاحظة حالة', `حذف ملاحظة (${removed.author || 'مستخدم'}) من الحالة (${c.title})`);
-            await saveStateToCloud(true);
-            const baseUrl = getFirebaseBaseUrl();
-            if (baseUrl && removed.id) {
-                fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(removed.id)}.json`, { method: 'DELETE' }).catch(() => {});
-                removePendingContributionFromFirebase(removed.id).catch(() => {});
-            }
-            renderCases();
-            if (activeNotesModalCaseId === caseId) renderCaseNotesModalContent(caseId);
-            showToast('تم حذف الملاحظة بنجاح', 'info');
-        }
-
-        async function blockChatVisitor(caseId, visitorAlias) {
-            if (!hasModeratorPermissions()) {
-                showToast('حظر الزوار متاح للمشرفين فقط', 'error');
-                return;
-            }
-            const cleanAlias = String(visitorAlias || '').trim();
-            if (!cleanAlias) return;
-            if (!Array.isArray(appState.blockedVisitors)) appState.blockedVisitors = [];
-            if (!appState.blockedVisitors.includes(cleanAlias)) {
-                appState.blockedVisitors.push(cleanAlias);
-            }
-            logAdminAction('حظر زائر من الدردشة', `حظر (${cleanAlias}) من الكتابة في دردشة الحالات`);
-            await saveStateToCloud(true);
-            if (activeNotesModalCaseId === caseId) renderCaseNotesModalContent(caseId);
-            showToast(`تم حظر (${cleanAlias}) من الدردشة الجماعية`, 'info');
-        }
-
-        async function unblockChatVisitor(visitorAlias) {
-            if (!hasModeratorPermissions()) return;
-            const cleanAlias = String(visitorAlias || '').trim();
-            appState.blockedVisitors = (Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : []).filter(x => x !== cleanAlias);
-            logAdminAction('فك حظر زائر', `فك حظر (${cleanAlias}) في دردشة الحالات`);
-            await saveStateToCloud(true);
-            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
-            showToast(`✓ تم فك الحظر عن (${cleanAlias})`, 'success');
-        }
-
-        function startFirebaseLiveStream() {
-            const baseUrl = getFirebaseBaseUrl();
-            if (!baseUrl || typeof EventSource === 'undefined') return;
-            if (publicLiveEventSource) {
-                try { publicLiveEventSource.close(); } catch (_) {}
-            }
-            try {
-                publicLiveEventSource = new EventSource(`${baseUrl}/sayaan_public_feed.json`);
-                const onPublicChange = () => {
-                    fetchFromFirebase(false).catch(() => {});
-                };
-                publicLiveEventSource.addEventListener('put', onPublicChange);
-                publicLiveEventSource.addEventListener('patch', onPublicChange);
-            } catch (_) {}
-
-            if (liveEventSource) {
-                try { liveEventSource.close(); } catch (_) {}
-            }
-            try {
-                liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
-                const onPendingChange = () => {
-                    fetchFromFirebase(false).catch(() => {});
-                    syncPendingContributionsFromCloud(hasModeratorPermissions()).catch(() => {});
-                };
-                liveEventSource.addEventListener('put', onPendingChange);
-                liveEventSource.addEventListener('patch', onPendingChange);
-            } catch (_) {}
-        }
-
-        function maskPhoneForPublic(phoneStr) {
-            const digits = String(phoneStr || '').replace(/\D/g, '');
-            if (!digits) return '';
-            if (hasModeratorPermissions()) return String(phoneStr);
-            const lastThree = digits.slice(-3);
-            return `*******${lastThree}`;
-        }
-
-        function renderLedger() {
-            const listEl = document.getElementById('ledgerList');
-            const paginationEl = document.getElementById('ledgerPaginationControls');
-            const scrollHint = document.getElementById('ledgerScrollHint');
-            const searchTerm = (document.getElementById('ledgerSearchInput')?.value || '').trim().toLowerCase();
-            const filterVal = document.getElementById('ledgerFilterSelect')?.value || 'all';
-            const myContribs = getMyContribsMap();
-
-            const isFundDisburseTx = (tx) => {
-                if (!tx) return false;
-                if (tx.isFundDisbursement === true || tx.targetType === 'fund_disbursement' || tx.source === 'صندوق التكافل العام') return true;
-                const dName = String(tx.donorName || '').trim();
-                const tTitle = String(tx.targetTitle || '').trim();
-                return dName.includes('صرف من الصندوق') || dName.includes('خزانة الصندوق') || tTitle.startsWith('صرف لحالة:');
-            };
-
-            const isSurplusTransferTx = (tx) => {
-                if (!tx) return false;
-                return tx.isSurplusTransfer === true || tx.targetType === 'surplus_transfer' || String(tx.donorName || '').includes('فائض الحالة المكتملة');
-            };
-
-            const filtered = (appState.transactions || []).filter(tx => {
-                if (filterVal === 'general' && tx.targetType !== 'general') return false;
-                if (filterVal === 'cases' && tx.targetType !== 'case') return false;
-                if (!searchTerm) return true;
-                const hay = `${tx.donorName || ''} ${tx.branch || ''} ${tx.targetTitle || ''} ${tx.note || ''}`.toLowerCase();
-                return hay.includes(searchTerm);
-            });
-
-            document.getElementById('ledgerCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'عملية' : 'عمليات'}`;
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-700 font-extrabold">لا توجد عمليات مطابقة للبحث أو الفلتر الحالي.</div>`;
-                if (scrollHint) scrollHint.classList.add('hidden');
-                if (paginationEl) {
-                    paginationEl.classList.add('hidden');
-                    paginationEl.innerHTML = '';
-                }
-                return;
-            }
-
-            const visibleItems = filtered.slice(0, ledgerVisibleLimit);
-            const remainingCount = filtered.length - visibleItems.length;
-
-            if (scrollHint) {
-                scrollHint.classList.toggle('hidden', visibleItems.length <= 4);
-            }
-
-            const distinctLedgerFrames = [
-                'bg-gradient-to-br from-white via-[#f2fbf6] to-[#e6f7ed] border-2 border-emerald-400 shadow-sm',
-                'bg-gradient-to-br from-white via-[#f0f9ff] to-[#e0f2fe] border-2 border-sky-400 shadow-sm',
-                'bg-gradient-to-br from-white via-[#fffbeb] to-[#fef3c7] border-2 border-amber-400 shadow-sm',
-                'bg-gradient-to-br from-white via-[#faf5ff] to-[#f3e8ff] border-2 border-purple-400 shadow-sm',
-                'bg-gradient-to-br from-white via-[#fff1f2] to-[#ffe4e6] border-2 border-rose-400 shadow-sm',
-                'bg-gradient-to-br from-white via-[#f0fdfa] to-[#ccfbf1] border-2 border-teal-400 shadow-sm'
-            ];
-
-            listEl.innerHTML = visibleItems.map((tx, idx) => {
-                const amt = Number(tx.amount) || 0;
-                const isFundDisburse = isFundDisburseTx(tx);
-                const isSurplus = isSurplusTransferTx(tx);
-                const isVipDonor = !isFundDisburse && !isSurplus && amt >= 1000 && amt < 10000;
-                const editCount = Number(myContribs[tx.id] || 0);
-                const canUserEditOnce = !isFundDisburse && !isSurplus && !hasModeratorPermissions() && Object.prototype.hasOwnProperty.call(myContribs, tx.id) && editCount < 1;
-                const cardThemeClass = isFundDisburse
-                    ? 'fund-disburse-card'
-                    : (isVipDonor ? 'vip-donor-card' : distinctLedgerFrames[idx % distinctLedgerFrames.length]);
-                const txReceipt = tx.receiptData || tx.receiptUrl || '';
-                const safeReceiptSrc = txReceipt ? encodeURI(String(txReceipt)).replace(/'/g, '%27') : '';
-                const branchText = isFundDisburse ? 'خزانة الصندوق' : (isSurplus ? 'فائض حالة' : (tx.branch || 'غير محدد'));
-                const targetText = tx.targetTitle || 'مساهمة عامة لصندوق التكافل الاجتماعي';
-                const methodText = tx.paymentMethod || '—';
-                const surplusAmt = Number(tx.surplusAmount) || 0;
-                const surplusBannerHtml = surplusAmt > 0
-                    ? `<div class="bg-amber-100/90 border border-amber-400 rounded-xl px-3 py-1.5 text-xs font-extrabold text-amber-950">💡 ملاحظة: يوجد فائض بقيمة (${formatMoney(surplusAmt)} د.ل) بعد اكتمال تغطية الحالة، وتم تحويله تلقائياً إلى ميزانية الصندوق العام.</div>`
-                    : (tx.note && String(tx.note).includes('فائض')
-                        ? `<div class="bg-amber-100/90 border border-amber-400 rounded-xl px-3 py-1.5 text-xs font-extrabold text-amber-950">💡 ${escapeHtml(tx.note)}</div>`
-                        : '');
-
-                return `
-                    <div class="${cardThemeClass} rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
-                        <div class="space-y-1.5">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="space-y-1 min-w-0">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="font-black text-base text-[#0d3b20]">${escapeHtml(tx.donorName || 'مساهم')}</span>
-                                        <span class="text-xs bg-emerald-100 text-emerald-950 border border-emerald-300 px-2.5 py-0.5 rounded-full font-extrabold">${escapeHtml(branchText)}</span>
-                                        <span class="text-xs px-2.5 py-0.5 rounded-full font-extrabold ${isFundDisburse ? 'fund-disburse-badge text-white' : (isSurplus ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-950')}">${escapeHtml(targetText)}</span>
-                                    </div>
-                                    <div class="text-sm text-slate-800 font-bold">
-                                        طريقة الدفع: <strong class="text-slate-950">${escapeHtml(methodText)}</strong>
-                                    </div>
-                                    <div class="text-xs text-slate-600 font-mono font-bold" dir="ltr">${escapeHtml(tx.timestamp || '')}</div>
-                                </div>
-                                <div class="text-left shrink-0 flex flex-col items-end gap-1">
-                                    ${isVipDonor ? `<span class="vip-donor-badge text-white text-[11px] font-black px-2.5 py-0.5 rounded-full whitespace-nowrap">⭐ داعم مميز</span>` : ''}
-                                    <div class="text-lg sm:text-xl font-black ${isFundDisburse ? 'text-teal-900' : 'text-[#0d3b20]'}">${isFundDisburse ? '- ' : ''}${formatMoney(amt)} د.ل</div>
-                                </div>
-                            </div>
-                            ${surplusBannerHtml}
-                            ${hasModeratorPermissions() && txReceipt ? `<button type="button" onclick="previewReceipt('${safeReceiptSrc}')" class="text-xs text-blue-800 font-extrabold hover:underline cursor-pointer">📎 عرض الإيصال (خاص بالإدارة)</button>` : ''}
-                        </div>
-
-                        ${(canUserEditOnce || hasModeratorPermissions()) ? `
-                            <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-200/70">
-                                ${canUserEditOnce ? `
-                                    <button type="button" onclick="openEditMyContribution('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-xs rounded-lg border border-emerald-200 cursor-pointer">
-                                        تعديل مساهمتي
+                            <div class="flex items-center gap-2">
+                                <span dir="ltr" class="text-[11px] font-mono text-gray-500 font-bold">${escapeHtml(cm.time || '')}</span>
+                                ${canBlock ? `
+                                    <button type="button" onclick="blockVisitorFromChat('${escapeHtml(cm.visitorId)}', '${escapeHtml(authorLabel)}')" class="text-[11px] text-amber-800 hover:underline font-extrabold cursor-pointer">
+                                        🚫 حظر
                                     </button>
                                 ` : ''}
-                                ${hasModeratorPermissions() ? `
-                                    <button type="button" onclick="openAdminEditTxModal('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs rounded-lg border border-blue-200 cursor-pointer">
-                                        تعديل
-                                    </button>
-                                    <button type="button" onclick="confirmDeleteTransaction('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs rounded-lg border border-red-200 cursor-pointer">
+                                ${canDelete ? `
+                                    <button type="button" onclick="deleteCaseComment('${c.id}', ${idx}, '${escapeHtml(cm.id || '')}')" class="text-[11px] text-red-700 hover:underline font-extrabold cursor-pointer">
                                         حذف
                                     </button>
                                 ` : ''}
                             </div>
-                        ` : ''}
+                        </div>
+                        <p class="text-xs sm:text-sm text-gray-900 font-bold leading-relaxed break-words">${escapeHtml(cm.text)}</p>
                     </div>
                 `;
             }).join('');
 
-            if (paginationEl) {
-                if (remainingCount > 0) {
-                    const nextStep = Math.min(10, remainingCount);
-                    paginationEl.classList.remove('hidden');
-                    paginationEl.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-center gap-2.5">
-                            <button type="button" onclick="showMoreLedgerItems(10)" class="h-10 px-5 bg-white hover:bg-emerald-50 text-[#114b29] font-extrabold rounded-xl border-2 border-[#114b29] text-xs cursor-pointer">
-                                عرض المزيد (${nextStep} من أصل ${remainingCount} متبقية) ↓
-                            </button>
-                            <button type="button" onclick="showAllLedgerItems()" class="h-10 px-4 bg-[#114b29] hover:bg-[#0d3b20] text-white font-bold rounded-xl text-xs cursor-pointer">
-                                عرض الكل (${filtered.length})
-                            </button>
-                        </div>
+            listEl.scrollTop = listEl.scrollHeight;
+        }
+
+        function submitCaseNoteFromModal(e) {
+            e.preventDefault();
+            const caseId = document.getElementById('caseNotesModalCaseId').value;
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            const myVisitorId = getVisitorDeviceId();
+            if (!hasModeratorPermissions() && isVisitorBlocked(myVisitorId)) {
+                showToast('⛔ تم حظرك من إرسال الرسائل في ملاحظات الحالات', 'error');
+                renderCaseNotesModalContent(caseId);
+                return;
+            }
+
+            const txtEl = document.getElementById('caseNotesModalText');
+            const rawText = String(txtEl.value || '').trim();
+            if (!rawText) return;
+
+            if (/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(rawText)) {
+                showToast('يُمنع كتابة الأرقام في حقل الملاحظات', 'error');
+                return;
+            }
+            if (rawText.length > 200) {
+                showToast('الحد الأقصى للملاحظة هو 200 حرف فقط', 'error');
+                return;
+            }
+
+            if (!Array.isArray(c.comments)) c.comments = [];
+            const noteId = 'note_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            const isAdminAuthor = hasModeratorPermissions();
+            const authorName = isAdminAuthor ? `${currentAdminUser.name} (الإدارة)` : getVisitorShortAlias();
+
+            const noteObj = {
+                id: noteId,
+                caseId: c.id,
+                type: 'chat_note',
+                author: authorName,
+                visitorId: isAdminAuthor ? '' : myVisitorId,
+                isAdminAuthor,
+                text: rawText,
+                time: getFormattedNow(),
+                createdAt: Date.now()
+            };
+            c.comments.push(noteObj);
+
+            txtEl.value = '';
+            const cntEl = document.getElementById('caseNotesModalCounter');
+            if (cntEl) cntEl.textContent = '0 / 200';
+
+            renderCaseNotesModalContent(caseId);
+            renderCases();
+            saveStateLocalOnly();
+
+            syncCaseNoteInBackground(c, noteObj);
+        }
+
+        async function syncCaseNoteInBackground(caseObj, noteObj) {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl) return;
+            try {
+                await Promise.all([
+                    fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseObj.id)}/${encodeURIComponent(noteObj.id)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify(noteObj)
+                    }),
+                    fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(noteObj.id)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        cache: 'no-store',
+                        body: JSON.stringify(noteObj)
+                    })
+                ]);
+                await saveStateToCloud(true);
+            } catch (_) {}
+        }
+
+        async function deleteCaseComment(caseId, commentIdx, noteId = '') {
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c || !Array.isArray(c.comments)) return;
+            const targetComment = noteId
+                ? c.comments.find(cm => cm && cm.id === noteId)
+                : c.comments[commentIdx];
+
+            if (!targetComment) return;
+            const isOwnComment = targetComment.visitorId && targetComment.visitorId === getVisitorDeviceId();
+            if (!hasModeratorPermissions() && !isOwnComment) {
+                showToast('يمكنك حذف رسائلك الخاصة فقط', 'error');
+                return;
+            }
+
+            if (targetComment.id) markRecordAsDeleted(targetComment.id);
+            c.comments = c.comments.filter(cm => cm !== targetComment);
+            if (hasModeratorPermissions()) {
+                logAdminAction('حذف رسالة من الدردشة', `حذف رسالة في حالة (${c.title})`);
+            }
+            if (activeNotesModalCaseId === caseId) {
+                renderCaseNotesModalContent(caseId);
+            }
+            renderCases();
+            saveStateLocalOnly();
+
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl && targetComment.id) {
+                try {
+                    await Promise.all([
+                        fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(targetComment.id)}.json`, { method: 'DELETE' }),
+                        fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(targetComment.id)}.json`, { method: 'DELETE' })
+                    ]);
+                } catch (_) {}
+            }
+            await saveStateToCloud(true);
+            showToast('✓ تم حذف الرسالة بنجاح', 'success');
+        }
+
+        function printCompletedCaseReport(caseId) {
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+            const printSheet = document.getElementById('directPrintSheet');
+            if (!printSheet) return;
+
+            const target = Number(c.targetAmount) || 0;
+            const collected = Number(c.collectedAmount) || 0;
+
+            const caseTransactions = (appState.transactions || []).filter(tx => tx && tx.targetType === 'case' && tx.targetId === c.id);
+
+            const donorsRowsHtml = caseTransactions.length > 0
+                ? caseTransactions.map((tx, idx) => {
+                    const isDisburse = Boolean(
+                        tx.isFundDisbursement === true ||
+                        tx.targetType === 'fund_disbursement' ||
+                        tx.source === 'صندوق التكافل العام' ||
+                        String(tx.donorName || '').includes('صرف من الصندوق') ||
+                        String(tx.donorName || '').includes('خزانة الصندوق')
+                    );
+                    const totalPaid = Number(tx.amount) || 0;
+                    const surplusAmt = Number(tx.surplusAmount) || 0;
+                    const netForCase = surplusAmt > 0 ? Math.max(0, totalPaid - surplusAmt) : totalPaid;
+                    const sourceName = isDisburse
+                        ? 'صرف من رصيد صندوق التكافل العام'
+                        : escapeHtml(tx.donorName || 'مساهم');
+                    const branchText = isDisburse
+                        ? 'خزانة الصندوق'
+                        : escapeHtml(tx.branch || 'غير محدد');
+                    const noteOrSurplus = surplusAmt > 0
+                        ? `فائض ${formatMoney(surplusAmt)} د.ل حُوّل للصندوق العام`
+                        : (tx.note ? escapeHtml(tx.note) : '—');
+
+                    return `
+                        <tr>
+                            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:center;">${idx + 1}</td>
+                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:800;color:${isDisburse ? '#0f766e' : '#111827'};">${sourceName}</td>
+                            <td style="padding:7px 8px;border:1px solid #cbd5e1;">${branchText}</td>
+                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:900;color:#065f46;white-space:nowrap;">${formatMoney(netForCase)} د.ل</td>
+                            <td style="padding:7px 8px;border:1px solid #cbd5e1;">${escapeHtml(tx.paymentMethod || '—')}</td>
+                            <td dir="ltr" style="padding:7px 8px;border:1px solid #cbd5e1;font-family:monospace;font-size:11px;white-space:nowrap;">${escapeHtml(tx.timestamp || '—')}</td>
+                            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-size:11px;">${noteOrSurplus}</td>
+                        </tr>
                     `;
-                } else {
-                    paginationEl.classList.add('hidden');
-                    paginationEl.innerHTML = '';
-                }
-            }
-        }
+                }).join('')
+                : `<tr><td colspan="7" style="padding:12px;border:1px solid #cbd5e1;text-align:center;color:#64748b;">تمت تغطية هذه الحالة من رصيد الصندوق العام</td></tr>`;
 
-        function renderPendingSection() {
-            const section = document.getElementById('adminPendingSection');
-            const listEl = document.getElementById('pendingList');
-            const badge = document.getElementById('pendingCountBadge');
-            const pending = (Array.isArray(appState.pendingContributions) ? appState.pendingContributions : [])
-                .filter(p => p && p.id && p.type !== 'chat_note' && !p.visitorId && !p.comment && Number(p.amount) > 0);
-
-            if (!hasModeratorPermissions()) {
-                section.classList.add('hidden');
-                return;
-            }
-
-            section.classList.remove('hidden');
-            badge.textContent = String(pending.length);
-
-            if (pending.length === 0) {
-                listEl.innerHTML = `<div class="text-center py-4 text-xs font-bold text-amber-800/80 bg-white/70 rounded-2xl">لا توجد مساهمات معلقة بانتظار الاعتماد حالياً.</div>`;
-                return;
-            }
-
-            listEl.innerHTML = pending.map(p => {
-                const pReceipt = p.receiptData || p.receiptUrl || '';
-                const safePReceipt = pReceipt ? encodeURI(String(pReceipt)).replace(/'/g, '%27') : '';
-                return `
-                    <div class="bg-white rounded-2xl p-3.5 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                        <div class="space-y-1 text-xs">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-extrabold text-sm text-[#114b29]">${escapeHtml(p.donorName)}</span>
-                                <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">${escapeHtml(p.branch || 'غير محدد')}</span>
-                                <span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">${escapeHtml(p.targetTitle)}</span>
-                                <span class="font-black text-sm text-[#114b29]">${formatMoney(p.amount)} د.ل</span>
-                            </div>
-                            <div class="text-gray-600 font-semibold flex flex-wrap gap-3">
-                                <span>طريقة الدفع: <strong>${escapeHtml(p.paymentMethod)}</strong></span>
-                                ${p.senderPhone ? `<span dir="ltr" class="font-mono">هاتف: ${escapeHtml(p.senderPhone)}</span>` : ''}
-                                <span>${escapeHtml(p.timestamp || '')}</span>
-                            </div>
-                            ${p.note ? `<div class="text-gray-500">ملاحظة: ${escapeHtml(p.note)}</div>` : ''}
-                            ${pReceipt ? `<button type="button" onclick="previewReceipt('${safePReceipt}')" class="text-blue-700 font-bold hover:underline cursor-pointer">📎 معاينة الإيصال</button>` : ''}
+            printSheet.innerHTML = `
+                <div style="font-family:'Cairo',sans-serif;color:#111827;background:#ffffff;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #114b29;padding-bottom:10px;margin-bottom:14px;">
+                        <div>
+                            <div style="font-size:19px;font-weight:900;color:#114b29;">صندوق التكافل الاجتماعي - قبيلة الصيعان</div>
+                            <div style="font-size:12px;font-weight:700;color:#b45309;margin-top:2px;">كشف إغلاق وتفاصيل حالة مكتملة التغطية (للأورام والدية فقط)</div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button type="button" onclick="approvePendingContribution('${p.id}')" class="h-9 px-4 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs shadow cursor-pointer">
-                                ✓ اعتماد
-                            </button>
-                            <button type="button" onclick="rejectPendingContribution('${p.id}')" class="h-9 px-3.5 bg-red-100 hover:bg-red-200 text-red-800 font-extrabold rounded-xl text-xs cursor-pointer">
-                                ✕ رفض
-                            </button>
+                        <div style="text-align:left;font-size:11px;color:#374151;line-height:1.6;">
+                            <div><strong>تاريخ الطباعة:</strong> <span dir="ltr">${escapeHtml(getFormattedNow())}</span></div>
+                            <div><strong>رقم مرجع الحالة:</strong> <span dir="ltr">${escapeHtml(c.id)}</span></div>
                         </div>
                     </div>
-                `;
-            }).join('');
+
+                    <div style="border:2px solid #10b981;border-radius:12px;padding:12px 14px;background:#f0fdf4;margin-bottom:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <span style="font-size:12px;font-weight:800;color:#065f46;background:#d1fae5;padding:3px 10px;border-radius:999px;">${escapeHtml(c.category)}</span>
+                            <span style="font-size:12px;font-weight:900;color:#065f46;">✓ مكتملة التغطية بنسبة 100%</span>
+                        </div>
+                        <div style="font-size:16px;font-weight:900;color:#114b29;margin-bottom:6px;">${escapeHtml(c.title)}</div>
+                        <div style="font-size:12.5px;color:#1f2937;line-height:1.7;">${escapeHtml(c.description)}</div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;text-align:center;">
+                        <div style="border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;background:#f8fafc;">
+                            <div style="font-size:11px;color:#475569;font-weight:700;">المبلغ المطلوب للحالة</div>
+                            <div style="font-size:15px;font-weight:900;color:#0f172a;margin-top:3px;">${formatMoney(target)} د.ل</div>
+                        </div>
+                        <div style="border:1.5px solid #10b981;border-radius:10px;padding:9px;background:#ecfdf5;">
+                            <div style="font-size:11px;color:#065f46;font-weight:700;">إجمالي المبلغ المُغطى</div>
+                            <div style="font-size:15px;font-weight:900;color:#047857;margin-top:3px;">${formatMoney(collected)} د.ل</div>
+                        </div>
+                        <div style="border:1.5px solid #d4af37;border-radius:10px;padding:9px;background:#fefce8;">
+                            <div style="font-size:11px;color:#854d0e;font-weight:700;">عدد المساهمات والدفعات</div>
+                            <div style="font-size:15px;font-weight:900;color:#114b29;margin-top:3px;">${caseTransactions.length} دفعة</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size:13.5px;font-weight:900;color:#114b29;margin-bottom:7px;">كشف المساهمين والدفعات المعتمدة لتغطية الحالة:</div>
+                    <table style="width:100%;border-collapse:collapse;font-size:11.5px;text-align:right;margin-bottom:16px;">
+                        <thead>
+                            <tr style="background:#114b29;color:#ffffff;">
+                                <th style="padding:7px 8px;border:1px solid #114b29;text-align:center;">#</th>
+                                <th style="padding:7px 8px;border:1px solid #114b29;">اسم المساهم / المصدر</th>
+                                <th style="padding:7px 8px;border:1px solid #114b29;">الانتماء</th>
+                                <th style="padding:7px 8px;border:1px solid #114b29;">القيمة المعتمدة</th>
+                                <th style="padding:7px 8px;border:1px solid #114b29;">طريقة الدفع</th>
+                                <th style="padding:7px 8px;border:1px solid #114b29;">التاريخ والوقت</th>
+                                <th style="padding:7px 8px;border:1px solid #114b29;">ملاحظات</th>
+                            </tr>
+                        </thead>
+                        <tbody>${donorsRowsHtml}</tbody>
+                    </table>
+
+                    <div style="margin-top:14px;padding-top:8px;border-top:1px dashed #94a3b8;display:flex;justify-content:space-between;font-size:10.5px;color:#475569;">
+                        <span>صندوق التكافل الاجتماعي لقبيلة الصيعان • الشفافية والأمانة أساس التكافل</span>
+                        <span>وثيقة إغلاق حالة معتمدة إلكترونياً</span>
+                    </div>
+                </div>
+            `;
+
+            if (hasModeratorPermissions()) {
+                logAdminAction('طباعة كشف حالة مكتملة', `طباعة كشف تفاصيل الحالة المكتملة (${c.title})`);
+                saveStateToCloud(true).catch(() => {});
+            }
+
+            setTimeout(() => {
+                window.print();
+            }, 80);
         }
 
         // =========================================================
-        // تسجيل المساهمات والاعتماد والتعديل والحذف
+        // نافذة المساهمة الجديدة وإرسالها للاعتماد
         // =========================================================
-        function openDonateModal(defaultTargetType = 'general', preselectedCaseId = '') {
+        function openDonateModal(defaultType = 'general', caseId = '') {
             document.getElementById('donateForm').reset();
-            const prevBox = document.getElementById('newReceiptPreviewBox');
-            const prevImg = document.getElementById('newReceiptPreviewImg');
-            if (prevBox) prevBox.classList.add('hidden');
-            if (prevImg) prevImg.src = '';
+            document.getElementById('newReceiptPreviewBox').classList.add('hidden');
+            document.getElementById('newReceiptPreviewImg').src = '';
 
-            const selectEl = document.getElementById('donationTarget');
-            const activeCases = (appState.cases || []).filter(c => Number(c.collectedAmount) < Number(c.targetAmount));
+            const targetSelect = document.getElementById('donationTarget');
+            const openCases = appState.cases.filter(c => Number(c.collectedAmount) < Number(c.targetAmount));
+            targetSelect.innerHTML = `<option value="general">مساهمة عامة لصندوق التكافل الاجتماعي</option>` +
+                openCases.map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`).join('');
 
-            let optionsHtml = `<option value="general">رصيد الصندوق العام (أورام ودية)</option>`;
-            optionsHtml += activeCases.map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`).join('');
-            selectEl.innerHTML = optionsHtml;
-
-            if (defaultTargetType === 'case' && preselectedCaseId) {
-                const targetVal = `case:${preselectedCaseId}`;
-                if (Array.from(selectEl.options).some(o => o.value === targetVal)) {
-                    selectEl.value = targetVal;
-                }
+            if (defaultType === 'case' && caseId) {
+                targetSelect.value = `case:${caseId}`;
             } else {
-                selectEl.value = 'general';
+                targetSelect.value = 'general';
             }
 
             handlePaymentMethodChange();
@@ -4644,145 +4627,108 @@
                 phoneField.classList.add('hidden');
                 receiptInput.required = true;
                 phoneInput.required = false;
-                phoneInput.value = '';
             } else {
                 bankField.classList.add('hidden');
                 phoneField.classList.remove('hidden');
                 receiptInput.required = false;
-                receiptInput.value = '';
-                const prevBox = document.getElementById('newReceiptPreviewBox');
-                const prevImg = document.getElementById('newReceiptPreviewImg');
-                if (prevBox) prevBox.classList.add('hidden');
-                if (prevImg) prevImg.src = '';
                 phoneInput.required = true;
             }
         }
 
-        function sanitizeLibyanPhoneInput(inputEl) {
-            if (!inputEl) return;
-            inputEl.value = String(inputEl.value || '').replace(/\D/g, '').slice(0, 10);
-        }
-
-        function isValidLibyanPhone(phoneStr) {
-            return /^09\d{8}$/.test(String(phoneStr || '').trim());
-        }
-
-        function previewSelectedReceipt(inputEl, boxId, imgId) {
+        function previewSelectedReceipt(input, boxId, imgId) {
+            const file = input.files?.[0];
             const box = document.getElementById(boxId);
             const img = document.getElementById(imgId);
-            const file = inputEl?.files?.[0];
             if (!file) {
-                if (box) box.classList.add('hidden');
-                if (img) img.src = '';
+                box.classList.add('hidden');
                 return;
             }
             const reader = new FileReader();
-            reader.onload = (ev) => {
-                if (img) img.src = String(ev.target?.result || '');
-                if (box) box.classList.remove('hidden');
+            reader.onload = (e) => {
+                img.src = e.target.result;
+                box.classList.remove('hidden');
             };
             reader.readAsDataURL(file);
         }
 
-        function showUploadOverlay(title, subtitle, pct = 35) {
-            const overlay = document.getElementById('cloudUploadOverlay');
-            const titleEl = document.getElementById('cloudUploadTitle');
-            const subEl = document.getElementById('cloudUploadSubtitle');
-            const barEl = document.getElementById('cloudUploadProgressBar');
-            if (titleEl && title) titleEl.textContent = title;
-            if (subEl && subtitle) subEl.textContent = subtitle;
-            if (barEl) barEl.style.width = `${Math.max(10, Math.min(100, pct))}%`;
-            if (overlay) overlay.classList.remove('hidden');
-        }
-
-        function hideUploadOverlay() {
-            const overlay = document.getElementById('cloudUploadOverlay');
-            if (overlay) overlay.classList.add('hidden');
-        }
-
-        async function processAndUploadReceipt(file) {
-            if (!file) return { url: null, base64: null };
-            let receiptUrl = null;
-            let receiptBase64 = null;
-
-            try {
-                receiptUrl = await uploadReceiptToCloudinary(file);
-            } catch (_) {
-                receiptUrl = null;
-            }
-
-            if (!receiptUrl) {
-                receiptBase64 = await compressImageToDataUrl(file);
-            }
-
-            return { url: receiptUrl, base64: receiptBase64 };
+        function compressImageToDataUrl(file, maxWidth = 900, quality = 0.72) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = Math.min(1, maxWidth / img.width);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve(e.target.result);
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
         }
 
         async function handleDonationSubmit(e) {
             e.preventDefault();
             if (isSubmittingDonation) return;
+
+            const donorName = document.getElementById('donorName').value.trim();
+            const branch = document.getElementById('donorBranch').value;
+            const amount = Number(document.getElementById('donationAmount').value);
+            const targetVal = document.getElementById('donationTarget').value;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const senderPhone = document.getElementById('senderPhone').value.trim();
+            const note = document.getElementById('donationNote').value.trim();
+            const receiptFile = document.getElementById('receiptFile').files?.[0];
+
+            if (!donorName || !branch || !amount || amount <= 0) {
+                showToast('يرجى تعبئة كافة الحقول الإلزامية بشكل صحيح', 'error');
+                return;
+            }
+            if (paymentMethod.includes('المصرف') && !receiptFile) {
+                showToast('يرجى إرفاق صورة إيصال التحويل المصرفي', 'error');
+                return;
+            }
+            if (paymentMethod.includes('النقال') && !/^09\d{8}$/.test(senderPhone)) {
+                showToast('يرجى إدخال رقم هاتف ليبي صحيح مكون من 10 أرقام ويبدأ بـ 09', 'error');
+                return;
+            }
+
+            let targetType = 'general';
+            let targetId = 'general';
+            let targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
+            if (targetVal.startsWith('case:')) {
+                targetType = 'case';
+                targetId = targetVal.slice(5);
+                const c = appState.cases.find(x => x.id === targetId);
+                targetTitle = c ? `حالة: ${c.title}` : 'حالة تكافل';
+            }
+
             isSubmittingDonation = true;
+            showCloudUploadOverlay('جاري رفع المساهمة إلى سحابة Firebase...', 'يرجى الانتظار لحظة حتى يكتمل الرفع وتظهر رسالة التأكيد.', 35);
 
             try {
-                const donorName = document.getElementById('donorName').value.trim();
-                const branch = document.getElementById('donorBranch').value;
-                const amount = Number(document.getElementById('donationAmount').value);
-                const targetRaw = document.getElementById('donationTarget').value;
-                const paymentMethod = document.getElementById('paymentMethod').value;
-                const receiptFile = document.getElementById('receiptFile').files[0] || null;
-                const senderPhone = document.getElementById('senderPhone').value.trim();
-                const note = document.getElementById('donationNote').value.trim();
-
-                if (!donorName || !branch || !(amount > 0)) {
-                    showToast('يرجى تعبئة الاسم والانتماء والمبلغ بشكل صحيح', 'error');
-                    return;
-                }
-
-                if (paymentMethod.includes('المصرف') && !receiptFile) {
-                    showToast('إرفاق صورة إيصال التحويل المصرفي مطلوب', 'error');
-                    return;
-                }
-
-                if (paymentMethod.includes('النقال') && !isValidLibyanPhone(senderPhone)) {
-                    showToast('يرجى إدخال رقم هاتف ليبي صحيح مكون من 10 أرقام يبدأ بـ 09', 'error');
-                    return;
-                }
-
-                let targetType = 'general';
-                let targetId = 'general';
-                let targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
-
-                if (targetRaw && targetRaw.startsWith('case:')) {
-                    const cid = targetRaw.slice(5);
-                    const foundCase = appState.cases.find(c => c.id === cid);
-                    if (foundCase) {
-                        targetType = 'case';
-                        targetId = foundCase.id;
-                        targetTitle = foundCase.title;
+                let receiptData = null;
+                if (paymentMethod.includes('المصرف') && receiptFile) {
+                    updateCloudUploadOverlay('جاري رفع صورة الإيصال للسحابة...', 'نقوم بمعالجة وحفظ صورة الإيصال بأمان.', 60);
+                    try {
+                        receiptData = await uploadReceiptToCloudinary(receiptFile);
+                    } catch (_) {
+                        receiptData = null;
+                    }
+                    if (!receiptData) {
+                        receiptData = await compressImageToDataUrl(receiptFile);
                     }
                 }
 
-                showUploadOverlay(
-                    'جاري رفع المساهمة إلى سحابة Firebase...',
-                    receiptFile ? 'جاري رفع صورة الإيصال وتأمين بيانات التحويل...' : 'جاري تسجيل بيانات المساهمة ومزامنتها...',
-                    40
-                );
+                updateCloudUploadOverlay('جاري تثبيت المساهمة للمراجعة والاعتماد...', 'لحظات قليلة وتكتمل العملية.', 85);
 
-                let receiptUrl = null;
-                let receiptBase64 = null;
-                if (receiptFile) {
-                    const uploaded = await processAndUploadReceipt(receiptFile);
-                    receiptUrl = uploaded.url;
-                    receiptBase64 = uploaded.base64;
-                }
-
-                showUploadOverlay(
-                    'جاري إتمام المزامنة السحابية...',
-                    'لحظات قليلة ويتم تأكيد استلام المساهمة.',
-                    80
-                );
-
-                const pendingItem = {
+                const newPending = {
                     id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                     donorName,
                     branch,
@@ -4793,239 +4739,206 @@
                     paymentMethod,
                     senderPhone: paymentMethod.includes('النقال') ? senderPhone : '',
                     note,
-                    receiptUrl: receiptUrl || null,
-                    receiptData: receiptUrl ? null : receiptBase64,
+                    receiptData,
                     timestamp: getFormattedNow()
                 };
 
-                if (!Array.isArray(appState.pendingContributions)) appState.pendingContributions = [];
-                appState.pendingContributions.unshift(pendingItem);
+                appState.pendingContributions.unshift(newPending);
+                setMyContribEditCount(newPending.id, 0);
                 saveStateLocalOnly();
-                await pushPendingContributionToFirebase(pendingItem);
-                renderPendingSection();
+                await pushPendingContributionToFirebase(newPending);
+                if (hasModeratorPermissions()) {
+                    await saveStateToCloud(true);
+                    renderPendingSection();
+                    notifyIncomingPendingContributions([newPending]);
+                }
 
-                showUploadOverlay('اكتمل الإرسال بنجاح', 'تم تسجيل المساهمة وإرسالها للمراجعة.', 100);
-                await new Promise(r => setTimeout(r, 250));
-                hideUploadOverlay();
+                updateCloudUploadOverlay('تم الإرسال بنجاح!', 'تم استلام بيانات مساهمتك بنجاح.', 100);
+                await new Promise(r => setTimeout(r, 320));
+                hideCloudUploadOverlay();
                 closeModal('donateModal');
 
                 document.getElementById('submissionSuccessDetails').innerHTML = `
-                    <div>المساهم: <strong class="text-[#114b29]">${escapeHtml(donorName)}</strong></div>
-                    <div>الانتماء: <strong class="text-[#114b29]">${escapeHtml(branch)}</strong></div>
-                    <div>المبلغ: <strong class="text-[#114b29]">${formatMoney(amount)} د.ل</strong></div>
-                    <div>الوجهة: <strong class="text-[#114b29]">${escapeHtml(targetTitle)}</strong></div>
-                    <div>طريقة الدفع: <strong class="text-[#114b29]">${escapeHtml(paymentMethod)}</strong></div>
+                    <div>• الاسم: <span class="text-[#114b29]">${escapeHtml(donorName)}</span></div>
+                    <div>• الانتماء: <span class="text-[#114b29]">${escapeHtml(branch)}</span></div>
+                    <div>• القيمة: <span class="text-emerald-700">${formatMoney(amount)} د.ل</span></div>
+                    <div>• الوجهة: <span class="text-[#114b29]">${escapeHtml(targetTitle)}</span></div>
+                    <div>• طريقة الدفع: <span class="text-[#114b29]">${escapeHtml(paymentMethod)}</span></div>
                 `;
                 openModal('submissionSuccessModal');
             } finally {
-                hideUploadOverlay();
                 isSubmittingDonation = false;
+                hideCloudUploadOverlay();
             }
         }
 
-        async function approvePendingContribution(pendingId) {
+        // =========================================================
+        // اعتماد ورفض المساهمات (في وضع الإدارة فقط)
+        // =========================================================
+        async function approvePendingContribution(id) {
             if (!hasModeratorPermissions()) {
-                showToast('اعتماد المساهمات متاح للمشرفين فقط', 'error');
+                showToast('غير مصرح: يجب تسجيل الدخول كمشرف لاعتماد المساهمات', 'error');
                 return;
             }
-            const idx = (appState.pendingContributions || []).findIndex(p => p.id === pendingId);
+            const idx = appState.pendingContributions.findIndex(x => x.id === id);
             if (idx === -1) return;
 
-            const item = appState.pendingContributions[idx];
+            const item = { ...appState.pendingContributions[idx] };
             appState.pendingContributions.splice(idx, 1);
 
-            const approvedTx = {
-                ...item,
-                timestamp: item.timestamp || getFormattedNow()
-            };
-
-            if (!Array.isArray(appState.transactions)) appState.transactions = [];
-            const alreadyApproved = appState.transactions.some(t => t.id === approvedTx.id);
-            if (!alreadyApproved) {
-                appState.transactions.unshift(approvedTx);
+            if (appState.transactions.some(t => t.id === item.id)) {
+                await removePendingContributionFromFirebase(item.id);
+                renderAll();
+                showToast('هذه المساهمة معتمدة مسبقاً في السجل', 'info');
+                return;
             }
 
-            if (approvedTx.targetType === 'case' && approvedTx.targetId) {
-                const c = appState.cases.find(x => x.id === approvedTx.targetId);
+            let surplusAmount = 0;
+            if (item.targetType === 'case') {
+                const c = appState.cases.find(x => x.id === item.targetId);
                 if (c) {
-                    const currentCollected = Number(c.collectedAmount) || 0;
-                    const targetAmt = Number(c.targetAmount) || 0;
-                    const addAmt = Number(approvedTx.amount) || 0;
-                    const nextCollected = currentCollected + addAmt;
-
-                    if (targetAmt > 0 && nextCollected > targetAmt) {
-                        const surplusAmt = nextCollected - targetAmt;
-                        c.collectedAmount = targetAmt;
-                        const extraNote = `يوجد فائض بقيمة (${formatMoney(surplusAmt)} د.ل) بعد اكتمال تغطية الحالة، وتم تحويله تلقائياً إلى ميزانية الصندوق العام.`;
-                        approvedTx.surplusAmount = surplusAmt;
-                        approvedTx.note = approvedTx.note ? `${approvedTx.note} • ${extraNote}` : extraNote;
-                        showToast(`✓ تم اعتماد المساهمة واكتملت الحالة، وتحويل الفائض (${formatMoney(surplusAmt)} د.ل) تلقائياً إلى ميزانية الصندوق`, 'success');
+                    const target = Number(c.targetAmount) || 0;
+                    const current = Number(c.collectedAmount) || 0;
+                    const needed = Math.max(0, target - current);
+                    if (item.amount <= needed) {
+                        c.collectedAmount = current + item.amount;
                     } else {
-                        c.collectedAmount = nextCollected;
-                    }
-
-                    if (targetAmt > 0 && Number(c.collectedAmount) >= targetAmt) {
-                        c.comments = [];
-                        if (activeNotesModalCaseId === c.id) {
-                            closeCaseNotesModal();
-                        }
-                        const baseUrl = getFirebaseBaseUrl();
-                        if (baseUrl) {
-                            fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(c.id)}.json`, { method: 'DELETE' }).catch(() => {});
-                        }
+                        c.collectedAmount = target;
+                        surplusAmount = item.amount - needed;
+                        const extraNote = `يوجد فائض بقيمة (${formatMoney(surplusAmount)} د.ل) بعد اكتمال تغطية الحالة، وتم تحويله تلقائياً إلى ميزانية الصندوق العام.`;
+                        item.note = item.note ? `${item.note} • ${extraNote}` : extraNote;
+                        item.surplusAmount = surplusAmount;
                     }
                 }
             }
 
-            logAdminAction(
-                'اعتماد مساهمة',
-                `اعتماد مساهمة (${approvedTx.donorName}) بقيمة (${formatMoney(approvedTx.amount)} د.ل) لصالح (${approvedTx.targetTitle})`
-            );
-
-            await removePendingContributionFromFirebase(pendingId);
+            appState.transactions.unshift(item);
+            logAdminAction('اعتماد مساهمة', `اعتماد مساهمة (${item.donorName}) بقيمة (${formatMoney(item.amount)} د.ل) لصالح (${item.targetTitle})`);
+            await removePendingContributionFromFirebase(item.id);
             await saveStateToCloud(true);
             renderAll();
-            showToast(`✓ تم اعتماد مساهمة ${approvedTx.donorName} وإضافتها للسجل والرصيد`, 'success');
+
+            if (surplusAmount > 0) {
+                showToast(`✓ تم الاعتماد وتحويل الفائض (${formatMoney(surplusAmount)} د.ل) لرصيد الصندوق العام`, 'success');
+            } else {
+                showToast(`✓ تم اعتماد مساهمة ${item.donorName} وإضافتها للرصيد`, 'success');
+            }
         }
 
-        async function rejectPendingContribution(pendingId) {
+        function rejectPendingContribution(id) {
             if (!hasModeratorPermissions()) {
-                showToast('رفض المساهمات متاح للمشرفين فقط', 'error');
+                showToast('غير مصرح: هذه العملية متاحة للمشرفين فقط', 'error');
                 return;
             }
-            const targetItem = (appState.pendingContributions || []).find(p => p.id === pendingId);
-            markRecordAsDeleted(pendingId);
-            appState.pendingContributions = (appState.pendingContributions || []).filter(p => p.id !== pendingId);
-            if (targetItem) {
-                logAdminAction(
-                    'رفض مساهمة معلقة',
-                    `رفض مساهمة (${targetItem.donorName || 'مساهم'}) بقيمة (${formatMoney(targetItem.amount || 0)} د.ل)`
-                );
-            }
-            await removePendingContributionFromFirebase(pendingId);
-            await saveStateToCloud(true);
-            renderPendingSection();
-            showToast('تم رفض وحذف المساهمة المعلقة', 'info');
+            const item = appState.pendingContributions.find(x => x.id === id);
+            if (!item) return;
+            openConfirmModal(
+                'رفض وحذف المساهمة المعلقة',
+                `هل أنت متأكد من رفض وحذف مساهمة "${item.donorName}" بقيمة ${formatMoney(item.amount)} د.ل؟`,
+                async () => {
+                    appState.pendingContributions = appState.pendingContributions.filter(x => x.id !== id);
+                    markRecordAsDeleted(id);
+                    logAdminAction('رفض مساهمة معلقة', `رفض وحذف مساهمة (${item.donorName}) بقيمة (${formatMoney(item.amount)} د.ل)`);
+                    await removePendingContributionFromFirebase(id);
+                    await saveStateToCloud(true);
+                    renderAll();
+                    showToast('تم رفض وحذف المساهمة المعلقة', 'info');
+                }
+            );
         }
 
-        function openEditMyContribution(txId) {
-            const tx = appState.transactions.find(t => t.id === txId);
-            const myContribs = getMyContribsMap();
-            if (!tx || !Object.prototype.hasOwnProperty.call(myContribs, txId) || Number(myContribs[txId] || 0) >= 1) {
-                showToast('لقد تم استخدام محاولة التعديل المتاحة لهذه المساهمة', 'error');
-                return;
-            }
+        // =========================================================
+        // تعديل المساهمات (للمساهم مرة واحدة / للإدارة دائماً)
+        // =========================================================
+        function openEditMyContributionModal(txId) {
+            const tx = appState.transactions.find(x => x.id === txId);
+            if (!tx) return;
 
             document.getElementById('editMyId').value = tx.id;
-            document.getElementById('editMyName').value = tx.donorName || '';
-            document.getElementById('editMyBranch').value = tx.branch || 'الهمايلة';
-            document.getElementById('editMyAmount').value = tx.amount || '';
-            document.getElementById('editMyPaymentMethod').value = tx.paymentMethod || 'المصرف (تحويل مصرفي)';
+            document.getElementById('editMyName').value = tx.donorName;
+            document.getElementById('editMyBranch').value = tx.branch;
+            document.getElementById('editMyAmount').value = tx.amount;
+            document.getElementById('editMyPaymentMethod').value = tx.paymentMethod;
             document.getElementById('editMyPhone').value = tx.senderPhone || '';
             document.getElementById('editMyNote').value = tx.note || '';
-            document.getElementById('editMyReceiptFile').value = '';
             document.getElementById('editMyRemoveReceiptFlag').value = '0';
-
-            const currentReceiptBox = document.getElementById('editMyCurrentReceiptPreview');
-            const currentReceiptImg = document.getElementById('editMyCurrentReceiptImg');
-            const existingSrc = tx.receiptData || tx.receiptUrl || '';
-            if (existingSrc && currentReceiptBox && currentReceiptImg) {
-                currentReceiptImg.src = existingSrc;
-                currentReceiptBox.classList.remove('hidden');
-            } else if (currentReceiptBox) {
-                currentReceiptBox.classList.add('hidden');
-                if (currentReceiptImg) currentReceiptImg.src = '';
-            }
+            document.getElementById('editMyReceiptFile').value = '';
 
             const targetSelect = document.getElementById('editMyTarget');
-            let opts = `<option value="general">رصيد الصندوق العام (أورام ودية)</option>`;
-            opts += (appState.cases || []).map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`).join('');
-            targetSelect.innerHTML = opts;
+            targetSelect.innerHTML = `<option value="general">مساهمة عامة لصندوق التكافل الاجتماعي</option>` +
+                appState.cases.map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`).join('');
             targetSelect.value = tx.targetType === 'case' ? `case:${tx.targetId}` : 'general';
+
+            const previewBox = document.getElementById('editMyCurrentReceiptPreview');
+            const previewImg = document.getElementById('editMyCurrentReceiptImg');
+            if (tx.receiptData) {
+                previewImg.src = tx.receiptData;
+                previewBox.classList.remove('hidden');
+            } else {
+                previewBox.classList.add('hidden');
+            }
 
             toggleEditMyPaymentFields();
             openModal('editMyContributionModal');
         }
 
-        function removeMyReceiptImage() {
-            document.getElementById('editMyRemoveReceiptFlag').value = '1';
-            const fileInput = document.getElementById('editMyReceiptFile');
-            if (fileInput) fileInput.value = '';
-            const box = document.getElementById('editMyCurrentReceiptPreview');
-            const img = document.getElementById('editMyCurrentReceiptImg');
-            if (box) box.classList.add('hidden');
-            if (img) img.src = '';
-            showToast('سيتم حذف صورة الإيصال عند حفظ التعديل', 'info');
-        }
-
-        function handleEditMyReceiptSelect(inputEl) {
-            const file = inputEl?.files?.[0];
-            if (!file) return;
-            document.getElementById('editMyRemoveReceiptFlag').value = '0';
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const box = document.getElementById('editMyCurrentReceiptPreview');
-                const img = document.getElementById('editMyCurrentReceiptImg');
-                if (img) img.src = String(ev.target?.result || '');
-                if (box) box.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
-        }
-
         function toggleEditMyPaymentFields() {
             const method = document.getElementById('editMyPaymentMethod').value;
-            const isBank = method.includes('المصرف');
-            document.getElementById('editMyReceiptBox').classList.toggle('hidden', !isBank);
-            document.getElementById('editMyPhoneBox').classList.toggle('hidden', isBank);
+            const receiptBox = document.getElementById('editMyReceiptBox');
+            const phoneBox = document.getElementById('editMyPhoneBox');
+            if (method.includes('المصرف')) {
+                receiptBox.classList.remove('hidden');
+                phoneBox.classList.add('hidden');
+            } else {
+                receiptBox.classList.add('hidden');
+                phoneBox.classList.remove('hidden');
+            }
+        }
+
+        function removeMyReceiptImage() {
+            document.getElementById('editMyRemoveReceiptFlag').value = '1';
+            document.getElementById('editMyReceiptFile').value = '';
+            document.getElementById('editMyCurrentReceiptPreview').classList.add('hidden');
+        }
+
+        function handleEditMyReceiptSelect(input) {
+            document.getElementById('editMyRemoveReceiptFlag').value = '0';
+            previewSelectedReceipt(input, 'editMyCurrentReceiptPreview', 'editMyCurrentReceiptImg');
         }
 
         async function saveMyContributionEdit(e) {
             e.preventDefault();
             const txId = document.getElementById('editMyId').value;
-            const tx = appState.transactions.find(t => t.id === txId);
-            const myContribs = getMyContribsMap();
-            if (!tx || !Object.prototype.hasOwnProperty.call(myContribs, txId) || Number(myContribs[txId] || 0) >= 1) return;
+            const tx = appState.transactions.find(x => x.id === txId);
+            if (!tx) return;
 
             const newName = document.getElementById('editMyName').value.trim();
             const newBranch = document.getElementById('editMyBranch').value;
             const newAmount = Number(document.getElementById('editMyAmount').value);
-            const targetRaw = document.getElementById('editMyTarget').value;
+            const targetVal = document.getElementById('editMyTarget').value;
             const newMethod = document.getElementById('editMyPaymentMethod').value;
             const newPhone = document.getElementById('editMyPhone').value.trim();
             const newNote = document.getElementById('editMyNote').value.trim();
-            const newReceiptFile = document.getElementById('editMyReceiptFile').files[0] || null;
-            const removeReceipt = document.getElementById('editMyRemoveReceiptFlag').value === '1';
+            const removeFlag = document.getElementById('editMyRemoveReceiptFlag').value === '1';
+            const newFile = document.getElementById('editMyReceiptFile').files?.[0];
 
-            if (!newName || !newBranch || !(newAmount > 0)) {
-                showToast('يرجى إدخال البيانات بشكل صحيح', 'error');
-                return;
-            }
-
-            const hasExistingReceipt = Boolean((tx.receiptData || tx.receiptUrl) && !removeReceipt);
-            if (newMethod.includes('المصرف') && !newReceiptFile && !hasExistingReceipt) {
-                showToast('يرجى إرفاق صورة إيصال التحويل المصرفي', 'error');
-                return;
-            }
-
-            if (newMethod.includes('النقال') && !isValidLibyanPhone(newPhone)) {
-                showToast('يرجى إدخال رقم هاتف ليبي صحيح مكون من 10 أرقام يبدأ بـ 09', 'error');
-                return;
-            }
-
-            if (newReceiptFile) {
-                showUploadOverlay('جاري تحديث صورة الإيصال...', 'يرجى الانتظار لحظة حتى يكتمل الرفع.', 55);
-                const uploaded = await processAndUploadReceipt(newReceiptFile);
-                if (uploaded.url) {
-                    tx.receiptUrl = uploaded.url;
-                    tx.receiptData = null;
-                } else {
-                    tx.receiptData = uploaded.base64;
-                    tx.receiptUrl = null;
+            if (newMethod.includes('المصرف')) {
+                const hasExisting = Boolean(tx.receiptData) && !removeFlag;
+                if (!hasExisting && !newFile) {
+                    showToast('صورة الإيصال إلزامية للتحويل المصرفي؛ يرجى إرفاق صورة', 'error');
+                    return;
                 }
-                hideUploadOverlay();
-            } else if (removeReceipt) {
-                tx.receiptData = null;
-                tx.receiptUrl = null;
+            } else if (!/^09\d{8}$/.test(newPhone)) {
+                showToast('يرجى إدخال رقم هاتف ليبي صحيح مكون من 10 أرقام ويبدأ بـ 09', 'error');
+                return;
+            }
+
+            if (tx.targetType === 'case') {
+                const oldCase = appState.cases.find(c => c.id === tx.targetId);
+                if (oldCase) {
+                    const deductedFromCase = tx.amount - (Number(tx.surplusAmount) || 0);
+                    oldCase.collectedAmount = Math.max(0, Number(oldCase.collectedAmount) - deductedFromCase);
+                }
             }
 
             tx.donorName = newName;
@@ -5034,20 +4947,49 @@
             tx.paymentMethod = newMethod;
             tx.senderPhone = newMethod.includes('النقال') ? newPhone : '';
             tx.note = newNote;
+            delete tx.surplusAmount;
 
-            if (targetRaw.startsWith('case:')) {
-                const cid = targetRaw.slice(5);
-                const c = appState.cases.find(x => x.id === cid);
+            if (newMethod.includes('المصرف')) {
+                if (newFile) {
+                    try {
+                        tx.receiptData = await uploadReceiptToCloudinary(newFile);
+                    } catch (_) {
+                        tx.receiptData = null;
+                    }
+                    if (!tx.receiptData) {
+                        tx.receiptData = await compressImageToDataUrl(newFile);
+                    }
+                } else if (removeFlag) {
+                    tx.receiptData = null;
+                }
+            } else {
+                tx.receiptData = null;
+            }
+
+            if (targetVal.startsWith('case:')) {
                 tx.targetType = 'case';
-                tx.targetId = cid;
-                tx.targetTitle = c ? c.title : tx.targetTitle;
+                tx.targetId = targetVal.slice(5);
+                const newCase = appState.cases.find(c => c.id === tx.targetId);
+                tx.targetTitle = newCase ? `حالة: ${newCase.title}` : 'حالة تكافل';
+                if (newCase) {
+                    const needed = Math.max(0, Number(newCase.targetAmount) - Number(newCase.collectedAmount));
+                    if (newAmount <= needed) {
+                        newCase.collectedAmount = Number(newCase.collectedAmount) + newAmount;
+                    } else {
+                        newCase.collectedAmount = Number(newCase.targetAmount);
+                        const surplus = newAmount - needed;
+                        tx.surplusAmount = surplus;
+                        const extraNote = `يوجد فائض بقيمة (${formatMoney(surplus)} د.ل) بعد اكتمال تغطية الحالة، وتم تحويله تلقائياً إلى ميزانية الصندوق العام.`;
+                        tx.note = tx.note ? `${tx.note} • ${extraNote}` : extraNote;
+                    }
+                }
             } else {
                 tx.targetType = 'general';
                 tx.targetId = 'general';
                 tx.targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
             }
 
-            setMyContribEditCount(txId, 1);
+            setMyContribEditCount(tx.id, 1);
             await saveStateToCloud(true);
             renderAll();
             closeModal('editMyContributionModal');
@@ -5056,233 +4998,277 @@
 
         function openAdminEditTxModal(txId) {
             if (!hasModeratorPermissions()) {
-                showToast('تعديل المساهمات متاح للمشرفين فقط', 'error');
+                showToast('غير مصرح: هذه العملية متاحة للمشرفين فقط', 'error');
                 return;
             }
-            const tx = appState.transactions.find(t => t.id === txId);
+            const tx = appState.transactions.find(x => x.id === txId);
             if (!tx) return;
 
-            const isFundDisburse = tx.isFundDisbursement === true || tx.targetType === 'fund_disbursement' || tx.source === 'صندوق التكافل العام' || String(tx.donorName || '').includes('صرف من الصندوق') || String(tx.targetTitle || '').startsWith('صرف لحالة:');
+            const isFundDisburse = Boolean(
+                tx.isFundDisbursement === true ||
+                tx.targetType === 'fund_disbursement' ||
+                tx.source === 'صندوق التكافل العام' ||
+                String(tx.donorName || '').includes('صرف من الصندوق') ||
+                String(tx.donorName || '').includes('خزانة الصندوق') ||
+                String(tx.targetTitle || '').startsWith('صرف لحالة:')
+            );
 
             document.getElementById('adminEditTxId').value = tx.id;
             document.getElementById('adminEditIsFundFlag').value = isFundDisburse ? '1' : '0';
-            document.getElementById('adminEditTxModalTitle').textContent = isFundDisburse ? 'تعديل عملية الصرف من الصندوق (الإدارة)' : 'تعديل سجل المساهمة (الإدارة)';
-            document.getElementById('adminEditFundBanner').classList.toggle('hidden', !isFundDisburse);
-            document.getElementById('adminEditTxNameBox').classList.toggle('hidden', isFundDisburse);
-            document.getElementById('adminEditTxBranchBox').classList.toggle('hidden', isFundDisburse);
-            document.getElementById('adminEditTxMethodBox').classList.toggle('hidden', isFundDisburse);
-            document.getElementById('adminEditTxReceiptBox').classList.toggle('hidden', isFundDisburse);
-
-            document.getElementById('adminEditTxName').required = !isFundDisburse;
-            document.getElementById('adminEditTxBranch').required = !isFundDisburse;
             document.getElementById('adminEditTxName').value = tx.donorName || '';
             document.getElementById('adminEditTxBranch').value = tx.branch || 'الهمايلة';
-            document.getElementById('adminEditTxAmount').value = tx.amount || '';
+            document.getElementById('adminEditTxAmount').value = tx.amount;
             document.getElementById('adminEditTxPaymentMethod').value = tx.paymentMethod || 'المصرف (تحويل مصرفي)';
             document.getElementById('adminEditTxPhone').value = tx.senderPhone || '';
             document.getElementById('adminEditTxNote').value = tx.note || '';
-            document.getElementById('adminEditTxReceiptFile').value = '';
             document.getElementById('adminEditRemoveReceiptFlag').value = '0';
+            document.getElementById('adminEditTxReceiptFile').value = '';
 
-            const prevBox = document.getElementById('adminEditCurrentReceiptPreview');
-            const prevImg = document.getElementById('adminEditCurrentReceiptImg');
-            const existingSrc = tx.receiptData || tx.receiptUrl || '';
-            if (!isFundDisburse && existingSrc && prevBox && prevImg) {
-                prevImg.src = existingSrc;
-                prevBox.classList.remove('hidden');
-            } else if (prevBox) {
-                prevBox.classList.add('hidden');
-                if (prevImg) prevImg.src = '';
-            }
-
+            const modalTitle = document.getElementById('adminEditTxModalTitle');
+            const fundBanner = document.getElementById('adminEditFundBanner');
+            const nameBox = document.getElementById('adminEditTxNameBox');
+            const branchBox = document.getElementById('adminEditTxBranchBox');
+            const methodBox = document.getElementById('adminEditTxMethodBox');
+            const phoneBox = document.getElementById('adminEditTxPhoneBox');
+            const receiptBox = document.getElementById('adminEditTxReceiptBox');
             const targetSelect = document.getElementById('adminEditTxTarget');
+
             if (isFundDisburse) {
-                targetSelect.innerHTML = (appState.cases || []).map(c => `<option value="case:${c.id}">${escapeHtml(c.title)}</option>`).join('');
+                modalTitle.textContent = 'تعديل صرف من خزانة الصندوق';
+                fundBanner.classList.remove('hidden');
+                nameBox.classList.add('hidden');
+                branchBox.classList.add('hidden');
+                methodBox.classList.add('hidden');
+                phoneBox.classList.add('hidden');
+                receiptBox.classList.add('hidden');
+
+                targetSelect.innerHTML = appState.cases
+                    .map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`)
+                    .join('');
                 targetSelect.value = `case:${tx.targetId}`;
             } else {
-                let opts = `<option value="general">رصيد الصندوق العام (أورام ودية)</option>`;
-                opts += (appState.cases || []).map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`).join('');
-                targetSelect.innerHTML = opts;
+                modalTitle.textContent = 'تعديل سجل المساهمة (الإدارة)';
+                fundBanner.classList.add('hidden');
+                nameBox.classList.remove('hidden');
+                branchBox.classList.remove('hidden');
+                methodBox.classList.remove('hidden');
+
+                targetSelect.innerHTML = `<option value="general">مساهمة عامة لصندوق التكافل الاجتماعي</option>` +
+                    appState.cases.map(c => `<option value="case:${c.id}">حالة: ${escapeHtml(c.title)}</option>`).join('');
                 targetSelect.value = tx.targetType === 'case' ? `case:${tx.targetId}` : 'general';
+
+                const previewBox = document.getElementById('adminEditCurrentReceiptPreview');
+                const previewImg = document.getElementById('adminEditCurrentReceiptImg');
+                if (tx.receiptData) {
+                    previewImg.src = tx.receiptData;
+                    previewBox.classList.remove('hidden');
+                } else {
+                    previewBox.classList.add('hidden');
+                }
+
+                toggleAdminEditPaymentFields();
             }
 
-            toggleAdminEditPaymentFields();
             openModal('adminEditTxModal');
+        }
+
+        function toggleAdminEditPaymentFields() {
+            const isFund = document.getElementById('adminEditIsFundFlag').value === '1';
+            if (isFund) {
+                document.getElementById('adminEditTxReceiptBox').classList.add('hidden');
+                document.getElementById('adminEditTxPhoneBox').classList.add('hidden');
+                return;
+            }
+            const method = document.getElementById('adminEditTxPaymentMethod').value;
+            const receiptBox = document.getElementById('adminEditTxReceiptBox');
+            const phoneBox = document.getElementById('adminEditTxPhoneBox');
+            if (method.includes('المصرف')) {
+                receiptBox.classList.remove('hidden');
+                phoneBox.classList.add('hidden');
+            } else {
+                receiptBox.classList.add('hidden');
+                phoneBox.classList.remove('hidden');
+            }
         }
 
         function removeAdminTxReceiptImage() {
             document.getElementById('adminEditRemoveReceiptFlag').value = '1';
-            const fileInput = document.getElementById('adminEditTxReceiptFile');
-            if (fileInput) fileInput.value = '';
-            const box = document.getElementById('adminEditCurrentReceiptPreview');
-            const img = document.getElementById('adminEditCurrentReceiptImg');
-            if (box) box.classList.add('hidden');
-            if (img) img.src = '';
-            showToast('سيتم حذف صورة الإيصال عند حفظ التعديل', 'info');
+            document.getElementById('adminEditTxReceiptFile').value = '';
+            document.getElementById('adminEditCurrentReceiptPreview').classList.add('hidden');
         }
 
-        function handleAdminEditReceiptSelect(inputEl) {
-            const file = inputEl?.files?.[0];
-            if (!file) return;
+        function handleAdminEditReceiptSelect(input) {
             document.getElementById('adminEditRemoveReceiptFlag').value = '0';
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const box = document.getElementById('adminEditCurrentReceiptPreview');
-                const img = document.getElementById('adminEditCurrentReceiptImg');
-                if (img) img.src = String(ev.target?.result || '');
-                if (box) box.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function toggleAdminEditPaymentFields() {
-            const isFundDisburse = document.getElementById('adminEditIsFundFlag')?.value === '1';
-            const method = document.getElementById('adminEditTxPaymentMethod').value;
-            const phoneBox = document.getElementById('adminEditTxPhoneBox');
-            if (isFundDisburse) {
-                phoneBox.classList.add('hidden');
-                return;
-            }
-            phoneBox.classList.toggle('hidden', !method.includes('النقال'));
+            previewSelectedReceipt(input, 'adminEditCurrentReceiptPreview', 'adminEditCurrentReceiptImg');
         }
 
         async function saveAdminTxEdit(e) {
             e.preventDefault();
             if (!hasModeratorPermissions()) {
-                showToast('تعديل المساهمات متاح للمشرفين فقط', 'error');
+                showToast('غير مصرح: هذه العملية متاحة للمشرفين فقط', 'error');
                 return;
             }
             const txId = document.getElementById('adminEditTxId').value;
-            const tx = appState.transactions.find(t => t.id === txId);
+            const tx = appState.transactions.find(x => x.id === txId);
             if (!tx) return;
 
-            const isFundDisburse = document.getElementById('adminEditIsFundFlag')?.value === '1';
+            const isFundDisburse = document.getElementById('adminEditIsFundFlag').value === '1';
             const newAmount = Number(document.getElementById('adminEditTxAmount').value);
-            const targetRaw = document.getElementById('adminEditTxTarget').value;
+            const targetVal = document.getElementById('adminEditTxTarget').value;
             const newNote = document.getElementById('adminEditTxNote').value.trim();
 
-            if (!(newAmount > 0)) {
+            if (!newAmount || newAmount <= 0) {
                 showToast('يرجى إدخال قيمة صحيحة أكبر من صفر', 'error');
                 return;
             }
 
             if (isFundDisburse) {
-                const cid = targetRaw.startsWith('case:') ? targetRaw.slice(5) : tx.targetId;
-                const targetCase = appState.cases.find(x => x.id === cid);
-                if (!targetCase) {
-                    showToast('الحالة المختارة غير موجودة', 'error');
-                    return;
-                }
-                const oldAmt = Number(tx.amount) || 0;
-                const oldCaseId = tx.targetId;
-                const summaryNow = calculateFinancialSummary();
-                const currentDisburseOnThisTx = (oldCaseId === cid) ? oldAmt : 0;
-                const maxAllowedFund = summaryNow.availableBalance + (oldCaseId !== cid ? oldAmt : 0);
-                const maxAllowedCaseRemaining = Math.max(0, (Number(targetCase.targetAmount) || 0) - ((Number(targetCase.collectedAmount) || 0) - currentDisburseOnThisTx));
-                const maxAllowed = Math.min(maxAllowedFund, maxAllowedCaseRemaining);
-
-                if (newAmount > maxAllowed + 0.0001) {
-                    showToast(`الحد الأقصى المسموح للصرف هو ${formatMoney(maxAllowed)} د.ل`, 'error');
+                const targetCaseId = targetVal.startsWith('case:') ? targetVal.slice(5) : tx.targetId;
+                const targetCaseObj = appState.cases.find(c => c.id === targetCaseId);
+                if (!targetCaseObj) {
+                    showToast('يرجى اختيار الحالة المستفيدة', 'error');
                     return;
                 }
 
-                if (oldCaseId && oldCaseId !== cid) {
-                    const prevCase = appState.cases.find(x => x.id === oldCaseId);
-                    if (prevCase) {
-                        prevCase.collectedAmount = Math.max(0, (Number(prevCase.collectedAmount) || 0) - oldAmt);
+                const currentSummary = calculateFinancialSummary();
+                const maxAllowedFund = currentSummary.availableBalance + (Number(tx.amount) || 0);
+                if (newAmount > maxAllowedFund) {
+                    showToast(`القيمة المدخلة أكبر من رصيد الصندوق المتاح (${formatMoney(maxAllowedFund)} د.ل)`, 'error');
+                    return;
+                }
+
+                if (tx.targetId) {
+                    const oldCase = appState.cases.find(c => c.id === tx.targetId);
+                    if (oldCase) {
+                        oldCase.collectedAmount = Math.max(0, (Number(oldCase.collectedAmount) || 0) - (Number(tx.amount) || 0));
                     }
-                    targetCase.collectedAmount = (Number(targetCase.collectedAmount) || 0) + newAmount;
-                } else {
-                    targetCase.collectedAmount = Math.max(0, (Number(targetCase.collectedAmount) || 0) - oldAmt + newAmount);
                 }
 
-                tx.amount = newAmount;
-                tx.targetType = 'fund_disbursement';
-                tx.targetId = targetCase.id;
-                tx.targetTitle = `صرف لحالة: ${targetCase.title}`;
-                tx.note = newNote;
+                const caseRemaining = Math.max(0, (Number(targetCaseObj.targetAmount) || 0) - (Number(targetCaseObj.collectedAmount) || 0));
+                if (newAmount > caseRemaining) {
+                    if (tx.targetId) {
+                        const oldCase = appState.cases.find(c => c.id === tx.targetId);
+                        if (oldCase) oldCase.collectedAmount = (Number(oldCase.collectedAmount) || 0) + (Number(tx.amount) || 0);
+                    }
+                    showToast(`القيمة أكبر من المبلغ المتبقي لتغطية الحالة (${formatMoney(caseRemaining)} د.ل)`, 'error');
+                    return;
+                }
+
+                targetCaseObj.collectedAmount = (Number(targetCaseObj.collectedAmount) || 0) + newAmount;
+
                 tx.isFundDisbursement = true;
-
-                logAdminAction('تعديل صرف من الصندوق', `تعديل صرف بقيمة (${formatMoney(newAmount)} د.ل) لصالح الحالة (${targetCase.title})`);
-            } else {
-                const newName = document.getElementById('adminEditTxName').value.trim();
-                const newBranch = document.getElementById('adminEditTxBranch').value;
-                const newMethod = document.getElementById('adminEditTxPaymentMethod').value;
-                const newPhone = document.getElementById('adminEditTxPhone').value.trim();
-                const newReceiptFile = document.getElementById('adminEditTxReceiptFile').files[0] || null;
-                const removeReceipt = document.getElementById('adminEditRemoveReceiptFlag').value === '1';
-
-                if (!newName || !newBranch) {
-                    showToast('يرجى إدخال اسم المساهم والانتماء', 'error');
-                    return;
-                }
-                if (newMethod.includes('النقال') && !isValidLibyanPhone(newPhone)) {
-                    showToast('يرجى إدخال رقم هاتف ليبي صحيح مكون من 10 أرقام يبدأ بـ 09', 'error');
-                    return;
-                }
-
-                if (newReceiptFile) {
-                    showUploadOverlay('جاري رفع صورة الإيصال...', 'يرجى الانتظار لحظة حتى يكتمل الرفع.', 55);
-                    const uploaded = await processAndUploadReceipt(newReceiptFile);
-                    if (uploaded.url) {
-                        tx.receiptUrl = uploaded.url;
-                        tx.receiptData = null;
-                    } else {
-                        tx.receiptData = uploaded.base64;
-                        tx.receiptUrl = null;
-                    }
-                    hideUploadOverlay();
-                } else if (removeReceipt) {
-                    tx.receiptData = null;
-                    tx.receiptUrl = null;
-                }
-
-                tx.donorName = newName;
-                tx.branch = newBranch;
+                tx.source = 'صندوق التكافل العام';
+                tx.donorName = 'صرف من الصندوق العام';
+                tx.branch = 'خزانة الصندوق';
                 tx.amount = newAmount;
-                tx.paymentMethod = newMethod;
-                tx.senderPhone = newMethod.includes('النقال') ? newPhone : '';
-                tx.note = newNote;
+                tx.targetType = 'case';
+                tx.targetId = targetCaseObj.id;
+                tx.targetTitle = `صرف لحالة: ${targetCaseObj.title}`;
+                tx.paymentMethod = 'صرف من رصيد الصندوق';
+                tx.senderPhone = '';
+                tx.receiptData = null;
+                tx.note = newNote || `صرف من رصيد الصندوق العام لتغطية حالة: ${targetCaseObj.title}`;
 
-                if (targetRaw.startsWith('case:')) {
-                    const cid = targetRaw.slice(5);
-                    const c = appState.cases.find(x => x.id === cid);
-                    tx.targetType = 'case';
-                    tx.targetId = cid;
-                    tx.targetTitle = c ? c.title : tx.targetTitle;
-                } else {
-                    tx.targetType = 'general';
-                    tx.targetId = 'general';
-                    tx.targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
-                }
-
-                logAdminAction('تعديل مساهمة معتمدة', `تعديل سجل المساهمة (${newName}) بقيمة (${formatMoney(newAmount)} د.ل)`);
+                logAdminAction('تعديل صرف من الصندوق', `تعديل صرف من الصندوق لحالة (${targetCaseObj.title}) ليصبح (${formatMoney(newAmount)} د.ل)`);
+                await saveStateToCloud(true);
+                renderAll();
+                closeModal('adminEditTxModal');
+                showToast('✓ تم حفظ تعديل الصرف ومزامنته بنجاح', 'success');
+                return;
             }
 
+            if (tx.targetType === 'case') {
+                const oldCase = appState.cases.find(c => c.id === tx.targetId);
+                if (oldCase) {
+                    const deductedFromCase = tx.amount - (Number(tx.surplusAmount) || 0);
+                    oldCase.collectedAmount = Math.max(0, Number(oldCase.collectedAmount) - deductedFromCase);
+                }
+            }
+
+            const newMethod = document.getElementById('adminEditTxPaymentMethod').value;
+            const newPhone = document.getElementById('adminEditTxPhone').value.trim();
+            const removeFlag = document.getElementById('adminEditRemoveReceiptFlag').value === '1';
+            const newFile = document.getElementById('adminEditTxReceiptFile').files?.[0];
+
+            tx.donorName = document.getElementById('adminEditTxName').value.trim();
+            tx.branch = document.getElementById('adminEditTxBranch').value;
+            tx.amount = newAmount;
+            tx.paymentMethod = newMethod;
+            tx.senderPhone = newMethod.includes('النقال') ? newPhone : '';
+            tx.note = newNote;
+            delete tx.surplusAmount;
+
+            if (newMethod.includes('المصرف')) {
+                if (newFile) {
+                    try {
+                        tx.receiptData = await uploadReceiptToCloudinary(newFile);
+                    } catch (_) {
+                        tx.receiptData = null;
+                    }
+                    if (!tx.receiptData) {
+                        tx.receiptData = await compressImageToDataUrl(newFile);
+                    }
+                } else if (removeFlag) {
+                    tx.receiptData = null;
+                }
+            } else {
+                tx.receiptData = null;
+            }
+
+            if (targetVal.startsWith('case:')) {
+                tx.targetType = 'case';
+                tx.targetId = targetVal.slice(5);
+                const newCase = appState.cases.find(c => c.id === tx.targetId);
+                tx.targetTitle = newCase ? `حالة: ${newCase.title}` : 'حالة تكافل';
+                if (newCase) {
+                    const needed = Math.max(0, Number(newCase.targetAmount) - Number(newCase.collectedAmount));
+                    if (newAmount <= needed) {
+                        newCase.collectedAmount = Number(newCase.collectedAmount) + newAmount;
+                    } else {
+                        newCase.collectedAmount = Number(newCase.targetAmount);
+                        const surplus = newAmount - needed;
+                        tx.surplusAmount = surplus;
+                        const extraNote = `يوجد فائض بقيمة (${formatMoney(surplus)} د.ل) بعد اكتمال تغطية الحالة، وتم تحويله تلقائياً إلى ميزانية الصندوق العام.`;
+                        tx.note = tx.note ? `${tx.note} • ${extraNote}` : extraNote;
+                    }
+                }
+            } else {
+                tx.targetType = 'general';
+                tx.targetId = 'general';
+                tx.targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
+            }
+
+            logAdminAction('تعديل سجل مساهمة', `تعديل مساهمة (${tx.donorName}) لتصبح (${formatMoney(tx.amount)} د.ل)`);
             await saveStateToCloud(true);
             renderAll();
             closeModal('adminEditTxModal');
-            showToast('✓ تم حفظ التعديل ومزامنته سحابياً بنجاح', 'success');
+            showToast('✓ تم تعديل السجل ومزامنته بنجاح', 'success');
         }
 
         function confirmDeleteTransaction(txId) {
             if (!hasModeratorPermissions()) {
-                showToast('حذف السجلات متاح للمشرفين فقط', 'error');
+                showToast('غير مصرح: حذف السجلات متاح للمشرفين فقط', 'error');
                 return;
             }
-            const targetTx = appState.transactions.find(t => t.id === txId);
+            const tx = appState.transactions.find(x => x.id === txId);
+            if (!tx) return;
             openConfirmModal(
-                'حذف سجل المساهمة',
-                'هل أنت متأكد من حذف هذا السجل نهائياً؟ سيتم تحديث الرصيد والحالات ومزامنته مع الجميع.',
+                'حذف السجل نهائياً',
+                `هل أنت متأكد من حذف مساهمة "${tx.donorName}" بقيمة ${formatMoney(tx.amount)} د.ل؟ سيتم تحديث الرصيد تلقائياً.`,
                 async () => {
-                    markRecordAsDeleted(txId);
-                    appState.transactions = appState.transactions.filter(t => t.id !== txId);
-                    if (targetTx) {
-                        logAdminAction('حذف مساهمة', `حذف سجل (${targetTx.donorName || 'عملية'}) بقيمة (${formatMoney(targetTx.amount || 0)} د.ل)`);
+                    if (tx.targetType === 'case') {
+                        const c = appState.cases.find(x => x.id === tx.targetId);
+                        if (c) {
+                            const deducted = tx.amount - (Number(tx.surplusAmount) || 0);
+                            c.collectedAmount = Math.max(0, Number(c.collectedAmount) - deducted);
+                        }
                     }
+                    appState.transactions = appState.transactions.filter(x => x.id !== txId);
+                    markRecordAsDeleted(txId);
+                    logAdminAction('حذف مساهمة معتمدة', `حذف مساهمة (${tx.donorName}) بقيمة (${formatMoney(tx.amount)} د.ل)`);
                     await saveStateToCloud(true);
                     renderAll();
-                    showToast('تم حذف السجل ومزامنته بنجاح', 'info');
+                    showToast('تم حذف المساهمة وتحديث الرصيد', 'info');
                 }
             );
         }
@@ -5292,13 +5278,13 @@
         // =========================================================
         function openCaseModal(caseId = '') {
             if (!hasModeratorPermissions()) {
-                showToast('إدارة الحالات متاحة للمشرفين فقط', 'error');
+                showToast('غير مصرح: إضافة وتعديل الحالات متاح للمشرفين فقط', 'error');
                 return;
             }
             if (caseId) {
                 const c = appState.cases.find(x => x.id === caseId);
                 if (!c) return;
-                document.getElementById('caseModalTitle').textContent = 'تعديل الحالة';
+                document.getElementById('caseModalTitle').textContent = 'تعديل بيانات الحالة';
                 document.getElementById('caseIdInput').value = c.id;
                 document.getElementById('caseTitleInput').value = c.title;
                 document.getElementById('caseCategoryInput').value = c.category;
@@ -5317,18 +5303,15 @@
 
         async function handleCaseSubmit(e) {
             e.preventDefault();
-            if (!hasModeratorPermissions()) return;
-
+            if (!hasModeratorPermissions()) {
+                showToast('غير مصرح: هذه العملية متاحة للمشرفين فقط', 'error');
+                return;
+            }
             const id = document.getElementById('caseIdInput').value;
             const title = document.getElementById('caseTitleInput').value.trim();
             const category = document.getElementById('caseCategoryInput').value;
             const targetAmount = Number(document.getElementById('caseTargetInput').value);
             const description = document.getElementById('caseDescInput').value.trim();
-
-            if (!title || !(targetAmount > 0) || !description) {
-                showToast('يرجى تعبئة جميع حقول الحالة بشكل صحيح', 'error');
-                return;
-            }
 
             if (id) {
                 const c = appState.cases.find(x => x.id === id);
@@ -5337,15 +5320,7 @@
                     c.category = category;
                     c.targetAmount = targetAmount;
                     c.description = description;
-                    if (Number(c.collectedAmount) >= targetAmount) {
-                        c.comments = [];
-                        if (activeNotesModalCaseId === c.id) closeCaseNotesModal();
-                        const baseUrl = getFirebaseBaseUrl();
-                        if (baseUrl) {
-                            fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(c.id)}.json`, { method: 'DELETE' }).catch(() => {});
-                        }
-                    }
-                    logAdminAction('تعديل حالة', `تعديل الحالة (${title}) بمبلغ مطلوب (${formatMoney(targetAmount)} د.ل)`);
+                    logAdminAction('تعديل حالة تكافل', `تعديل بيانات حالة (${title}) - المطلوب (${formatMoney(targetAmount)} د.ل)`);
                 }
             } else {
                 appState.cases.unshift({
@@ -5360,271 +5335,272 @@
                     comments: [],
                     createdAt: new Date().toISOString().slice(0, 10)
                 });
-                logAdminAction('إضافة حالة جديدة', `إضافة حالة (${title}) ضمن (${category}) بمبلغ مطلوب (${formatMoney(targetAmount)} د.ل)`);
+                logAdminAction('إضافة حالة جديدة', `نشر حالة (${title}) بقيمة مطلوبة (${formatMoney(targetAmount)} د.ل)`);
             }
 
-            closeModal('caseModal');
             await saveStateToCloud(true);
             renderAll();
-            showToast('✓ تم حفظ ونشر الحالة ومزامنتها بنجاح', 'success');
-        }
-        let currentDisburseFillAmount = 0;
-
-        function fillRemainingIntoDisburseInput() {
-            const amountInput = document.getElementById('disburseAmountInput');
-            if (!amountInput) return;
-            if (currentDisburseFillAmount <= 0) {
-                showToast('لا يوجد رصيد متاح في الصندوق للإدراج', 'info');
-                return;
-            }
-            amountInput.value = String(currentDisburseFillAmount);
-            amountInput.focus();
+            closeModal('caseModal');
+            showToast('✓ تم حفظ بيانات الحالة ومزامنتها', 'success');
         }
 
-        function openDisburseFromFundModal(caseId) {
+        function confirmDeleteCase(caseId) {
             if (!hasModeratorPermissions()) {
-                showToast('الصرف من الصندوق متاح للمشرفين فقط', 'error');
+                showToast('غير مصرح: حذف الحالات متاح للمشرفين فقط', 'error');
                 return;
             }
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
+            openConfirmModal(
+                'حذف الحالة نهائياً',
+                `هل أنت متأكد من حذف حالة "${c.title}"؟`,
+                async () => {
+                    appState.cases = appState.cases.filter(x => x.id !== caseId);
+                    markRecordAsDeleted(caseId);
+                    logAdminAction('حذف حالة تكافل', `حذف حالة (${c.title}) نهائياً`);
+                    await saveStateToCloud(true);
+                    renderAll();
+                    showToast('تم حذف الحالة بنجاح', 'info');
+                }
+            );
+        }
 
-            const summary = calculateFinancialSummary();
-            const targetAmt = Number(c.targetAmount) || 0;
-            const collectedAmt = Number(c.collectedAmount) || 0;
-            const remaining = Math.max(0, targetAmt - collectedAmt);
-            const maxAllowed = Math.min(summary.availableBalance, remaining);
+        let currentDisburseMaxSuggested = 0;
 
-            if (remaining <= 0) {
-                showToast('هذه الحالة مكتملة التغطية بالفعل', 'info');
+        function openDisburseFromFundModal(caseId) {
+            if (!hasModeratorPermissions()) {
+                showToast('غير مصرح: الصرف من الصندوق متاح للمشرفين فقط', 'error');
                 return;
             }
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+            const summary = calculateFinancialSummary();
+            const remaining = Math.max(0, Number(c.targetAmount) - Number(c.collectedAmount));
+            const suggested = Math.min(summary.availableBalance, remaining);
+            currentDisburseMaxSuggested = suggested;
 
-            currentDisburseFillAmount = maxAllowed;
             document.getElementById('disburseCaseIdInput').value = c.id;
-            document.getElementById('disburseCaseTitleLabel').textContent = `الحالة: ${c.title}`;
+            document.getElementById('disburseCaseTitleLabel').textContent = c.title;
             document.getElementById('disburseFundAvailableLabel').textContent = `${formatMoney(summary.availableBalance)} د.ل`;
-            const targetEl = document.getElementById('disburseCaseTargetLabel');
-            if (targetEl) targetEl.textContent = `${formatMoney(targetAmt)} د.ل`;
+            document.getElementById('disburseCaseTargetLabel').textContent = `${formatMoney(c.targetAmount)} د.ل`;
             document.getElementById('disburseCaseRemainingLabel').textContent = `${formatMoney(remaining)} د.ل`;
+
+            const amountInput = document.getElementById('disburseAmountInput');
+            amountInput.value = suggested > 0 ? suggested : '';
+            amountInput.max = suggested;
 
             const fillBtn = document.getElementById('fillRemainingDisburseBtn');
             if (fillBtn) {
-                fillBtn.textContent = maxAllowed < remaining
-                    ? `↙ إدراج المتاح (${formatMoney(maxAllowed)} د.ل)`
-                    : `↙ إدراج المتبقي (${formatMoney(remaining)} د.ل)`;
+                fillBtn.textContent = `↙ إدراج القيمة المتبقية (${formatMoney(suggested)} د.ل)`;
             }
-
-            const amountInput = document.getElementById('disburseAmountInput');
-            amountInput.max = String(maxAllowed);
-            amountInput.value = maxAllowed > 0 ? String(maxAllowed) : '';
 
             openModal('disburseFromFundModal');
         }
 
+        function fillRemainingIntoDisburseInput() {
+            const amountInput = document.getElementById('disburseAmountInput');
+            if (!amountInput) return;
+            if (currentDisburseMaxSuggested <= 0) {
+                showToast('لا يوجد رصيد كافٍ أو متبقٍ للإدراج', 'info');
+                return;
+            }
+            amountInput.value = currentDisburseMaxSuggested;
+            amountInput.focus();
+        }
+
         async function submitDisburseFromFund(e) {
             e.preventDefault();
-            if (!hasModeratorPermissions()) return;
-
+            if (!hasModeratorPermissions()) {
+                showToast('غير مصرح: الصرف من الصندوق متاح للمشرفين فقط', 'error');
+                return;
+            }
             const caseId = document.getElementById('disburseCaseIdInput').value;
             const amount = Number(document.getElementById('disburseAmountInput').value);
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
 
             const summary = calculateFinancialSummary();
-            const remaining = Math.max(0, (Number(c.targetAmount) || 0) - (Number(c.collectedAmount) || 0));
-            const maxAllowed = Math.min(summary.availableBalance, remaining);
+            const remaining = Math.max(0, Number(c.targetAmount) - Number(c.collectedAmount));
 
-            if (!(amount > 0) || amount > maxAllowed + 0.0001) {
-                showToast(`المبلغ المسموح للصرف هو حتى ${formatMoney(maxAllowed)} د.ل فقط`, 'error');
+            if (amount <= 0) {
+                showToast('يرجى إدخال قيمة صحيحة أكبر من صفر', 'error');
+                return;
+            }
+            if (amount > summary.availableBalance) {
+                showToast('القيمة المطلوب صرفها أكبر من رصيد الصندوق المتاح', 'error');
+                return;
+            }
+            if (amount > remaining) {
+                showToast('القيمة أكبر من المبلغ المتبقي لتغطية هذه الحالة', 'error');
                 return;
             }
 
-            c.collectedAmount = (Number(c.collectedAmount) || 0) + amount;
-            if (Number(c.collectedAmount) >= Number(c.targetAmount)) {
-                c.comments = [];
-                if (activeNotesModalCaseId === c.id) closeCaseNotesModal();
-                const baseUrl = getFirebaseBaseUrl();
-                if (baseUrl) {
-                    fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(c.id)}.json`, { method: 'DELETE' }).catch(() => {});
-                }
-            }
-
+            c.collectedAmount = Number(c.collectedAmount) + amount;
             appState.transactions.unshift({
-                id: 'tx_fund_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                donorName: `صرف من الصندوق (${currentAdminUser ? currentAdminUser.name : 'الإدارة'})`,
-                branch: 'رصيد الصندوق العام',
+                id: 'tx_fund_' + Date.now(),
+                isFundDisbursement: true,
+                source: 'صندوق التكافل العام',
+                donorName: 'صرف من الصندوق العام',
+                branch: 'خزانة الصندوق',
                 amount,
-                targetType: 'fund_disbursement',
+                targetType: 'case',
                 targetId: c.id,
                 targetTitle: `صرف لحالة: ${c.title}`,
-                paymentMethod: 'رصيد الصندوق العام',
+                paymentMethod: 'صرف من رصيد الصندوق',
                 senderPhone: '',
-                note: `صرف من رصيد الصندوق العام لصالح الحالة (${c.title})`,
+                note: `صرف من رصيد الصندوق العام لتغطية حالة: ${c.title}`,
                 receiptData: null,
-                timestamp: getFormattedNow(),
-                isFundDisbursement: true
+                timestamp: getFormattedNow()
             });
 
-            logAdminAction(
-                'صرف من رصيد الصندوق',
-                `صرف مبلغ (${formatMoney(amount)} د.ل) من الصندوق العام لصالح الحالة (${c.title})`
-            );
-
-            closeModal('disburseFromFundModal');
+            logAdminAction('صرف من الصندوق العام', `صرف مبلغ (${formatMoney(amount)} د.ل) من خزانة الصندوق لحالة (${c.title})`);
             await saveStateToCloud(true);
             renderAll();
-            showToast(`✓ تم صرف ${formatMoney(amount)} د.ل من الصندوق لصالح الحالة`, 'success');
+            closeModal('disburseFromFundModal');
+            showToast(`✓ تم صرف ${formatMoney(amount)} د.ل من الصندوق وإضافتها للحالة`, 'success');
         }
 
+        // =========================================================
+        // تعديل أرقام وحسابات الدفع
+        // =========================================================
         function openEditAccountsModal() {
-            if (!hasModeratorPermissions()) return;
-            const p = appState.paymentAccounts || defaultState.paymentAccounts;
-            document.getElementById('editBankName').value = p.bankName || '';
-            document.getElementById('editBankAccount').value = p.bankAccount || '';
-            document.getElementById('editLibyanaPhone').value = p.libyanaPhone || '';
-            document.getElementById('editAlmadarPhone').value = p.almadarPhone || '';
+            if (!hasModeratorPermissions()) {
+                showToast('غير مصرح: تعديل الحسابات متاح للمشرفين فقط', 'error');
+                return;
+            }
+            const p = appState.paymentAccounts;
+            document.getElementById('editBankName').value = p.bankName;
+            document.getElementById('editBankAccount').value = p.bankAccount;
+            document.getElementById('editLibyanaPhone').value = p.libyanaPhone;
+            document.getElementById('editAlmadarPhone').value = p.almadarPhone;
             openModal('editAccountsModal');
         }
 
         async function handleAccountsSubmit(e) {
             e.preventDefault();
-            if (!hasModeratorPermissions()) return;
+            if (!hasModeratorPermissions()) {
+                showToast('غير مصرح: تعديل الحسابات متاح للمشرفين فقط', 'error');
+                return;
+            }
             appState.paymentAccounts = {
                 bankName: document.getElementById('editBankName').value.trim(),
                 bankAccount: document.getElementById('editBankAccount').value.trim(),
                 libyanaPhone: document.getElementById('editLibyanaPhone').value.trim(),
                 almadarPhone: document.getElementById('editAlmadarPhone').value.trim()
             };
-            logAdminAction('تحديث حسابات الدفع', `تحديث بيانات المصرف (${appState.paymentAccounts.bankName}) وأرقام التحويل`);
-            closeModal('editAccountsModal');
+            logAdminAction('تعديل حسابات الدفع', `تحديث أرقام المصرف والهواتف المعتمدة للصندوق`);
             await saveStateToCloud(true);
             renderPaymentAccounts();
-            showToast('✓ تم تحديث حسابات الدفع ومزامنتها بنجاح', 'success');
+            closeModal('editAccountsModal');
+            showToast('✓ تم حفظ حسابات الدفع ومزامنتها', 'success');
         }
 
         // =========================================================
-        // أدوات مساعدة وعرض الإيصالات والمودالات
+        // أدوات مساعدة (معاينة الإيصالات، النسخ، النوافذ، الإشعارات)
         // =========================================================
-        function previewReceipt(src) {
-            const box = document.getElementById('receiptPreviewContent');
-            if (!src) {
-                box.innerHTML = `<p class="text-xs text-gray-500 py-6">لا توجد صورة إيصال مرفقة</p>`;
+        function openReceiptPreview(id, source = 'approved') {
+            const list = source === 'pending' ? appState.pendingContributions : appState.transactions;
+            const item = list.find(x => x.id === id);
+            const content = document.getElementById('receiptPreviewContent');
+            if (!item || !item.receiptData) {
+                content.innerHTML = `<p class="text-xs text-gray-500 font-bold">لا توجد صورة إيصال محفوظة.</p>`;
             } else {
-                box.innerHTML = `<img src="${src}" alt="إيصال التحويل" class="max-h-[65vh] w-auto rounded-xl object-contain">`;
+                content.innerHTML = `<img src="${escapeHtml(item.receiptData)}" alt="إيصال التحويل" class="max-h-[70vh] w-auto rounded-xl object-contain shadow">`;
             }
             openModal('receiptPreviewModal');
         }
 
-        function compressImageToDataUrl(file) {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        const maxW = 900;
-                        const scale = img.width > maxW ? (maxW / img.width) : 1;
-                        canvas.width = Math.round(img.width * scale);
-                        canvas.height = Math.round(img.height * scale);
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.72));
-                    };
-                    img.onerror = () => resolve(ev.target.result);
-                    img.src = ev.target.result;
-                };
-                reader.onerror = () => resolve(null);
-                reader.readAsDataURL(file);
-            });
+        function sanitizeLibyanPhoneInput(input) {
+            let digits = input.value.replace(/\D/g, '');
+            if (digits.length > 0 && digits[0] !== '0') digits = '0' + digits;
+            if (digits.length > 1 && digits[1] !== '9') digits = '09' + digits.slice(2);
+            input.value = digits.slice(0, 10);
         }
 
-        function copyText(val, label) {
-            if (!val) return;
-            const onSuccess = () => showToast(`تم نسخ ${label}: ${val}`, 'success');
+        function copyText(text, label) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(val).then(onSuccess).catch(() => fallbackCopy(val, onSuccess));
+                navigator.clipboard.writeText(text).then(() => showToast(`✓ تم نسخ ${label}: ${text}`, 'success'));
             } else {
-                fallbackCopy(val, onSuccess);
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(`✓ تم نسخ ${label}: ${text}`, 'success');
             }
         }
 
-        function fallbackCopy(val, cb) {
-            const ta = document.createElement('textarea');
-            ta.value = val;
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand('copy'); } catch (_) {}
-            document.body.removeChild(ta);
-            if (cb) cb();
-        }
-
         function openModal(id) {
-            const el = document.getElementById(id);
-            if (el) el.classList.remove('hidden');
+            document.getElementById(id)?.classList.remove('hidden');
         }
-
         function closeModal(id) {
-            const el = document.getElementById(id);
-            if (el) el.classList.add('hidden');
+            document.getElementById(id)?.classList.add('hidden');
         }
 
-        let confirmCallback = null;
         function openConfirmModal(title, message, onYes) {
             document.getElementById('confirmModalTitle').textContent = title;
             document.getElementById('confirmModalMessage').textContent = message;
-            confirmCallback = onYes;
             const yesBtn = document.getElementById('confirmModalYesBtn');
-            yesBtn.onclick = async () => {
-                const cb = confirmCallback;
-                confirmCallback = null;
+            yesBtn.onclick = () => {
                 closeModal('customConfirmModal');
-                if (typeof cb === 'function') await cb();
+                onYes();
             };
             openModal('customConfirmModal');
         }
 
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const colorClass = type === 'success'
-                ? 'bg-[#114b29] text-white border-[#10b981]'
-                : (type === 'error' ? 'bg-red-700 text-white border-red-400' : 'bg-[#0b351d] text-white border-[#d4af37]');
-            toast.className = `${colorClass} border-2 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center justify-center text-center modal-animate pointer-events-auto`;
-            toast.textContent = msg;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.25s ease';
-                setTimeout(() => toast.remove(), 260);
-            }, 3200);
+        function showCloudUploadOverlay(title, subtitle, pct = 40) {
+            document.getElementById('cloudUploadTitle').textContent = title;
+            document.getElementById('cloudUploadSubtitle').textContent = subtitle;
+            document.getElementById('cloudUploadProgressBar').style.width = `${pct}%`;
+            document.getElementById('cloudUploadOverlay').classList.remove('hidden');
+        }
+        function updateCloudUploadOverlay(title, subtitle, pct) {
+            document.getElementById('cloudUploadTitle').textContent = title;
+            document.getElementById('cloudUploadSubtitle').textContent = subtitle;
+            document.getElementById('cloudUploadProgressBar').style.width = `${pct}%`;
+        }
+        function hideCloudUploadOverlay() {
+            document.getElementById('cloudUploadOverlay').classList.add('hidden');
         }
 
-        function updateSyncBadge(online, text) {
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const colors = {
+                success: 'bg-[#114b29] text-white border-[#d4af37]',
+                error: 'bg-red-700 text-white border-red-300',
+                info: 'bg-gray-900 text-white border-gray-600'
+            };
+            el.className = `${colors[type] || colors.info} border-2 px-4 py-3 rounded-2xl shadow-xl text-xs font-extrabold text-center modal-animate pointer-events-auto`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function updateSyncBadge(connected, text) {
             const dot = document.getElementById('syncDot');
             const label = document.getElementById('syncText');
-            if (dot) {
-                dot.className = online
-                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot'
-                    : 'w-2.5 h-2.5 rounded-full bg-amber-400';
-            }
-            if (label) label.textContent = text;
+            if (!dot || !label) return;
+            dot.className = connected
+                ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot'
+                : 'w-2.5 h-2.5 rounded-full bg-amber-400';
+            label.textContent = text;
         }
 
-        function formatMoney(num) {
-            const n = Number(num) || 0;
-            return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        function formatMoney(val) {
+            const num = Number(val) || 0;
+            return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
         }
 
         function getFormattedNow() {
             const d = new Date();
-            const datePart = d.toISOString().slice(0, 10);
-            const timePart = d.toLocaleTimeString('ar-LY', { hour: '2-digit', minute: '2-digit' });
-            return `${datePart} ${timePart}`;
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
         function escapeHtml(str) {
-            return String(str || '')
+            return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -5632,48 +5608,81 @@
                 .replace(/'/g, '&#39;');
         }
 
-        // =========================================================
-        // التهيئة عند بدء التشغيل
-        // =========================================================
-        window.addEventListener('DOMContentLoaded', async () => {
-            renderAll();
-            updateAdminUIState();
-            updateCloudReportUI();
-            await restoreFirebaseAuthSessionOnLoad();
-            await fetchFromFirebase(false);
-            await syncPendingContributionsFromCloud(false);
-            if (hasModeratorPermissions()) {
-                await syncAdminChatMessages(false);
-                startAdminChatLiveStream();
+        function startFirebaseLiveStream() {
+            const baseUrl = getFirebaseBaseUrl();
+            if (!baseUrl || typeof EventSource === 'undefined') return;
+            if (liveEventSource) {
+                try { liveEventSource.close(); } catch (_) {}
             }
+            if (publicLiveEventSource) {
+                try { publicLiveEventSource.close(); } catch (_) {}
+            }
+
+            try {
+                publicLiveEventSource = new EventSource(`${baseUrl}/sayaan_public_feed.json`);
+                const handlePublicUpdate = () => {
+                    fetchFromFirebase(false).catch(() => {});
+                };
+                publicLiveEventSource.addEventListener('put', handlePublicUpdate);
+                publicLiveEventSource.addEventListener('patch', handlePublicUpdate);
+            } catch (_) {}
+
+            try {
+                liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
+                const handlePendingStreamEvent = () => {
+                    syncPendingContributionsFromCloud(true).catch(() => {});
+                    fetchFromFirebase(false).catch(() => {});
+                };
+                liveEventSource.addEventListener('put', handlePendingStreamEvent);
+                liveEventSource.addEventListener('patch', handlePendingStreamEvent);
+            } catch (_) {}
+        }
+
+        // =========================================================
+        // التهيئة عند فتح الصفحة
+        // =========================================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('firebaseUrlInput').value = getFirebaseBaseUrl();
+            const apiKeyInp = document.getElementById('firebaseApiKeyInput');
+            if (apiKeyInp) apiKeyInp.value = getFirebaseApiKey();
+            renderAll();
+            updateCloudReportUI();
             startFirebaseLiveStream();
             startPublicVotesLiveStream();
-            setInterval(async () => {
-                if (isSyncCycleRunning) return;
-                isSyncCycleRunning = true;
-                try {
-                    await fetchFromFirebase(false);
-                    await syncPendingContributionsFromCloud(hasModeratorPermissions());
-                    if (hasModeratorPermissions()) {
-                        await syncAdminChatMessages(isChatModalOpen);
-                        const gh = getGithubConfig();
-                        if (gh && gh.repo && gh.token) {
-                            const currentTs = Number(appState.lastUpdated) || 0;
-                            if (currentTs > lastGithubSyncedTs) {
-                                const ok = await pushStateToGithub(gh, true);
-                                if (ok) {
-                                    lastGithubSyncedTs = currentTs;
-                                    updateCloudReportUI();
-                                }
-                            }
-                        }
-                    }
-                } finally {
-                    isSyncCycleRunning = false;
+            await restoreFirebaseAuthSessionOnLoad();
+            await fetchFromFirebase(false);
+
+            setInterval(() => {
+                if (isChatModalOpen && hasModeratorPermissions()) {
+                    syncAdminChatMessages(true);
+                }
+                if (hasModeratorPermissions()) {
+                    syncPendingContributionsFromCloud(true).catch(() => {});
+                }
+                if (!document.hidden) {
+                    fetchFromFirebase(false).catch(() => {});
                 }
             }, 3000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    fetchFromFirebase(false).catch(() => {});
+                    if (hasModeratorPermissions()) {
+                        syncPendingContributionsFromCloud(true).catch(() => {});
+                    }
+                    if (isChatModalOpen && hasModeratorPermissions()) {
+                        syncAdminChatMessages(true);
+                    }
+                }
+            });
+
+            window.addEventListener('focus', () => {
+                fetchFromFirebase(false).catch(() => {});
+                if (hasModeratorPermissions()) {
+                    syncPendingContributionsFromCloud(true).catch(() => {});
+                }
+            });
         });
     </script>
 </body>
 </html>
-```
