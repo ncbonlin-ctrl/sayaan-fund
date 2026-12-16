@@ -2061,6 +2061,11 @@
                         ...(Array.isArray(cloudData.deletedIds) ? cloudData.deletedIds : [])
                     ]);
 
+                    const mergedBlockedSet = new Set([
+                        ...(Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : []),
+                        ...(Array.isArray(cloudData.blockedVisitors) ? cloudData.blockedVisitors : [])
+                    ]);
+
                     const effectiveCloudCases = mergeCaseCommentsWithVotes(
                         cloudData.cases.filter(c => c && c.id && !mergedDeletedSet.has(c.id))
                     );
@@ -2088,13 +2093,15 @@
                         commentsSig: (c.comments || []).map(x => x.id || x.text).join(',')
                     })));
                     const hasDifferentCases = cloudCasesSignature !== localCasesSignature;
+                    const hasDifferentBlocked = Array.isArray(cloudData.blockedVisitors) &&
+                        JSON.stringify(cloudData.blockedVisitors) !== JSON.stringify(appState.blockedVisitors || []);
                     const cloudLogs = Array.isArray(cloudData.adminAuditLogs) ? cloudData.adminAuditLogs : [];
                     const hasDifferentLogs = cloudLogs.length !== (appState.adminAuditLogs || []).length ||
                         (cloudLogs[0]?.id !== (appState.adminAuditLogs || [])[0]?.id);
 
-                    const canPullCloudOverLocal = cloudTs >= localTs || hasDifferentTransactions || hasDifferentCases || !safeStorageGet(STORAGE_KEY);
+                    const canPullCloudOverLocal = cloudTs >= localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentBlocked || !safeStorageGet(STORAGE_KEY);
 
-                    if (canPullCloudOverLocal && (cloudTs > localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentLogs || !safeStorageGet(STORAGE_KEY))) {
+                    if (canPullCloudOverLocal && (cloudTs > localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentBlocked || hasDifferentLogs || !safeStorageGet(STORAGE_KEY))) {
                         const cleanCloudAdmins = (Array.isArray(cloudData.adminUsers) && cloudData.adminUsers.length > 0)
                             ? cloudData.adminUsers.map((u, idx) => ({
                                 id: u.id || `adm_${idx + 1}`,
@@ -2113,7 +2120,7 @@
                             ...appState,
                             ...cloudData,
                             deletedIds: Array.from(mergedDeletedSet).slice(-500),
-                            blockedVisitors: Array.isArray(cloudData.blockedVisitors) ? cloudData.blockedVisitors : (appState.blockedVisitors || []),
+                            blockedVisitors: Array.isArray(cloudData.blockedVisitors) ? cloudData.blockedVisitors : Array.from(mergedBlockedSet),
                             cases: effectiveCloudCases,
                             transactions: effectiveCloudTxs,
                             pendingContributions: activePending,
@@ -4348,6 +4355,9 @@
                 const authorLabel = cm.author || cm.visitorAlias || 'زائر';
                 const isMine = !hasModeratorPermissions() && authorLabel === myAlias;
                 const isBlockedAuthor = blockedList.includes(authorLabel);
+                const safeCaseIdAttr = escapeHtml(String(c.id || ''));
+                const safeNoteIdAttr = escapeHtml(String(cm.id || ''));
+                const safeAuthorAttr = escapeHtml(String(authorLabel || ''));
                 return `
                     <div class="rounded-2xl p-3 border shadow-2xs space-y-1.5 ${
                         cm.isAdmin
@@ -4356,17 +4366,19 @@
                     }">
                         <div class="flex items-center justify-between gap-2 text-[11px] font-extrabold">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[#114b29]">${cm.isAdmin ? '🛡️' : '💬'} ${escapeHtml(authorLabel)}</span>
+                                <span class="text-[#114b29]">${cm.isAdmin ? '🛡️' : '💬'} ${safeAuthorAttr}</span>
                                 ${isMine ? `<span class="text-[10px] bg-emerald-700 text-white px-1.5 py-0.2 rounded-full">أنت</span>` : ''}
                                 ${isBlockedAuthor ? `<span class="text-[10px] bg-red-100 text-red-800 px-1.5 py-0.2 rounded-full">محظور</span>` : ''}
                             </div>
                             <div class="flex items-center gap-1.5">
                                 <span class="text-gray-400 font-mono text-[10px]">${escapeHtml(cm.time || '')}</span>
                                 ${hasModeratorPermissions() ? `
-                                    ${!cm.isAdmin && !isBlockedAuthor ? `
-                                        <button type="button" onclick="blockChatVisitor('${escapeHtml(c.id)}', '${escapeHtml(authorLabel)}')" class="px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded text-[10px] font-extrabold cursor-pointer">🚫 حظر</button>
-                                    ` : ''}
-                                    <button type="button" onclick="deleteCaseNote('${escapeHtml(c.id)}', ${idx})" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-700 rounded text-[10px] font-extrabold cursor-pointer">🗑️ حذف</button>
+                                    ${!cm.isAdmin ? (isBlockedAuthor ? `
+                                        <button type="button" data-author="${safeAuthorAttr}" onclick="unblockChatVisitor(this.getAttribute('data-author'))" class="px-2 py-0.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded text-[10px] font-extrabold cursor-pointer">✓ فك الحظر</button>
+                                    ` : `
+                                        <button type="button" data-case-id="${safeCaseIdAttr}" data-author="${safeAuthorAttr}" onclick="blockChatVisitor(this.getAttribute('data-case-id'), this.getAttribute('data-author'))" class="px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded text-[10px] font-extrabold cursor-pointer">🚫 حظر</button>
+                                    `) : ''}
+                                    <button type="button" data-case-id="${safeCaseIdAttr}" data-note-id="${safeNoteIdAttr}" data-note-idx="${idx}" onclick="deleteCaseNote(this.getAttribute('data-case-id'), Number(this.getAttribute('data-note-idx')), this.getAttribute('data-note-id'))" class="px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-700 rounded text-[10px] font-extrabold cursor-pointer">🗑️ حذف</button>
                                 ` : ''}
                             </div>
                         </div>
@@ -4430,58 +4442,57 @@
             renderCaseNotesModalContent(caseId);
             showToast('✓ تم إرسال رسالتك في الدردشة الجماعية', 'success');
 
-            // مزامنة في الخلفية بشكل مستقل تماماً عن مسار المساهمات المعلقة
-            backgroundSyncChatNote(c, newNote).catch(() => {});
-        }
-
-        async function backgroundSyncChatNote(caseObj, newNote) {
             const baseUrl = getFirebaseBaseUrl();
-            if (!baseUrl || !caseObj || !newNote) return;
-            const sharedChatPayload = {
-                ...newNote,
-                type: 'chat_note',
-                caseId: caseObj.id,
-                amount: 0
-            };
             await Promise.all([
-                fetch(`${baseUrl}/sayaan_pending/${encodeURIComponent(newNote.id)}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify(sharedChatPayload)
-                }).catch(() => {}),
-                fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseObj.id)}/${encodeURIComponent(newNote.id)}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    cache: 'no-store',
-                    body: JSON.stringify(newNote)
-                }).catch(() => {})
+                saveStateToCloud(true),
+                baseUrl
+                    ? fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(newNote.id)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newNote)
+                    }).catch(() => {})
+                    : Promise.resolve()
             ]);
-            if (hasModeratorPermissions()) {
-                await saveStateToCloud(true).catch(() => {});
-            }
         }
 
-        async function deleteCaseNote(caseId, index) {
+        async function deleteCaseNote(caseId, index, noteId = '') {
             if (!hasModeratorPermissions()) {
                 showToast('حذف الملاحظات متاح للمشرفين فقط', 'error');
                 return;
             }
             const c = appState.cases.find(x => x.id === caseId);
-            if (!c || !Array.isArray(c.comments) || !c.comments[index]) return;
-            const removed = c.comments[index];
-            if (removed.id) markRecordAsDeleted(removed.id);
-            c.comments.splice(index, 1);
-            logAdminAction('حذف ملاحظة حالة', `حذف ملاحظة (${removed.author || 'مستخدم'}) من الحالة (${c.title})`);
-            await saveStateToCloud(true);
-            const baseUrl = getFirebaseBaseUrl();
-            if (baseUrl && removed.id) {
-                fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(removed.id)}.json`, { method: 'DELETE' }).catch(() => {});
-                removePendingContributionFromFirebase(removed.id).catch(() => {});
+            if (!c || !Array.isArray(c.comments)) return;
+
+            let targetIdx = -1;
+            if (noteId) {
+                targetIdx = c.comments.findIndex(cm => cm && cm.id === noteId);
             }
+            if (targetIdx === -1 && Number.isInteger(index) && c.comments[index]) {
+                targetIdx = index;
+            }
+            if (targetIdx === -1) return;
+
+            const removed = c.comments[targetIdx];
+            const effectiveNoteId = removed.id || noteId || '';
+            if (effectiveNoteId) markRecordAsDeleted(effectiveNoteId);
+            c.comments.splice(targetIdx, 1);
+
+            logAdminAction('حذف ملاحظة حالة', `حذف ملاحظة (${removed.author || 'مستخدم'}) من الحالة (${c.title})`);
+            saveStateLocalOnly();
             renderCases();
             if (activeNotesModalCaseId === caseId) renderCaseNotesModalContent(caseId);
-            showToast('تم حذف الملاحظة بنجاح', 'info');
+            showToast('✓ تم حذف الملاحظة ومزامنتها فوراً', 'info');
+
+            const baseUrl = getFirebaseBaseUrl();
+            await Promise.all([
+                saveStateToCloud(true),
+                (baseUrl && effectiveNoteId)
+                    ? fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(effectiveNoteId)}.json`, { method: 'DELETE' }).catch(() => {})
+                    : Promise.resolve(),
+                (baseUrl && effectiveNoteId)
+                    ? removePendingContributionFromFirebase(effectiveNoteId).catch(() => {})
+                    : Promise.resolve()
+            ]);
         }
 
         async function blockChatVisitor(caseId, visitorAlias) {
@@ -4496,19 +4507,25 @@
                 appState.blockedVisitors.push(cleanAlias);
             }
             logAdminAction('حظر زائر من الدردشة', `حظر (${cleanAlias}) من الكتابة في دردشة الحالات`);
-            await saveStateToCloud(true);
+            saveStateLocalOnly();
             if (activeNotesModalCaseId === caseId) renderCaseNotesModalContent(caseId);
-            showToast(`تم حظر (${cleanAlias}) من الدردشة الجماعية`, 'info');
+            showToast(`🚫 تم حظر (${cleanAlias}) ومزامنته على جميع المتصفحات`, 'info');
+            await saveStateToCloud(true);
         }
 
         async function unblockChatVisitor(visitorAlias) {
-            if (!hasModeratorPermissions()) return;
+            if (!hasModeratorPermissions()) {
+                showToast('فك الحظر متاح للمشرفين فقط', 'error');
+                return;
+            }
             const cleanAlias = String(visitorAlias || '').trim();
+            if (!cleanAlias) return;
             appState.blockedVisitors = (Array.isArray(appState.blockedVisitors) ? appState.blockedVisitors : []).filter(x => x !== cleanAlias);
             logAdminAction('فك حظر زائر', `فك حظر (${cleanAlias}) في دردشة الحالات`);
-            await saveStateToCloud(true);
+            saveStateLocalOnly();
             if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
-            showToast(`✓ تم فك الحظر عن (${cleanAlias})`, 'success');
+            showToast(`✓ تم فك الحظر عن (${cleanAlias}) ومزامنته فوراً`, 'success');
+            await saveStateToCloud(true);
         }
 
         function startFirebaseLiveStream() {
@@ -4529,7 +4546,17 @@
                                 ...(Array.isArray(payload.deletedIds) ? payload.deletedIds : [])
                             ]);
                             appState.deletedIds = Array.from(deletedSet).slice(-500);
-                            appState.cases = payload.cases.filter(c => c && c.id && !deletedSet.has(c.id));
+                            if (Array.isArray(payload.blockedVisitors)) {
+                                appState.blockedVisitors = payload.blockedVisitors;
+                            }
+                            appState.cases = payload.cases
+                                .filter(c => c && c.id && !deletedSet.has(c.id))
+                                .map(c => ({
+                                    ...c,
+                                    comments: Array.isArray(c.comments)
+                                        ? c.comments.filter(cm => cm && (!cm.id || !deletedSet.has(cm.id)))
+                                        : []
+                                }));
                             appState.transactions = payload.transactions.filter(t => t && t.id && !deletedSet.has(t.id));
                             if (payload.paymentAccounts) appState.paymentAccounts = payload.paymentAccounts;
                             if (Array.isArray(payload.adminUsers) && payload.adminUsers.length > 0) appState.adminUsers = payload.adminUsers;
@@ -4541,6 +4568,7 @@
                             if (payload.lastUpdated) appState.lastUpdated = Number(payload.lastUpdated);
                             safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                             renderAll();
+                            if (activeNotesModalCaseId) renderCaseNotesModalContent(activeNotesModalCaseId);
                             updateSyncBadge(true, 'متزامن لحظياً');
                             return;
                         }
