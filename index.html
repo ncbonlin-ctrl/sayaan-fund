@@ -4441,6 +4441,7 @@
             document.getElementById('ledgerCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'عملية' : 'عمليات'}`;
 
             if (filtered.length === 0) {
+                listEl.className = 'grid grid-cols-1 lg:grid-cols-2 gap-3.5';
                 listEl.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-700 font-extrabold">لا توجد عمليات مطابقة للبحث أو الفلتر الحالي.</div>`;
                 if (scrollHint) scrollHint.classList.add('hidden');
                 if (paginationEl) {
@@ -4450,11 +4451,13 @@
                 return;
             }
 
-            const visibleItems = filtered.slice(0, ledgerVisibleLimit);
-            const remainingCount = filtered.length - visibleItems.length;
+            const hasScroll = filtered.length > 3;
+            listEl.className = hasScroll
+                ? 'grid grid-cols-1 lg:grid-cols-2 gap-3.5 max-h-[540px] overflow-y-auto pl-1 pr-0.5'
+                : 'grid grid-cols-1 lg:grid-cols-2 gap-3.5';
 
             if (scrollHint) {
-                scrollHint.classList.toggle('hidden', visibleItems.length <= 4);
+                scrollHint.classList.toggle('hidden', !hasScroll);
             }
 
             const distinctLedgerFrames = [
@@ -4466,7 +4469,7 @@
                 'bg-gradient-to-br from-white via-[#f0fdfa] to-[#ccfbf1] border-2 border-teal-400 shadow-sm'
             ];
 
-            listEl.innerHTML = visibleItems.map((tx, idx) => {
+            listEl.innerHTML = filtered.map((tx, idx) => {
                 const amt = Number(tx.amount) || 0;
                 const isFundDisburse = isFundDisburseTx(tx);
                 const isSurplus = isSurplusTransferTx(tx);
@@ -4539,23 +4542,8 @@
             }).join('');
 
             if (paginationEl) {
-                if (remainingCount > 0) {
-                    const nextStep = Math.min(10, remainingCount);
-                    paginationEl.classList.remove('hidden');
-                    paginationEl.innerHTML = `
-                        <div class="flex flex-wrap items-center justify-center gap-2.5">
-                            <button type="button" onclick="showMoreLedgerItems(10)" class="h-10 px-5 bg-white hover:bg-emerald-50 text-[#114b29] font-extrabold rounded-xl border-2 border-[#114b29] text-xs cursor-pointer">
-                                عرض المزيد (${nextStep} من أصل ${remainingCount} متبقية) ↓
-                            </button>
-                            <button type="button" onclick="showAllLedgerItems()" class="h-10 px-4 bg-[#114b29] hover:bg-[#0d3b20] text-white font-bold rounded-xl text-xs cursor-pointer">
-                                عرض الكل (${filtered.length})
-                            </button>
-                        </div>
-                    `;
-                } else {
-                    paginationEl.classList.add('hidden');
-                    paginationEl.innerHTML = '';
-                }
+                paginationEl.classList.add('hidden');
+                paginationEl.innerHTML = '';
             }
         }
 
