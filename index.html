@@ -1909,8 +1909,11 @@
             try {
                 const token = await getValidFirebaseIdToken();
                 const authQuery = token ? `?auth=${encodeURIComponent(token)}&` : '?';
+                const unifiedTimestamp = Date.now();
+                appState.lastUpdated = unifiedTimestamp;
                 const sanitizedState = {
                     ...appState,
+                    lastUpdated: unifiedTimestamp,
                     adminUsers: getAdminUsersList().map((u, idx) => ({
                         id: u.id || `adm_${idx + 1}`,
                         name: u.name,
@@ -1923,8 +1926,8 @@
 
                 // دفع الحالة الكاملة إلى المسار الرئيسي وإلى التغذية العامة لضمان وصولها لجميع المتصفحات
                 const publicSnapshot = {
-                    lastUpdated: sanitizedState.lastUpdated,
-                    syncNonce: Date.now() + '_' + Math.floor(Math.random() * 100000),
+                    lastUpdated: unifiedTimestamp,
+                    syncNonce: unifiedTimestamp + '_' + Math.floor(Math.random() * 100000),
                     deletedIds: Array.isArray(sanitizedState.deletedIds) ? sanitizedState.deletedIds : [],
                     blockedVisitors: Array.isArray(sanitizedState.blockedVisitors) ? sanitizedState.blockedVisitors : [],
                     paymentAccounts: sanitizedState.paymentAccounts,
@@ -2089,7 +2092,7 @@
                     const hasDifferentLogs = cloudLogs.length !== (appState.adminAuditLogs || []).length ||
                         (cloudLogs[0]?.id !== (appState.adminAuditLogs || [])[0]?.id);
 
-                    const canPullCloudOverLocal = cloudTs >= localTs || !safeStorageGet(STORAGE_KEY);
+                    const canPullCloudOverLocal = cloudTs >= localTs || hasDifferentTransactions || hasDifferentCases || !safeStorageGet(STORAGE_KEY);
 
                     if (canPullCloudOverLocal && (cloudTs > localTs || hasDifferentTransactions || hasDifferentCases || hasDifferentLogs || !safeStorageGet(STORAGE_KEY))) {
                         const cleanCloudAdmins = (Array.isArray(cloudData.adminUsers) && cloudData.adminUsers.length > 0)
@@ -4529,11 +4532,14 @@
                             appState.cases = payload.cases.filter(c => c && c.id && !deletedSet.has(c.id));
                             appState.transactions = payload.transactions.filter(t => t && t.id && !deletedSet.has(t.id));
                             if (payload.paymentAccounts) appState.paymentAccounts = payload.paymentAccounts;
+                            if (Array.isArray(payload.adminUsers) && payload.adminUsers.length > 0) appState.adminUsers = payload.adminUsers;
                             if (Array.isArray(payload.adminAuditLogs)) appState.adminAuditLogs = payload.adminAuditLogs;
-                            if (payload.lastUpdated) appState.lastUpdated = Math.max(Number(appState.lastUpdated) || 0, Number(payload.lastUpdated) || 0);
+                            if (payload.lastUpdated) appState.lastUpdated = Number(payload.lastUpdated);
                             const approvedIds = new Set(appState.transactions.map(t => t.id));
                             appState.pendingContributions = (appState.pendingContributions || []).filter(p => !approvedIds.has(p.id) && !deletedSet.has(p.id));
                             saveStateLocalOnly();
+                            if (payload.lastUpdated) appState.lastUpdated = Number(payload.lastUpdated);
+                            safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                             renderAll();
                             updateSyncBadge(true, 'متزامن لحظياً');
                             return;
@@ -4549,7 +4555,7 @@
                         if (!publicLiveEventSource || publicLiveEventSource.readyState === EventSource.CLOSED) {
                             startFirebaseLiveStream();
                         }
-                    }, 2000);
+                    }, 1500);
                 };
             } catch (_) {}
 
