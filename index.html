@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4542,6 +4543,14 @@
                 };
                 publicLiveEventSource.addEventListener('put', onPublicChange);
                 publicLiveEventSource.addEventListener('patch', onPublicChange);
+                publicLiveEventSource.onerror = () => {
+                    updateSyncBadge(false, 'إعادة الاتصال...');
+                    setTimeout(() => {
+                        if (!publicLiveEventSource || publicLiveEventSource.readyState === EventSource.CLOSED) {
+                            startFirebaseLiveStream();
+                        }
+                    }, 2000);
+                };
             } catch (_) {}
 
             if (liveEventSource) {
@@ -4993,11 +5002,17 @@
             const idx = (appState.pendingContributions || []).findIndex(p => p.id === pendingId);
             if (idx === -1) return;
 
-            const item = appState.pendingContributions[idx];
+            const item = { ...appState.pendingContributions[idx] };
             appState.pendingContributions.splice(idx, 1);
+            renderPendingSection();
+
+            // جلب أحدث لقطة من السحابة قبل الدمج لمنع تعارض اعتمادات المشرفين من أي مكان في العالم
+            await fetchFromFirebase(false).catch(() => {});
 
             const approvedTx = {
                 ...item,
+                approvedBy: currentAdminUser ? currentAdminUser.name : 'الإدارة',
+                approvedAtTs: Date.now(),
                 timestamp: item.timestamp || getFormattedNow()
             };
 
@@ -5055,7 +5070,7 @@
                 saveStateToCloud(true)
             ]);
             renderAll();
-            showToast(`✓ تم اعتماد مساهمة ${approvedTx.donorName} ومزامنتها لحظياً على جميع المتصفحات`, 'success');
+            showToast(`✓ تم اعتماد مساهمة ${approvedTx.donorName} ونشرها لحظياً لجميع المتصفحات`, 'success');
         }
 
         async function rejectPendingContribution(pendingId) {
@@ -5923,6 +5938,16 @@
             }
             startFirebaseLiveStream();
             startPublicVotesLiveStream();
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    fetchFromFirebase(false).catch(() => {});
+                    startFirebaseLiveStream();
+                }
+            });
+            window.addEventListener('online', () => {
+                fetchFromFirebase(false).catch(() => {});
+                startFirebaseLiveStream();
+            });
             setInterval(async () => {
                 if (isSyncCycleRunning) return;
                 isSyncCycleRunning = true;
