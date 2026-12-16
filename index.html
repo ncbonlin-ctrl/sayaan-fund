@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -292,14 +293,6 @@
                     <span class="text-lg">💬🎙️</span>
                     <span>غرفة دردشة وتواصل المشرفين (كتابية وصوتية)</span>
                     <span id="panelChatUnreadBadge" class="hidden bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full border border-white">0</span>
-                </button>
-            </div>
-
-            <!-- زر تفعيل الصوت والإشعارات الفورية للمشرف -->
-            <div class="max-w-xl mx-auto">
-                <button id="enableAdminAlertsBtn" type="button" onclick="enableAdminSoundAndBrowserAlerts()" class="w-full h-10 rounded-2xl px-4 bg-amber-500/20 hover:bg-amber-500/30 border border-[#f59e0b]/60 flex items-center justify-center gap-2 font-extrabold text-xs text-[#f59e0b] transition cursor-pointer">
-                    <span>🔔</span>
-                    <span id="enableAdminAlertsText">تفعيل التنبيه الصوتي وإشعارات المتصفح عند وصول مساهمة جديدة</span>
                 </button>
             </div>
 
@@ -2123,39 +2116,34 @@
                 const res = await fetch(`${baseUrl}/sayaan_pending.json?nocache=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const pData = await res.json().catch(() => null);
+                if (!pData || typeof pData !== 'object') return;
                 const deletedSet = new Set(Array.isArray(appState.deletedIds) ? appState.deletedIds : []);
                 const approvedIds = new Set((appState.transactions || []).map(t => t.id));
-                const validItems = (pData && typeof pData === 'object')
-                    ? Object.values(pData).filter(item =>
-                        item &&
-                        typeof item === 'object' &&
-                        item.id &&
-                        item.type !== 'chat_note' &&
-                        !item.visitorId &&
-                        !item.comment &&
-                        Number(item.amount) > 0 &&
-                        !approvedIds.has(item.id) &&
-                        !deletedSet.has(item.id)
-                    )
-                    : [];
+                const validItems = Object.values(pData).filter(item =>
+                    item &&
+                    typeof item === 'object' &&
+                    item.id &&
+                    item.type !== 'chat_note' &&
+                    !item.visitorId &&
+                    !item.comment &&
+                    Number(item.amount) > 0 &&
+                    !approvedIds.has(item.id) &&
+                    !deletedSet.has(item.id)
+                );
+                const prevIds = new Set((appState.pendingContributions || []).map(p => p.id));
+                const added = validItems.filter(item => !prevIds.has(item.id));
+                appState.pendingContributions = validItems;
+                saveStateLocalOnly();
+                renderPendingSection();
 
                 if (!hasInitializedPendingBaseline) {
                     validItems.forEach(item => knownPendingIds.add(item.id));
                     hasInitializedPendingBaseline = true;
-                    appState.pendingContributions = validItems;
-                    saveStateLocalOnly();
-                    renderPendingSection();
                     return;
                 }
 
-                const added = validItems.filter(item => !knownPendingIds.has(item.id));
-                appState.pendingContributions = validItems;
-                saveStateLocalOnly();
-                renderPendingSection();
                 if (triggerNotification && added.length > 0 && hasModeratorPermissions()) {
                     notifyIncomingPendingContributions(added);
-                } else {
-                    added.forEach(item => knownPendingIds.add(item.id));
                 }
             } catch (_) {}
         }
@@ -2318,6 +2306,9 @@
             renderAll();
             startAdminChatLiveStream();
             await syncPendingContributionsFromCloud(false);
+            if (Array.isArray(appState.pendingContributions) && appState.pendingContributions.length > 0) {
+                notifyIncomingPendingContributions(appState.pendingContributions, true);
+            }
             logAdminAction('تسجيل دخول مشرف', `دخول المشرف (${currentAdminUser.name} - ${currentAdminUser.role}) عبر المصادقة السحابية`);
             await saveStateToCloud(true);
             showToast(`مرحباً بك يا ${currentAdminUser.name} • تم تفعيل وضع الإدارة`, 'success');
@@ -3452,120 +3443,106 @@
                 markAdminChatAsSeen();
             }
 
-            try {
-                const cfg = getCloudinaryConfig();
-                let uploadedAudioUrl = null;
-                if (cfg && cfg.cloudName && cfg.uploadPreset) {
+            let cloudAudioUrl = '';
+            const cld = getCloudinaryConfig();
+            if (cld && cld.cloudName && cld.uploadPreset) {
+                try {
+                    const ext = String(blob.type || '').includes('mp4') ? 'm4a' : (String(blob.type || '').includes('ogg') ? 'ogg' : 'webm');
                     const formData = new FormData();
-                    formData.append('file', blob, `${msgId}.webm`);
-                    formData.append('upload_preset', cfg.uploadPreset);
-                    if (cfg.folder) formData.append('folder', cfg.folder);
-                    const cldRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/video/upload`, {
+                    formData.append('file', blob, `voice_${Date.now()}.${ext}`);
+                    formData.append('upload_preset', cld.uploadPreset);
+                    if (cld.folder) formData.append('folder', `${cld.folder}/admin-voice`);
+                    const upRes = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cld.cloudName)}/auto/upload`, {
                         method: 'POST',
                         body: formData
                     });
-                    if (cldRes.ok) {
-                        const cldData = await cldRes.json();
-                        uploadedAudioUrl = cldData.secure_url || cldData.url || null;
+                    if (upRes.ok) {
+                        const upData = await upRes.json();
+                        cloudAudioUrl = upData.secure_url || upData.url || '';
                     }
-                }
-                if (uploadedAudioUrl) {
-                    msgObj.audioUrl = uploadedAudioUrl;
-                    msgObj.audioBase64 = null;
-                }
-                const baseUrl = getFirebaseBaseUrl();
-                if (baseUrl) {
+                } catch (_) {}
+            }
+
+            if (cloudAudioUrl) {
+                msgObj.audioUrl = cloudAudioUrl;
+                msgObj.audioBase64 = null;
+                lastRenderedChatSignature = '';
+                renderAdminChatMessages();
+            }
+
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl) {
+                try {
                     const token = await getValidFirebaseIdToken();
                     const authQuery = token ? `?auth=${encodeURIComponent(token)}` : '';
-                    await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json${authQuery}`, {
+                    const res = await fetch(`${baseUrl}/sayaan_admin_chat/${encodeURIComponent(msgId)}.json${authQuery}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(msgObj)
                     });
+                    if (res.ok) {
+                        showToast('✓ تم إرسال الرسالة الصوتية للمشرفين', 'success');
+                    } else {
+                        showToast('⚠️ تعذر تثبيت الصوت في السحابة', 'error');
+                    }
+                } catch (_) {
+                    showToast('تعذر إرسال الرسالة الصوتية للسحابة حالياً', 'error');
                 }
-                showToast('✓ تم إرسال الرسالة الصوتية للمشرفين', 'success');
-            } catch (_) {
-                showToast('⚠️ تم حفظ الصوت محلياً وتعذر رفعه للسحابة حالياً', 'info');
             }
         }
 
-        function playAdminIncomingChime() {
+        function playAdminNotificationTone() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 const ctx = new AudioCtx();
-                if (ctx.state === 'suspended') {
-                    ctx.resume().catch(() => {});
-                }
                 const now = ctx.currentTime;
-                const notes = [880, 1174.66, 1318.51];
-                notes.forEach((freq, idx) => {
+                [587.33, 880].forEach((freq, idx) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(freq, now + idx * 0.14);
                     gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-                    gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.03);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.35);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
                     osc.connect(gain);
                     gain.connect(ctx.destination);
                     osc.start(now + idx * 0.14);
-                    osc.stop(now + idx * 0.14 + 0.36);
+                    osc.stop(now + idx * 0.14 + 0.38);
                 });
             } catch (_) {}
         }
 
-        async function enableAdminSoundAndBrowserAlerts() {
-            playAdminIncomingChime();
-            const txtEl = document.getElementById('enableAdminAlertsText');
-            if ('Notification' in window) {
-                try {
-                    const perm = await Notification.requestPermission();
-                    if (perm === 'granted') {
-                        if (txtEl) txtEl.textContent = '✓ التنبيه الصوتي وإشعارات المتصفح مفعّلة للمشرف';
-                        showToast('✓ تم تفعيل الصوت وإشعارات المتصفح عند وصول أي مساهمة جديدة', 'success');
-                        return;
-                    }
-                } catch (_) {}
-            }
-            if (txtEl) txtEl.textContent = '✓ تم تفعيل التنبيه الصوتي الفوري داخل لوحة الإدارة';
-            showToast('✓ تم تفعيل نغمة التنبيه الفورية للمشرف', 'success');
-        }
-
-        function notifyIncomingPendingContributions(newItems) {
+        function notifyIncomingPendingContributions(newItems, forceShowExisting = false) {
             if (!hasModeratorPermissions() || !Array.isArray(newItems) || newItems.length === 0) return;
-            const unseen = newItems.filter(it => it && it.id && !knownPendingIds.has(it.id));
+            const unseen = forceShowExisting
+                ? newItems.filter(it => it && it.id)
+                : newItems.filter(it => it && it.id && !knownPendingIds.has(it.id));
             if (unseen.length === 0) return;
             unseen.forEach(it => knownPendingIds.add(it.id));
 
-            playAdminIncomingChime();
-
             const latest = unseen[0];
-            const alertMsg = unseen.length === 1
-                ? `وصلت مساهمة جديدة من (${latest.donorName || 'مساهم'}) بقيمة (${formatMoney(latest.amount)} د.ل) بانتظار المراجعة والاعتماد.`
-                : `وصلت (${unseen.length}) مساهمات جديدة بانتظار المراجعة والاعتماد.`;
-
             const banner = document.getElementById('adminIncomingAlertBanner');
             const textEl = document.getElementById('adminIncomingAlertText');
+            const alertMessage = unseen.length === 1
+                ? `وصلت مساهمة جديدة من (${latest.donorName || 'مساهم'}) بقيمة (${formatMoney(latest.amount)} د.ل) بانتظار المراجعة والاعتماد.`
+                : `توجد (${unseen.length}) مساهمات جديدة بانتظار المراجعة والاعتماد.`;
+
             if (banner && textEl) {
-                textEl.textContent = alertMsg;
+                textEl.textContent = alertMessage;
                 banner.classList.remove('hidden');
             }
+            playAdminNotificationTone();
+            showToast(`🔔 ${alertMessage}`, 'info');
 
-            if ('Notification' in window && Notification.permission === 'granted') {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                 try {
-                    const sysNotif = new Notification('🔔 مساهمة جديدة - صندوق التكافل', {
-                        body: alertMsg,
-                        tag: 'sayaan-new-contribution'
+                    new Notification('صندوق التكافل الاجتماعي • مساهمة جديدة', {
+                        body: alertMessage,
+                        tag: 'sayaan-pending-' + (latest.id || 'new')
                     });
-                    sysNotif.onclick = () => {
-                        window.focus();
-                        jumpToPendingSection();
-                    };
                 } catch (_) {}
             }
-
-            showToast(`🔔 مساهمة جديدة من ${latest.donorName || 'مساهم'} (${formatMoney(latest.amount)} د.ل)`, 'info');
         }
 
         function dismissAdminIncomingAlert() {
@@ -4484,6 +4461,7 @@
             try {
                 liveEventSource = new EventSource(`${baseUrl}/sayaan_pending.json`);
                 const onPendingChange = () => {
+                    fetchFromFirebase(false).catch(() => {});
                     syncPendingContributionsFromCloud(hasModeratorPermissions()).catch(() => {});
                 };
                 liveEventSource.addEventListener('put', onPendingChange);
@@ -4879,9 +4857,6 @@
                 appState.pendingContributions.unshift(pendingItem);
                 saveStateLocalOnly();
                 await pushPendingContributionToFirebase(pendingItem);
-                if (hasModeratorPermissions()) {
-                    notifyIncomingPendingContributions([pendingItem]);
-                }
                 renderPendingSection();
 
                 showUploadOverlay('اكتمل الإرسال بنجاح', 'تم تسجيل المساهمة وإرسالها للمراجعة.', 100);
@@ -5825,6 +5800,9 @@
             if (hasModeratorPermissions()) {
                 await syncAdminChatMessages(false);
                 startAdminChatLiveStream();
+                if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                    Notification.requestPermission().catch(() => {});
+                }
             }
             startFirebaseLiveStream();
             startPublicVotesLiveStream();
