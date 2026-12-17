@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4358,11 +4359,18 @@
             list.innerHTML = visible.map(tx => {
                 const isMod = hasModeratorPermissions();
                 const isDisburse = tx.isFundDisbursement === true || tx.targetType === 'fund_disbursement';
+                const isFeatured = Boolean(tx.isFeaturedDonor);
+                const cardClass = isDisburse
+                    ? 'fund-disburse-card'
+                    : (isFeatured ? 'vip-donor-card' : 'ledger-item-frame');
                 return `
-                    <div class="bg-white rounded-2xl p-4 ${isDisburse ? 'fund-disburse-card' : 'ledger-item-frame'} space-y-2">
+                    <div class="bg-white rounded-2xl p-4 ${cardClass} space-y-2">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="text-sm font-black text-[#0d3b20] truncate">${escapeHtml(tx.donorName || 'مساهم')}</div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="text-sm font-black text-[#0d3b20] truncate">${escapeHtml(tx.donorName || 'مساهم')}</div>
+                                    ${isFeatured ? `<span class="vip-donor-badge text-white text-[10px] font-black px-2 py-0.5 rounded-full">⭐ مساهم مميز</span>` : ''}
+                                </div>
                                 <div class="text-xs font-bold text-gray-600">${escapeHtml(tx.branch || 'غير محدد')} • ${escapeHtml(tx.targetTitle || 'مساهمة عامة')}</div>
                             </div>
                             <div class="text-base font-black ${isDisburse ? 'text-teal-800' : 'text-[#114b29]'} shrink-0">${formatMoney(tx.amount)} د.ل</div>
@@ -4372,7 +4380,9 @@
                             <span dir="ltr" class="font-mono">${escapeHtml(tx.timestamp || '')}</span>
                         </div>
                         ${isMod ? `
-                            <div class="flex items-center gap-2 pt-2 border-t border-gray-100">
+                            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+                                ${tx.receiptData ? `<button type="button" onclick="previewReceipt('${escapeHtml(tx.receiptData)}')" class="h-8 px-3 bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold rounded-lg text-xs cursor-pointer">🖼️ عرض الإيصال</button>` : ''}
+                                ${!isDisburse ? `<button type="button" onclick="toggleFeaturedDonor('${escapeHtml(tx.id)}')" class="h-8 px-3 ${isFeatured ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300'} font-extrabold rounded-lg text-xs cursor-pointer">${isFeatured ? '⭐ إلغاء التمييز' : '☆ مساهم مميز'}</button>` : ''}
                                 <button type="button" onclick="openAdminEditTxModal('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-blue-100 hover:bg-blue-200 text-blue-900 font-extrabold rounded-lg text-xs cursor-pointer">✏️ تعديل</button>
                                 <button type="button" onclick="confirmDeleteTransaction('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-red-100 hover:bg-red-200 text-red-900 font-extrabold rounded-lg text-xs cursor-pointer">🗑️ حذف</button>
                             </div>
@@ -4380,6 +4390,26 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        async function toggleFeaturedDonor(txId) {
+            if (!hasModeratorPermissions()) {
+                showToast('تمييز المساهمين متاح للمشرفين فقط', 'error');
+                return;
+            }
+            const tx = (appState.transactions || []).find(t => t.id === txId);
+            if (!tx) return;
+            tx.isFeaturedDonor = !tx.isFeaturedDonor;
+            logAdminAction(
+                tx.isFeaturedDonor ? 'تمييز مساهم' : 'إلغاء تمييز مساهم',
+                `${tx.isFeaturedDonor ? 'تمييز' : 'إلغاء تمييز'} المساهم (${tx.donorName})`
+            );
+            renderLedger();
+            await saveStateToCloud(true);
+            showToast(
+                tx.isFeaturedDonor ? `⭐ تم تمييز المساهم (${tx.donorName}) بنجاح` : `تم إلغاء تمييز (${tx.donorName})`,
+                'success'
+            );
         }
 
         function startFirebaseLiveStream() {
