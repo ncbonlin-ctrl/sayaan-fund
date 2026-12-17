@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4705,8 +4706,54 @@
                         </div>
                     </div>
                     <p class="text-xs font-bold text-gray-800 leading-relaxed">${escapeHtml(cm.text || '')}</p>
+                    <div class="pt-1 flex items-center justify-end">
+                        ${(() => {
+                            const vid = getVisitorDeviceId();
+                            const likedBy = Array.isArray(cm.likedBy) ? cm.likedBy : [];
+                            const hasLiked = likedBy.includes(vid);
+                            const likesCount = likedBy.length;
+                            return `<button type="button" onclick="toggleCaseNoteLike('${escapeHtml(caseId)}','${escapeHtml(cm.id || '')}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border transition cursor-pointer ${hasLiked ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs' : 'bg-emerald-50 text-[#114b29] border-emerald-200 hover:bg-emerald-100'}">
+                                <span>👍</span>
+                                <span>إعجاب</span>
+                                ${likesCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${hasLiked ? 'bg-white/20 text-white' : 'bg-[#114b29] text-[#f59e0b]'}">${likesCount}</span>` : ''}
+                            </button>`;
+                        })()}
+                    </div>
                 </div>
             `).join('');
+        }
+
+        async function toggleCaseNoteLike(caseId, noteId) {
+            if (!caseId || !noteId) return;
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c || !Array.isArray(c.comments)) return;
+            const cm = c.comments.find(x => x.id === noteId);
+            if (!cm) return;
+
+            const vid = getVisitorDeviceId();
+            if (!Array.isArray(cm.likedBy)) cm.likedBy = [];
+            const idx = cm.likedBy.indexOf(vid);
+            if (idx >= 0) {
+                cm.likedBy.splice(idx, 1);
+            } else {
+                cm.likedBy.push(vid);
+            }
+
+            renderCaseNotesModalContent(caseId);
+            saveStateLocalOnly();
+
+            const baseUrl = getFirebaseBaseUrl();
+            if (baseUrl) {
+                await Promise.all([
+                    fetch(`${baseUrl}/sayaan_votes/${encodeURIComponent(caseId)}/${encodeURIComponent(noteId)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(cm)
+                    }).catch(() => {}),
+                    pushPendingContributionToFirebase(cm),
+                    saveStateToCloud(true)
+                ]);
+            }
         }
 
         async function submitCaseNoteFromModal(e) {
