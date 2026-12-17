@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4426,16 +4427,45 @@
                             <span dir="ltr" class="font-mono">${escapeHtml(tx.timestamp || '')}</span>
                         </div>
                         ${isMod ? `
-                            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
-                                ${tx.receiptData ? `<button type="button" onclick="previewReceipt('${escapeHtml(tx.receiptData)}')" class="h-8 px-3 bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold rounded-lg text-xs cursor-pointer">🖼️ عرض الإيصال</button>` : ''}
-                                ${!isDisburse ? `<button type="button" onclick="toggleFeaturedDonor('${escapeHtml(tx.id)}')" class="h-8 px-3 ${isFeatured ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300'} font-extrabold rounded-lg text-xs cursor-pointer">${isFeatured ? '⭐ إلغاء التمييز' : '☆ مساهم مميز'}</button>` : ''}
-                                <button type="button" onclick="openAdminEditTxModal('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-blue-100 hover:bg-blue-200 text-blue-900 font-extrabold rounded-lg text-xs cursor-pointer">✏️ تعديل</button>
-                                <button type="button" onclick="confirmDeleteTransaction('${escapeHtml(tx.id)}')" class="h-8 px-3 bg-red-100 hover:bg-red-200 text-red-900 font-extrabold rounded-lg text-xs cursor-pointer">🗑️ حذف</button>
+                            <div class="grid grid-cols-2 gap-2 pt-2.5 mt-auto border-t border-gray-100">
+                                ${tx.receiptData ? `<button type="button" onclick="previewReceipt('${escapeHtml(tx.receiptData)}')" class="w-full h-9 px-2 bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold rounded-xl border border-sky-200 text-xs flex items-center justify-center gap-1 transition cursor-pointer">🖼️ عرض الإيصال</button>` : ''}
+                                ${!isDisburse ? `<button type="button" onclick="toggleFeaturedDonor('${escapeHtml(tx.id)}')" class="w-full h-9 px-2 ${isFeatured ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600' : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300'} font-extrabold rounded-xl border text-xs flex items-center justify-center gap-1 transition cursor-pointer">${isFeatured ? '⭐ إلغاء التمييز' : '☆ مساهم مميز'}</button>` : ''}
+                                <button type="button" onclick="openAdminEditTxModal('${escapeHtml(tx.id)}')" class="w-full h-9 px-2 bg-blue-100 hover:bg-blue-200 text-blue-900 font-extrabold rounded-xl border border-blue-200 text-xs flex items-center justify-center gap-1 transition cursor-pointer">✏️ تعديل</button>
+                                <button type="button" onclick="confirmDeleteTransaction('${escapeHtml(tx.id)}')" class="w-full h-9 px-2 bg-red-100 hover:bg-red-200 text-red-900 font-extrabold rounded-xl border border-red-200 text-xs flex items-center justify-center gap-1 transition cursor-pointer">🗑️ حذف</button>
                             </div>
                         ` : ''}
                     </div>
                 `;
             }).join('');
+        }
+
+        function confirmDeleteTransaction(txId) {
+            if (!hasModeratorPermissions()) {
+                showToast('حذف المساهمات متاح للمشرفين فقط', 'error');
+                return;
+            }
+            const tx = (appState.transactions || []).find(t => t.id === txId);
+            if (!tx) {
+                showToast('لم يتم العثور على هذه العملية', 'error');
+                return;
+            }
+            const label = tx.donorName || 'العملية';
+            openConfirmModal(
+                'حذف المساهمة نهائياً',
+                `هل أنت متأكد من حذف (${label}) بقيمة (${formatMoney(tx.amount)} د.ل)؟ سيتم إعادة احتساب الأرصدة ومزامنة الحذف على جميع المتصفحات.`,
+                async () => {
+                    markRecordAsDeleted(txId);
+                    appState.transactions = (appState.transactions || []).filter(t => t.id !== txId);
+                    recalculateCaseTotalsFromTransactions();
+                    logAdminAction('حذف مساهمة / عملية', `حذف (${label}) بقيمة (${formatMoney(tx.amount)} د.ل) من السجل`);
+                    renderAll();
+                    await Promise.all([
+                        removePendingContributionFromFirebase(txId),
+                        saveStateToCloud(true)
+                    ]);
+                    showToast('✓ تم حذف المساهمة ومزامنة التحديث فوراً على جميع المتصفحات', 'success');
+                }
+            );
         }
 
         async function toggleFeaturedDonor(txId) {
