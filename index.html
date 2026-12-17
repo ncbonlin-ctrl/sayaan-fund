@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1190,6 +1191,14 @@
             <!-- نموذج إضافة ملاحظة جديدة -->
             <form id="caseNotesModalForm" onsubmit="submitCaseNoteFromModal(event)" class="bg-white p-3.5 border-t border-emerald-200 space-y-2 shrink-0">
                 <input id="caseNotesModalCaseId" type="hidden">
+                <input id="caseNotesReplyToId" type="hidden">
+                <div id="caseNotesReplyPreviewBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                    <div class="min-w-0 truncate">
+                        <span class="font-black text-amber-900">↩️ رد على <span id="caseNotesReplyAuthor">---</span>:</span>
+                        <span id="caseNotesReplyText" class="text-gray-700 font-semibold"></span>
+                    </div>
+                    <button type="button" onclick="cancelCaseNoteReply()" class="text-red-700 font-black px-1.5 cursor-pointer shrink-0">✕</button>
+                </div>
                 <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 text-[11px] font-extrabold text-[#114b29]">
                     <span>👤 اسمك في الدردشة الجماعية:</span>
                     <span id="caseNotesCurrentAliasBadge" class="bg-[#114b29] text-[#f59e0b] px-2.5 py-0.5 rounded-lg font-black">زائر_100</span>
@@ -1404,7 +1413,7 @@
         const GH_CFG_KEY = 'sayaan_github_cfg_v1';
         const CLD_CFG_KEY = 'sayaan_cloudinary_cfg_v1';
         const ADMIN_CHAT_LAST_SEEN_KEY = 'sayaan_admin_chat_seen_v1';
-
+        const CASE_NOTES_SEEN_KEY = 'sayaan_notes_seen_v1';
         const DEFAULT_FIREBASE_URL = 'https://alsian-10b23-default-rtdb.firebaseio.com';
         const DEFAULT_FIREBASE_API_KEY = 'AIzaSyDlLolQZ2O_ZQsnzEmyBL2zxBMYiG5PwKM';
         const DEFAULT_CLOUDINARY = {
@@ -2109,12 +2118,12 @@
                     const cloudCasesSignature = JSON.stringify(effectiveCloudCases.map(c => ({
                         id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
                         votesYes: c.votesYes, votesNo: c.votesNo,
-                        commentsSig: (c.comments || []).map(x => x.id || x.text).join(',')
+                        commentsSig: (c.comments || []).map(x => `${x.id || x.text}:${(Array.isArray(x.likedBy) ? x.likedBy.join('.') : '')}`).join(',')
                     })));
                     const localCasesSignature = JSON.stringify((appState.cases || []).map(c => ({
                         id: c.id, title: c.title, targetAmount: c.targetAmount, collectedAmount: c.collectedAmount,
                         votesYes: c.votesYes, votesNo: c.votesNo,
-                        commentsSig: (c.comments || []).map(x => x.id || x.text).join(',')
+                        commentsSig: (c.comments || []).map(x => `${x.id || x.text}:${(Array.isArray(x.likedBy) ? x.likedBy.join('.') : '')}`).join(',')
                     })));
                     const hasDifferentCases = cloudCasesSignature !== localCasesSignature;
                     const hasDifferentBlocked = Array.isArray(cloudData.blockedVisitors) &&
@@ -4048,9 +4057,15 @@
                         <div class="pt-1">
                             ${!isCompleted ? `
                                 <div class="flex flex-col gap-2.5">
-                                    <button type="button" onclick="openCaseNotesModal('${c.id}')" class="w-full h-12 bg-white hover:bg-emerald-50 active:scale-[0.99] text-[#114b29] font-black rounded-2xl shadow-sm border-2 border-[#114b29] text-base sm:text-lg flex items-center justify-center gap-2 transition cursor-pointer">
+                                    <button type="button" onclick="openCaseNotesModal('${c.id}')" class="relative w-full h-12 bg-white hover:bg-emerald-50 active:scale-[0.99] text-[#114b29] font-black rounded-2xl shadow-sm border-2 border-[#114b29] text-base sm:text-lg flex items-center justify-center gap-2 transition cursor-pointer">
                                         <span>💬</span>
                                         <span>الملاحظات${commentsCount > 0 ? ` (${commentsCount})` : ''}</span>
+                                        ${(() => {
+                                            const unseenCount = getCaseNotesUnseenCount(c);
+                                            return unseenCount > 0
+                                                ? `<span class="bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full border border-white animate-pulse">جديد ${unseenCount}</span>`
+                                                : '';
+                                        })()}
                                     </button>
                                     <button type="button" onclick="openDonateModal('case', '${c.id}')" class="w-full h-11 bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-md border border-[#d4af37]/60 text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                                         <span class="w-5 h-5 rounded-full bg-[#f59e0b]/20 border border-[#f59e0b]/60 text-[#f59e0b] font-black flex items-center justify-center text-sm leading-none">+</span>
@@ -4622,73 +4637,90 @@
                     (appState.cases || []).map(c => `<option value="case:${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
                 targetSelect.value = tx.targetType === 'case' ? `case:${tx.targetId}` : 'general';
             }
+            const methodSelect = document.getElementById('adminEditTxPaymentMethod');
+            if (methodSelect) {
+                methodSelect.value = tx.paymentMethod || 'المصرف (تحويل مصرفي)';
+            }
+            const phoneInput = document.getElementById('adminEditTxPhone');
+            if (phoneInput) phoneInput.value = tx.senderPhone || '';
+            const isFund = Boolean(tx.isFundDisbursement || tx.targetType === 'fund_disbursement');
+            const fundFlag = document.getElementById('adminEditIsFundFlag');
+            if (fundFlag) fundFlag.value = isFund ? '1' : '0';
+            document.getElementById('adminEditFundBanner')?.classList.toggle('hidden', !isFund);
+            document.getElementById('adminEditTxNameBox')?.classList.toggle('hidden', isFund);
+            document.getElementById('adminEditTxBranchBox')?.classList.toggle('hidden', isFund);
+            document.getElementById('adminEditTxMethodBox')?.classList.toggle('hidden', isFund);
+            document.getElementById('adminEditTxReceiptBox')?.classList.toggle('hidden', isFund);
             openModal('adminEditTxModal');
         }
 
-        async function saveAdminTxEdit(e) {
-            e.preventDefault();
-            if (!hasModeratorPermissions()) return;
-            const txId = document.getElementById('adminEditTxId').value;
-            const tx = (appState.transactions || []).find(t => t.id === txId);
-            if (!tx) return;
-            tx.donorName = document.getElementById('adminEditTxName').value.trim();
-            tx.branch = document.getElementById('adminEditTxBranch').value;
-            tx.amount = Number(document.getElementById('adminEditTxAmount').value);
-            tx.note = document.getElementById('adminEditTxNote').value.trim();
-            const targetVal = document.getElementById('adminEditTxTarget')?.value || 'general';
-            if (targetVal.startsWith('case:')) {
-                const cId = targetVal.slice(5);
-                const c = appState.cases.find(x => x.id === cId);
-                tx.targetType = tx.isFundDisbursement ? 'fund_disbursement' : 'case';
-                tx.targetId = cId;
-                tx.targetTitle = c ? c.title : tx.targetTitle;
-            } else {
-                tx.targetType = 'general';
-                tx.targetId = 'general';
-                tx.targetTitle = 'مساهمة عامة لصندوق التكافل الاجتماعي';
-            }
-            recalculateCaseTotalsFromTransactions();
-            logAdminAction('تعديل عملية مالية', `تعديل بيانات (${tx.donorName}) إلى (${formatMoney(tx.amount)} د.ل)`);
-            closeModal('adminEditTxModal');
-            renderAll();
-            await saveStateToCloud(true);
-            showToast('✓ تم حفظ التعديل ومزامنته على جميع المتصفحات', 'success');
+        function getCaseNotesSeenMap() {
+            try {
+                const raw = safeStorageGet(CASE_NOTES_SEEN_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (_) { return {}; }
         }
 
-        function confirmDeleteTransaction(txId) {
-            if (!hasModeratorPermissions()) return;
-            const tx = (appState.transactions || []).find(t => t.id === txId);
-            if (!tx) return;
-            openConfirmModal(
-                'حذف العملية المالية',
-                `هل أنت متأكد من حذف عملية (${tx.donorName}) بقيمة (${formatMoney(tx.amount)} د.ل)؟`,
-                async () => {
-                    markRecordAsDeleted(txId);
-                    appState.transactions = appState.transactions.filter(t => t.id !== txId);
-                    recalculateCaseTotalsFromTransactions();
-                    logAdminAction('حذف عملية مالية', `حذف عملية (${tx.donorName}) بقيمة (${formatMoney(tx.amount)} د.ل)`);
-                    renderAll();
-                    await saveStateToCloud(true);
-                    showToast('تم حذف العملية ومزامنة الرصيد', 'info');
-                }
-            );
+        function markCaseNotesAsSeen(caseId) {
+            if (!caseId) return;
+            const c = appState.cases.find(x => x.id === caseId);
+            const latestTs = (c && Array.isArray(c.comments))
+                ? c.comments.reduce((max, cm) => Math.max(max, Number(cm.createdAt) || 0), Date.now())
+                : Date.now();
+            const map = getCaseNotesSeenMap();
+            map[caseId] = latestTs;
+            safeStorageSet(CASE_NOTES_SEEN_KEY, JSON.stringify(map));
+        }
+
+        function getCaseNotesUnseenCount(caseObj) {
+            if (!caseObj || !Array.isArray(caseObj.comments) || caseObj.comments.length === 0) return 0;
+            if (activeNotesModalCaseId === caseObj.id) return 0;
+            const map = getCaseNotesSeenMap();
+            const lastSeen = Number(map[caseObj.id] || 0);
+            const myVid = getVisitorDeviceId();
+            return caseObj.comments.filter(cm =>
+                (Number(cm.createdAt) || 0) > lastSeen && cm.visitorId !== myVid
+            ).length;
         }
 
         function openCaseNotesModal(caseId) {
             const c = appState.cases.find(x => x.id === caseId);
             if (!c) return;
             activeNotesModalCaseId = caseId;
+            cancelCaseNoteReply();
+            markCaseNotesAsSeen(caseId);
             document.getElementById('caseNotesModalCaseId').value = caseId;
             document.getElementById('caseNotesModalSubtitle').textContent = `الحالة: ${c.title}`;
             const aliasEl = document.getElementById('caseNotesCurrentAliasBadge');
             if (aliasEl) aliasEl.textContent = getVisitorShortAlias();
             renderCaseNotesModalContent(caseId);
+            renderCases();
             openModal('caseNotesModal');
         }
 
         function closeCaseNotesModal() {
+            if (activeNotesModalCaseId) markCaseNotesAsSeen(activeNotesModalCaseId);
             activeNotesModalCaseId = null;
+            cancelCaseNoteReply();
             closeModal('caseNotesModal');
+            renderCases();
+        }
+
+        function startReplyToCaseNote(caseId, noteId) {
+            const c = appState.cases.find(x => x.id === caseId);
+            const cm = c && Array.isArray(c.comments) ? c.comments.find(x => x.id === noteId) : null;
+            if (!cm) return;
+            document.getElementById('caseNotesReplyToId').value = noteId;
+            document.getElementById('caseNotesReplyAuthor').textContent = cm.author || 'زائر';
+            document.getElementById('caseNotesReplyText').textContent = String(cm.text || '').slice(0, 60);
+            document.getElementById('caseNotesReplyPreviewBox')?.classList.remove('hidden');
+            document.getElementById('caseNotesModalText')?.focus();
+        }
+
+        function cancelCaseNoteReply() {
+            const idInput = document.getElementById('caseNotesReplyToId');
+            if (idInput) idInput.value = '';
+            document.getElementById('caseNotesReplyPreviewBox')?.classList.add('hidden');
         }
 
         function handleModalCaseNoteInput(el) {
@@ -4718,7 +4750,17 @@
                         </div>
                     </div>
                     <p class="text-xs font-bold text-gray-800 leading-relaxed">${escapeHtml(cm.text || '')}</p>
-                    <div class="pt-1 flex items-center justify-end">
+                    ${cm.replyTo && cm.replyTo.text ? `
+                        <div class="bg-amber-50/90 border-r-4 border-[#d4af37] rounded-lg px-2.5 py-1 text-[11px] text-gray-700">
+                            <span class="font-black text-[#114b29]">↩️ رد على ${escapeHtml(cm.replyTo.author || 'زائر')}:</span>
+                            <span class="font-semibold">${escapeHtml(cm.replyTo.text)}</span>
+                        </div>
+                    ` : ''}
+                    <div class="pt-1 flex items-center justify-between gap-2">
+                        <button type="button" onclick="startReplyToCaseNote('${escapeHtml(caseId)}','${escapeHtml(cm.id || '')}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gray-100 hover:bg-amber-100 text-[#114b29] border border-gray-200 transition cursor-pointer">
+                            <span>↩️</span>
+                            <span>رد</span>
+                        </button>
                         ${(() => {
                             const vid = getVisitorDeviceId();
                             const likedBy = Array.isArray(cm.likedBy) ? cm.likedBy : [];
@@ -4773,8 +4815,12 @@
             const caseId = document.getElementById('caseNotesModalCaseId').value;
             const input = document.getElementById('caseNotesModalText');
             const text = String(input?.value || '').trim();
+            const replyToId = document.getElementById('caseNotesReplyToId')?.value || '';
             const c = appState.cases.find(x => x.id === caseId);
             if (!c || !text) return;
+            const repliedNote = replyToId && Array.isArray(c.comments)
+                ? c.comments.find(x => x.id === replyToId)
+                : null;
             const noteObj = {
                 id: 'note_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
                 type: 'chat_note',
@@ -4782,11 +4828,19 @@
                 author: getVisitorShortAlias(),
                 visitorId: getVisitorDeviceId(),
                 text,
+                likedBy: [],
+                replyTo: repliedNote ? {
+                    id: repliedNote.id,
+                    author: repliedNote.author || 'زائر',
+                    text: String(repliedNote.text || '').slice(0, 80)
+                } : null,
                 time: getFormattedNow(),
                 createdAt: Date.now()
             };
             if (!Array.isArray(c.comments)) c.comments = [];
             c.comments.push(noteObj);
+            cancelCaseNoteReply();
+            markCaseNotesAsSeen(caseId);
             if (input) input.value = '';
             handleModalCaseNoteInput(input);
             renderCaseNotesModalContent(caseId);
