@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -108,6 +109,37 @@
         .ledger-item-frame:hover {
             border-color: #d4af37;
             box-shadow: 0 10px 24px -5px rgba(17, 75, 41, 0.14), 0 0 18px rgba(212, 175, 55, 0.22);
+        }
+
+        .ledger-theme-emerald {
+            background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+            border: 2px solid #10b981;
+            box-shadow: 0 6px 18px -5px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .ledger-theme-sky {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+            border: 2px solid #0ea5e9;
+            box-shadow: 0 6px 18px -5px rgba(14, 165, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .ledger-theme-purple {
+            background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%);
+            border: 2px solid #a855f7;
+            box-shadow: 0 6px 18px -5px rgba(168, 85, 247, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .ledger-theme-rose {
+            background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);
+            border: 2px solid #f43f5e;
+            box-shadow: 0 6px 18px -5px rgba(244, 63, 94, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .ledger-theme-amber {
+            background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+            border: 2px solid #f59e0b;
+            box-shadow: 0 6px 18px -5px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+        .ledger-theme-teal {
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%);
+            border: 2px solid #14b8a6;
+            box-shadow: 0 6px 18px -5px rgba(20, 184, 166, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         }
 
         @keyframes vipBadgeGlow {
@@ -498,14 +530,14 @@
 
         <!-- قسم الحالات المطروحة للتصويت والتغطية -->
         <section class="space-y-4">
-            <div class="flex items-center justify-between gap-2 bg-white/90 px-4 py-3 rounded-2xl border border-emerald-200 shadow-2xs">
+            <div class="flex flex-col gap-3 bg-white/90 px-4 py-3.5 rounded-2xl border border-emerald-200 shadow-2xs">
                 <div class="flex items-center gap-2.5">
                     <span class="w-3 h-7 rounded-full bg-[#f59e0b]"></span>
-                    <h2 class="text-lg sm:text-xl lg:text-2xl font-black text-[#0d3b20] tracking-tight">الحالات المطروحة للتصويت والتكافل</h2>
+                    <h2 class="text-lg sm:text-xl lg:text-2xl font-black text-[#0d3b20] tracking-tight">الحالات المطروحة للتكافل</h2>
                 </div>
-                <button id="addCaseBtn" type="button" onclick="openCaseModal()" class="hidden h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-bold px-4 rounded-xl text-xs sm:text-sm shadow flex items-center gap-1.5 transition cursor-pointer">
-                    <span>+</span>
-                    <span>إضافة حالة</span>
+                <button id="addCaseBtn" type="button" onclick="openCaseModal()" class="hidden w-full h-14 px-5 bg-gradient-to-l from-[#0f5132] via-[#157347] to-[#0b351d] hover:brightness-110 active:scale-[0.98] text-white font-black rounded-2xl shadow-lg shadow-emerald-950/25 border-2 border-[#f59e0b] text-sm sm:text-base flex items-center justify-between gap-3 transition cursor-pointer">
+                    <span class="w-8 h-8 rounded-full bg-[#f59e0b] text-[#0b351d] border-2 border-amber-200 shadow-md font-black flex items-center justify-center text-xl leading-none shrink-0">+</span>
+                    <span class="flex-1 text-center tracking-wide">إضافة حالة</span>
                 </button>
             </div>
 
@@ -3928,6 +3960,44 @@
             return frames[index % frames.length];
         }
 
+        function getCaseThemeColors(index, isCompleted) {
+            if (isCompleted) {
+                return {
+                    badge: 'bg-emerald-100/95 border-emerald-400 text-emerald-950',
+                    innerBox: 'bg-emerald-50/75 border-emerald-300',
+                    title: 'bg-emerald-100/90 border-emerald-400 text-emerald-950'
+                };
+            }
+            const themes = [
+                {
+                    badge: 'bg-amber-100/95 border-amber-400 text-amber-950',
+                    innerBox: 'bg-amber-50/75 border-amber-300',
+                    title: 'bg-amber-100/90 border-amber-400 text-amber-950'
+                },
+                {
+                    badge: 'bg-sky-100/95 border-sky-400 text-sky-950',
+                    innerBox: 'bg-sky-50/75 border-sky-300',
+                    title: 'bg-sky-100/90 border-sky-400 text-sky-950'
+                },
+                {
+                    badge: 'bg-purple-100/95 border-purple-400 text-purple-950',
+                    innerBox: 'bg-purple-50/75 border-purple-300',
+                    title: 'bg-purple-100/90 border-purple-400 text-purple-950'
+                },
+                {
+                    badge: 'bg-rose-100/95 border-rose-400 text-rose-950',
+                    innerBox: 'bg-rose-50/75 border-rose-300',
+                    title: 'bg-rose-100/90 border-rose-400 text-rose-950'
+                },
+                {
+                    badge: 'bg-teal-100/95 border-teal-400 text-teal-950',
+                    innerBox: 'bg-teal-50/75 border-teal-300',
+                    title: 'bg-teal-100/90 border-teal-400 text-teal-950'
+                }
+            ];
+            return themes[index % themes.length];
+        }
+
         function renderCases() {
             const container = document.getElementById('casesContainer');
             const loadMoreWrap = document.getElementById('casesLoadMoreWrap');
@@ -3985,6 +4055,7 @@
                 const pct = Math.min(100, Math.round((collected / target) * 100));
                 const isCompleted = collected >= target;
                 const frameClass = getCaseFrameClass(idx, isCompleted);
+                const themeColors = getCaseThemeColors(idx, isCompleted);
                 const commentsCount = Array.isArray(c.comments) ? c.comments.length : 0;
                 const caseDonors = allTransactions.filter(tx =>
                     tx &&
@@ -3997,17 +4068,17 @@
                     <article class="${frameClass} rounded-3xl p-5 sm:p-6 transition flex flex-col justify-between gap-4">
                         <div class="space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-sm sm:text-base font-black px-3.5 py-1.5 rounded-full ${c.category === 'حالة أورام' ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-amber-100 text-amber-950 border border-amber-300'}">
+                                <span class="text-sm sm:text-base font-black px-3.5 py-1.5 rounded-full border ${themeColors.badge}">
                                     ${escapeHtml(c.category)}
                                 </span>
-                                <span class="text-sm sm:text-base font-black px-3.5 py-1.5 rounded-full ${isCompleted ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-amber-50 text-amber-950 border border-amber-300'}">
+                                <span class="text-sm sm:text-base font-black px-3.5 py-1.5 rounded-full ${isCompleted ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-white/90 text-amber-950 border border-amber-300'}">
                                     ${isCompleted ? '✓ مكتملة التغطية' : 'قيد التغطية'}
                                 </span>
                             </div>
 
-                            <h3 class="text-lg sm:text-xl font-black text-center text-[#0d3b20] leading-snug bg-emerald-50/80 border-2 border-emerald-200 px-3 py-2 rounded-2xl">${escapeHtml(c.title)}</h3>
+                            <h3 class="text-lg sm:text-xl font-black text-center leading-snug border-2 px-3 py-2 rounded-2xl shadow-2xs ${themeColors.title}">${escapeHtml(c.title)}</h3>
 
-                            <button type="button" onclick="openCaseDonorsModal('${c.id}')" class="w-full h-11 bg-gradient-to-l from-amber-50 via-amber-100/90 to-emerald-50 hover:brightness-95 active:scale-[0.99] text-[#0d3b20] font-black rounded-2xl border-2 border-[#d4af37] shadow-2xs text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                            <button type="button" onclick="openCaseDonorsModal('${c.id}')" class="w-full h-11 bg-white/85 hover:bg-white active:scale-[0.99] text-[#0d3b20] font-black rounded-2xl border-2 border-[#d4af37] shadow-2xs text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                                 <span>🤝</span>
                                 <span>سجل المساهمين لهذه الحالة</span>
                                 <span class="bg-[#114b29] text-[#f59e0b] px-2.5 py-0.5 rounded-full text-xs font-black">${caseDonors.length}</span>
@@ -4015,8 +4086,8 @@
 
                             <p class="text-[18px] sm:text-[19px] font-bold text-slate-900 leading-relaxed">${escapeHtml(c.description)}</p>
 
-                            <div class="bg-[#f8faf9] rounded-2xl p-3.5 border border-gray-200 space-y-2">
-                                <div class="flex items-center justify-between text-sm font-extrabold">
+                            <div class="${themeColors.innerBox} rounded-2xl p-3.5 border space-y-2">
+                                <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold whitespace-nowrap">
                                     <span class="text-slate-800">المطلوب: <strong class="text-slate-950">${formatMoney(target)} د.ل</strong></span>
                                     <span class="text-emerald-900">المغطى: <strong>${formatMoney(collected)} د.ل</strong></span>
                                 </div>
@@ -4062,9 +4133,9 @@
                                                 : '';
                                         })()}
                                     </button>
-                                    <button type="button" onclick="openDonateModal('case', '${c.id}')" class="w-full h-11 bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white font-extrabold rounded-2xl shadow-md border border-[#d4af37]/60 text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-                                        <span class="w-5 h-5 rounded-full bg-[#f59e0b]/20 border border-[#f59e0b]/60 text-[#f59e0b] font-black flex items-center justify-center text-sm leading-none">+</span>
-                                        <span>ساهم في تغطية هذه الحالة</span>
+                                    <button type="button" onclick="openDonateModal('case', '${c.id}')" class="w-full h-14 px-5 bg-gradient-to-l from-[#0f5132] via-[#157347] to-[#0b351d] hover:brightness-110 active:scale-[0.98] text-white font-black rounded-2xl shadow-lg shadow-emerald-950/25 border-2 border-[#f59e0b] text-sm sm:text-base flex items-center justify-between gap-3 transition cursor-pointer">
+                                        <span class="w-8 h-8 rounded-full bg-[#f59e0b] text-[#0b351d] border-2 border-amber-200 shadow-md font-black flex items-center justify-center text-xl leading-none shrink-0">+</span>
+                                        <span class="flex-1 text-center tracking-wide">ساهم في تغطية هذه الحالة</span>
                                     </button>
                                 </div>
                             ` : `
@@ -4399,15 +4470,23 @@
             }
 
             const visible = filtered.slice(0, ledgerVisibleLimit);
-            list.innerHTML = visible.map(tx => {
+            const ledgerThemes = [
+                'ledger-theme-emerald',
+                'ledger-theme-sky',
+                'ledger-theme-purple',
+                'ledger-theme-rose',
+                'ledger-theme-amber',
+                'ledger-theme-teal'
+            ];
+            list.innerHTML = visible.map((tx, idx) => {
                 const isMod = hasModeratorPermissions();
                 const isDisburse = tx.isFundDisbursement === true || tx.targetType === 'fund_disbursement';
                 const isFeatured = Boolean(tx.isFeaturedDonor);
                 const cardClass = isDisburse
                     ? 'fund-disburse-card'
-                    : (isFeatured ? 'vip-donor-card' : 'ledger-item-frame');
+                    : (isFeatured ? 'vip-donor-card' : ledgerThemes[idx % ledgerThemes.length]);
                 return `
-                    <div class="bg-white rounded-2xl p-4 ${cardClass} space-y-2">
+                    <div class="rounded-2xl p-4 ${cardClass} space-y-2 transition hover:-translate-y-0.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
