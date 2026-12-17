@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -2059,7 +2060,20 @@
                             if (!cm || !cm.text) return;
                             const key = cm.id || `${cm.author || ''}|${cm.text}|${cm.time || ''}`;
                             if (cm.id && deletedSet.has(cm.id)) return;
-                            if (!byId.has(key)) byId.set(key, cm);
+                            if (!byId.has(key)) {
+                                byId.set(key, {
+                                    ...cm,
+                                    likedBy: Array.isArray(cm.likedBy) ? Array.from(new Set(cm.likedBy)) : []
+                                });
+                            } else {
+                                // دمج الإعجابات (likedBy) من جميع المصادر السحابية والمحلية
+                                const existing = byId.get(key);
+                                const mergedLikes = Array.from(new Set([
+                                    ...(Array.isArray(existing.likedBy) ? existing.likedBy : []),
+                                    ...(Array.isArray(cm.likedBy) ? cm.likedBy : [])
+                                ]));
+                                byId.set(key, { ...existing, likedBy: mergedLikes });
+                            }
                         });
                         const mergedComments = Array.from(byId.values()).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
                         return { ...c, comments: mergedComments };
