@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -339,17 +340,21 @@
 
             <!-- زر بارز لفتح سجل رقابة وحركات المشرفين اليومية -->
             <div class="max-w-4xl mx-auto">
-                <button type="button" onclick="openAuditLogModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex items-center justify-between gap-3 transition cursor-pointer group">
-                    <div class="flex items-center gap-3 sm:gap-4 text-right">
+                <button type="button" onclick="openAuditLogModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition cursor-pointer group text-center sm:text-right">
+                    <div class="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                         <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0b351d] border-2 border-[#d4af37] flex items-center justify-center text-2xl shrink-0 shadow-inner group-hover:scale-105 transition">
                             🛡️
                         </div>
-                        <div>
-                            <h3 class="text-base sm:text-xl font-black text-white tracking-tight">سجل رقابة وحركات المشرفين اليومية</h3>
-                            <p class="text-xs sm:text-sm font-bold text-[#f59e0b] mt-0.5">اضغط هنا لاستعراض جميع حركات المشرفين وتوقيتها بالتفصيل</p>
+                        <div class="space-y-2 w-full sm:w-auto">
+                            <h3 class="text-base sm:text-xl font-black text-white tracking-tight leading-snug">سجل رقابة وحركات المشرفين اليومية</h3>
+                            <div class="flex sm:hidden items-center justify-center gap-2 py-0.5">
+                                <span class="audit-log-badge-sync bg-[#f59e0b] text-[#0b351d] text-xs font-black px-3.5 py-1 rounded-full shadow">0 حركة</span>
+                                <span class="w-8 h-8 rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-white font-black text-sm">←</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-[#f59e0b]/95 leading-relaxed">اضغط هنا لاستعراض جميع حركات المشرفين وتوقيتها بالتفصيل</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="hidden sm:flex items-center gap-2 shrink-0">
                         <span id="auditLogCountBadge" class="bg-[#f59e0b] text-[#0b351d] text-xs sm:text-sm font-black px-3 py-1.5 rounded-full shadow">0 حركة</span>
                         <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white font-black text-base group-hover:-translate-x-1 transition">←</span>
                     </div>
@@ -358,17 +363,21 @@
 
             <!-- زر بارز لفتح كشف الحساب المالي الشهري للصندوق -->
             <div class="max-w-4xl mx-auto">
-                <button type="button" onclick="openStatementModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex items-center justify-between gap-3 transition cursor-pointer group">
-                    <div class="flex items-center gap-3 sm:gap-4 text-right">
+                <button type="button" onclick="openStatementModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition cursor-pointer group text-center sm:text-right">
+                    <div class="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                         <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0b351d] border-2 border-[#d4af37] flex items-center justify-center text-2xl shrink-0 shadow-inner group-hover:scale-105 transition">
                             📊
                         </div>
-                        <div>
-                            <h3 class="text-base sm:text-xl font-black text-white tracking-tight">كشف الحساب المالي الشهري للصندوق</h3>
-                            <p class="text-xs sm:text-sm font-bold text-[#f59e0b] mt-0.5">اضغط هنا لاستعراض الأرصدة والحركات المالية التفصيلية والطباعة</p>
+                        <div class="space-y-2 w-full sm:w-auto">
+                            <h3 class="text-base sm:text-xl font-black text-white tracking-tight leading-snug">كشف الحساب المالي الشهري للصندوق</h3>
+                            <div class="flex sm:hidden items-center justify-center gap-2 py-0.5">
+                                <span class="bg-[#f59e0b] text-[#0b351d] text-xs font-black px-3.5 py-1 rounded-full shadow">🔒 للإدارة فقط</span>
+                                <span class="w-8 h-8 rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-white font-black text-sm">←</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-[#f59e0b]/95 leading-relaxed">اضغط هنا لاستعراض الأرصدة والحركات المالية التفصيلية والطباعة</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="hidden sm:flex items-center gap-2 shrink-0">
                         <span id="statementSummaryBadge" class="bg-[#f59e0b] text-[#0b351d] text-xs sm:text-sm font-black px-3 py-1.5 rounded-full shadow">🔒 للإدارة فقط</span>
                         <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white font-black text-base group-hover:-translate-x-1 transition">←</span>
                     </div>
@@ -519,17 +528,21 @@
 
         <!-- زر بارز ومميز لفتح سجل المساهمات والعمليات المعتمدة -->
         <section class="pt-1">
-            <button type="button" onclick="openLedgerModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex items-center justify-between gap-3 transition cursor-pointer group">
-                <div class="flex items-center gap-3 sm:gap-4 text-right">
+            <button type="button" onclick="openLedgerModal()" class="w-full bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] hover:brightness-110 active:scale-[0.99] text-white rounded-3xl p-4 sm:p-5 border-2 border-[#d4af37] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition cursor-pointer group text-center sm:text-right">
+                <div class="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
                     <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0b351d] border-2 border-[#d4af37] flex items-center justify-center text-2xl shrink-0 shadow-inner group-hover:scale-105 transition">
                         📜
                     </div>
-                    <div>
-                        <h2 class="text-base sm:text-xl font-black text-white tracking-tight">سجل المساهمات والعمليات المعتمدة</h2>
-                        <p class="text-xs sm:text-sm font-bold text-[#f59e0b] mt-0.5">اضغط هنا لاستعراض جميع المساهمات والبحث والتصفية</p>
+                    <div class="space-y-2 w-full sm:w-auto">
+                        <h2 class="text-base sm:text-xl font-black text-white tracking-tight leading-snug">سجل المساهمات والعمليات المعتمدة</h2>
+                        <div class="flex sm:hidden items-center justify-center gap-2 py-0.5">
+                            <span class="ledger-count-badge-sync bg-[#f59e0b] text-[#0b351d] text-xs font-black px-3.5 py-1 rounded-full shadow">0 عملية</span>
+                            <span class="w-8 h-8 rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-white font-black text-sm">←</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-[#f59e0b]/95 leading-relaxed">اضغط هنا لاستعراض جميع المساهمات والبحث والتصفية</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="hidden sm:flex items-center gap-2 shrink-0">
                     <span id="ledgerCountLabel" class="bg-[#f59e0b] text-[#0b351d] text-xs sm:text-sm font-black px-3 py-1.5 rounded-full shadow">0 عملية</span>
                     <span class="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white font-black text-base group-hover:-translate-x-1 transition">←</span>
                 </div>
@@ -2605,6 +2618,9 @@
             if (badge) {
                 badge.textContent = badgeText;
             }
+            document.querySelectorAll('.audit-log-badge-sync').forEach(el => {
+                el.textContent = badgeText;
+            });
             if (modalBadge) {
                 modalBadge.textContent = badgeText;
             }
@@ -4335,6 +4351,9 @@
             const allTxs = Array.isArray(appState.transactions) ? appState.transactions : [];
             const countText = `${allTxs.length} ${allTxs.length === 1 ? 'عملية' : 'عمليات'}`;
             if (badge) badge.textContent = countText;
+            document.querySelectorAll('.ledger-count-badge-sync').forEach(el => {
+                el.textContent = countText;
+            });
             if (modalBadge) modalBadge.textContent = countText;
             if (!list) return;
 
