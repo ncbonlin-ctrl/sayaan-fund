@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4662,7 +4663,7 @@
             if (targetSelect) {
                 targetSelect.innerHTML = `<option value="general">الصندوق العام</option>` +
                     (appState.cases || []).map(c => `<option value="case:${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('');
-                targetSelect.value = tx.targetType === 'case' ? `case:${tx.targetId}` : 'general';
+                targetSelect.value = (tx.targetType === 'case' || tx.targetType === 'fund_disbursement' || tx.isFundDisbursement) ? `case:${tx.targetId}` : 'general';
             }
             const methodSelect = document.getElementById('adminEditTxPaymentMethod');
             if (methodSelect) {
@@ -4673,6 +4674,13 @@
             const isFund = Boolean(tx.isFundDisbursement || tx.targetType === 'fund_disbursement');
             const fundFlag = document.getElementById('adminEditIsFundFlag');
             if (fundFlag) fundFlag.value = isFund ? '1' : '0';
+
+            // إزالة خاصية required من الحقول المخفية عند تعديل عملية صرف من الصندوق حتى لا يتعطل زر الحفظ
+            const nameInput = document.getElementById('adminEditTxName');
+            const branchSelect = document.getElementById('adminEditTxBranch');
+            if (nameInput) nameInput.required = !isFund;
+            if (branchSelect) branchSelect.required = !isFund;
+
             document.getElementById('adminEditFundBanner')?.classList.toggle('hidden', !isFund);
             document.getElementById('adminEditTxNameBox')?.classList.toggle('hidden', isFund);
             document.getElementById('adminEditTxBranchBox')?.classList.toggle('hidden', isFund);
@@ -5114,15 +5122,16 @@
                 isFundDisbursement: true
             });
 
+            recalculateCaseTotalsFromTransactions();
             logAdminAction(
                 'صرف من رصيد الصندوق',
                 `صرف مبلغ (${formatMoney(amount)} د.ل) من الصندوق العام لصالح الحالة (${c.title})`
             );
 
             closeModal('disburseFromFundModal');
-            await saveStateToCloud(true);
             renderAll();
-            showToast(`✓ تم صرف ${formatMoney(amount)} د.ل من الصندوق لصالح الحالة`, 'success');
+            await saveStateToCloud(true);
+            showToast(`✓ تم صرف ${formatMoney(amount)} د.ل من الصندوق وخصمها مباشرة من الخزانة`, 'success');
         }
 
         function openEditAccountsModal() {
