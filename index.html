@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -3992,9 +3993,8 @@
                 const caseDonors = allTransactions.filter(tx =>
                     tx &&
                     tx.targetId === c.id &&
-                    !tx.isFundDisbursement &&
-                    tx.targetType !== 'fund_disbursement' &&
-                    !String(tx.donorName || '').includes('صرف من الصندوق')
+                    tx.targetType !== 'surplus_transfer' &&
+                    (tx.targetType === 'case' || tx.targetType === 'fund_disbursement' || tx.isFundDisbursement === true)
                 );
 
                 return `
@@ -4115,9 +4115,8 @@
             const donors = (appState.transactions || []).filter(tx =>
                 tx &&
                 tx.targetId === c.id &&
-                !tx.isFundDisbursement &&
-                tx.targetType !== 'fund_disbursement' &&
-                !String(tx.donorName || '').includes('صرف من الصندوق')
+                tx.targetType !== 'surplus_transfer' &&
+                (tx.targetType === 'case' || tx.targetType === 'fund_disbursement' || tx.isFundDisbursement === true)
             );
 
             if (!listEl) return;
@@ -4125,18 +4124,22 @@
                 listEl.innerHTML = `<div class="text-center py-8 text-xs font-extrabold text-gray-600 bg-white rounded-2xl border border-gray-200">لا توجد مساهمات مسجلة لهذه الحالة حتى الآن.</div>`;
             } else {
                 listEl.innerHTML = donors.map((d, idx) => {
+                    const isDisburse = d.isFundDisbursement === true || d.targetType === 'fund_disbursement' || String(d.donorName || '').includes('صرف من الصندوق');
                     const totalPaid = Number(d.amount) || 0;
                     const surplusAmt = Number(d.surplusAmount) || 0;
                     const netForCase = surplusAmt > 0 ? Math.max(0, totalPaid - surplusAmt) : totalPaid;
-                    const branchTxt = d.branch || 'غير محدد';
-                    const methodTxt = d.paymentMethod || '—';
+                    const branchTxt = isDisburse ? 'خزانة الصندوق العام' : (d.branch || 'غير محدد');
+                    const methodTxt = isDisburse ? 'صرف من رصيد الصندوق' : (d.paymentMethod || '—');
                     return `
-                        <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-2xs flex items-center justify-between gap-2">
+                        <div class="${isDisburse ? 'fund-disburse-card' : 'bg-white border border-emerald-200'} rounded-2xl p-3.5 shadow-2xs flex items-center justify-between gap-2">
                             <div class="space-y-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-xs font-black text-emerald-800">#${idx + 1}</span>
+                                    <span class="text-xs font-black ${isDisburse ? 'text-teal-800' : 'text-emerald-800'}">#${idx + 1}</span>
                                     <span class="text-sm font-black text-[#0d3b20]">${escapeHtml(d.donorName || 'مساهم')}</span>
-                                    <span class="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">${escapeHtml(branchTxt)}</span>
+                                    ${isDisburse
+                                        ? `<span class="fund-disburse-badge text-white text-[10px] font-black px-2 py-0.5 rounded-full">🏛️ صرف من الصندوق العام</span>`
+                                        : `<span class="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">${escapeHtml(branchTxt)}</span>`
+                                    }
                                 </div>
                                 <div class="text-[11px] text-gray-600 font-bold">
                                     <span>${escapeHtml(methodTxt)}</span>
@@ -4145,7 +4148,7 @@
                                 ${surplusAmt > 0 ? `<div class="text-[11px] text-amber-800 font-bold">إجمالي الدفع ${formatMoney(totalPaid)} د.ل (فائض محوّل للصندوق: ${formatMoney(surplusAmt)} د.ل)</div>` : ''}
                             </div>
                             <div class="text-left shrink-0">
-                                <span class="text-sm sm:text-base font-black text-[#114b29]">${formatMoney(netForCase)} د.ل</span>
+                                <span class="text-sm sm:text-base font-black ${isDisburse ? 'text-teal-800' : 'text-[#114b29]'}">${formatMoney(netForCase)} د.ل</span>
                             </div>
                         </div>
                     `;
