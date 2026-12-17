@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4678,7 +4679,120 @@
             document.getElementById('adminEditTxBranchBox')?.classList.toggle('hidden', isFund);
             document.getElementById('adminEditTxMethodBox')?.classList.toggle('hidden', isFund);
             document.getElementById('adminEditTxReceiptBox')?.classList.toggle('hidden', isFund);
+            const removeFlag = document.getElementById('adminEditRemoveReceiptFlag');
+            if (removeFlag) removeFlag.value = '0';
+            const receiptFileInput = document.getElementById('adminEditTxReceiptFile');
+            if (receiptFileInput) receiptFileInput.value = '';
+            const previewBox = document.getElementById('adminEditCurrentReceiptPreview');
+            const previewImg = document.getElementById('adminEditCurrentReceiptImg');
+            if (!isFund && tx.receiptData && previewBox && previewImg) {
+                previewImg.src = tx.receiptData;
+                previewBox.classList.remove('hidden');
+            } else if (previewBox) {
+                previewBox.classList.add('hidden');
+            }
+            if (!isFund) toggleAdminEditPaymentFields();
             openModal('adminEditTxModal');
+        }
+
+        function toggleAdminEditPaymentFields() {
+            const method = document.getElementById('adminEditTxPaymentMethod')?.value || '';
+            const isPhone = method.includes('النقال');
+            document.getElementById('adminEditTxPhoneBox')?.classList.toggle('hidden', !isPhone);
+            document.getElementById('adminEditTxReceiptBox')?.classList.toggle('hidden', isPhone);
+        }
+
+        function handleAdminEditReceiptSelect(input) {
+            const file = input?.files?.[0];
+            const previewBox = document.getElementById('adminEditCurrentReceiptPreview');
+            const previewImg = document.getElementById('adminEditCurrentReceiptImg');
+            const removeFlag = document.getElementById('adminEditRemoveReceiptFlag');
+            if (removeFlag) removeFlag.value = '0';
+            if (!file || !previewBox || !previewImg) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                previewImg.src = ev.target.result;
+                previewBox.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeAdminTxReceiptImage() {
+            const removeFlag = document.getElementById('adminEditRemoveReceiptFlag');
+            if (removeFlag) removeFlag.value = '1';
+            const receiptFileInput = document.getElementById('adminEditTxReceiptFile');
+            if (receiptFileInput) receiptFileInput.value = '';
+            const previewBox = document.getElementById('adminEditCurrentReceiptPreview');
+            const previewImg = document.getElementById('adminEditCurrentReceiptImg');
+            if (previewImg) previewImg.src = '';
+            if (previewBox) previewBox.classList.add('hidden');
+        }
+
+        async function saveAdminTxEdit(e) {
+            e.preventDefault();
+            if (!hasModeratorPermissions()) {
+                showToast('تعديل المساهمات متاح للمشرفين فقط', 'error');
+                return;
+            }
+            const txId = document.getElementById('adminEditTxId')?.value || '';
+            const tx = (appState.transactions || []).find(t => t.id === txId);
+            if (!tx) {
+                showToast('لم يتم العثور على هذه المساهمة', 'error');
+                return;
+            }
+
+            const newAmount = Number(document.getElementById('adminEditTxAmount')?.value);
+            if (!(newAmount > 0)) {
+                showToast('يرجى إدخال قيمة صحيحة أكبر من صفر', 'error');
+                return;
+            }
+
+            const isFund = document.getElementById('adminEditIsFundFlag')?.value === '1';
+            const oldAmount = Number(tx.amount) || 0;
+            const targetVal = document.getElementById('adminEditTxTarget')?.value || 'general';
+            const isCase = targetVal.startsWith('case:');
+            const targetId = isCase ? targetVal.slice(5) : 'general';
+            const targetCase = isCase ? (appState.cases || []).find(c => c.id === targetId) : null;
+
+            tx.amount = newAmount;
+            tx.note = document.getElementById('adminEditTxNote')?.value.trim() || '';
+
+            if (isFund) {
+                tx.targetType = 'fund_disbursement';
+                tx.targetId = targetId;
+                tx.targetTitle = targetCase ? `صرف لحالة: ${targetCase.title}` : 'صرف من الصندوق العام';
+                tx.isFundDisbursement = true;
+            } else {
+                tx.donorName = document.getElementById('adminEditTxName')?.value.trim() || tx.donorName;
+                tx.branch = document.getElementById('adminEditTxBranch')?.value || tx.branch;
+                tx.paymentMethod = document.getElementById('adminEditTxPaymentMethod')?.value || tx.paymentMethod;
+                tx.senderPhone = document.getElementById('adminEditTxPhone')?.value.trim() || '';
+                tx.targetType = isCase ? 'case' : 'general';
+                tx.targetId = targetId;
+                tx.targetTitle = targetCase ? targetCase.title : 'مساهمة عامة لصندوق التكافل الاجتماعي';
+
+                const removeFlag = document.getElementById('adminEditRemoveReceiptFlag')?.value === '1';
+                const newReceiptFile = document.getElementById('adminEditTxReceiptFile')?.files?.[0];
+                if (removeFlag) {
+                    tx.receiptData = null;
+                } else if (newReceiptFile) {
+                    try {
+                        tx.receiptData = await uploadReceiptToCloudinary(newReceiptFile);
+                    } catch (_) {
+                        tx.receiptData = await compressImageToDataUrl(newReceiptFile);
+                    }
+                }
+            }
+
+            recalculateCaseTotalsFromTransactions();
+            logAdminAction(
+                'تعديل سجل مساهمة',
+                `تعديل (${tx.donorName}) من (${formatMoney(oldAmount)} د.ل) إلى (${formatMoney(newAmount)} د.ل)`
+            );
+            closeModal('adminEditTxModal');
+            renderAll();
+            await saveStateToCloud(true);
+            showToast('✓ تم حفظ التعديل وتحديث رصيد الحالة والخزانة ومزامنته فوراً', 'success');
         }
 
         function getCaseNotesSeenMap() {
