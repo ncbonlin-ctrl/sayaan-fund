@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -4122,16 +4123,22 @@
                         <div class="pt-1">
                             ${!isCompleted ? `
                                 <div class="flex flex-col gap-2.5">
-                                    <button type="button" onclick="openCaseNotesModal('${c.id}')" class="relative w-full h-12 bg-white hover:bg-emerald-50 active:scale-[0.99] text-[#114b29] font-black rounded-2xl shadow-sm border-2 border-[#114b29] text-base sm:text-lg flex items-center justify-center gap-2 transition cursor-pointer">
-                                        <span>💬</span>
-                                        <span>الملاحظات${commentsCount > 0 ? ` (${commentsCount})` : ''}</span>
-                                        ${(() => {
-                                            const unseenCount = getCaseNotesUnseenCount(c);
-                                            return unseenCount > 0
-                                                ? `<span class="bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full border border-white animate-pulse">جديد ${unseenCount}</span>`
-                                                : '';
-                                        })()}
-                                    </button>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" onclick="openCaseNotesModal('${c.id}')" class="relative w-full h-12 bg-white hover:bg-emerald-50 active:scale-[0.99] text-[#114b29] font-black rounded-2xl shadow-sm border-2 border-[#114b29] text-sm sm:text-base flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                            <span>💬</span>
+                                            <span>الملاحظات${commentsCount > 0 ? ` (${commentsCount})` : ''}</span>
+                                            ${(() => {
+                                                const unseenCount = getCaseNotesUnseenCount(c);
+                                                return unseenCount > 0
+                                                    ? `<span class="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full border border-white animate-pulse">جديد ${unseenCount}</span>`
+                                                    : '';
+                                            })()}
+                                        </button>
+                                        <button type="button" onclick="shareCase('${c.id}')" class="w-full h-12 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] text-[#0d3b20] font-black rounded-2xl shadow-sm border-2 border-[#d4af37] text-sm sm:text-base flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                            <span>🔗</span>
+                                            <span>مشاركة الحالة</span>
+                                        </button>
+                                    </div>
                                     <button type="button" onclick="openDonateModal('case', '${c.id}')" class="w-full h-14 px-5 bg-gradient-to-l from-[#0f5132] via-[#157347] to-[#0b351d] hover:brightness-110 active:scale-[0.98] text-white font-black rounded-2xl shadow-lg shadow-emerald-950/25 border-2 border-[#f59e0b] text-sm sm:text-base flex items-center justify-between gap-3 transition cursor-pointer">
                                         <span class="w-8 h-8 rounded-full bg-[#f59e0b] text-[#0b351d] border-2 border-amber-200 shadow-md font-black flex items-center justify-center text-xl leading-none shrink-0">+</span>
                                         <span class="flex-1 text-center tracking-wide">ساهم في تغطية هذه الحالة</span>
@@ -5291,6 +5298,28 @@
             try { document.execCommand('copy'); } catch (_) {}
             document.body.removeChild(ta);
             if (cb) cb();
+        }
+
+        function shareCase(caseId) {
+            const c = (appState.cases || []).find(x => x.id === caseId);
+            if (!c) return;
+            const target = Number(c.targetAmount) || 0;
+            const collected = Number(c.collectedAmount) || 0;
+            const remaining = Math.max(0, target - collected);
+            const shareUrl = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(c.id)}`;
+            const shareText = `صندوق التكافل الاجتماعي - قبيلة الصيعان\n${c.category}: ${c.title}\nالمطلوب: ${formatMoney(target)} د.ل | المغطى: ${formatMoney(collected)} د.ل | المتبقي: ${formatMoney(remaining)} د.ل\n${c.description}\nللمساهمة ومتابعة الحالة:\n${shareUrl}`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: `${c.title} - صندوق التكافل الاجتماعي`,
+                    text: shareText,
+                    url: shareUrl
+                }).catch(() => {});
+            } else {
+                fallbackCopy(shareText, () => {
+                    showToast('تم نسخ تفاصيل ورابط الحالة للمشاركة', 'success');
+                });
+            }
         }
 
         function openModal(id) {
