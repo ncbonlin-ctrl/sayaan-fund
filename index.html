@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1269,7 +1270,7 @@
                         <input id="detailsCaseIdInput" type="hidden">
                         <div>
                             <label class="block text-xs font-bold text-gray-800 mb-1">رابط الفيديو التوضيحي (YouTube أو Facebook أو رابط MP4 مباشر)</label>
-                            <input id="detailsVideoUrlInput" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=... أو https://www.facebook.com/... أو MP4" class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                            <input id="detailsVideoUrlInput" type="url" dir="ltr" placeholder="https://www.facebook.com/.../videos/... أو https://www.youtube.com/watch?v=..." class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-800 mb-1">النص التفصيلي للحالة</label>
@@ -4346,33 +4347,28 @@
                 return `<iframe class="w-full aspect-video" src="https://www.youtube.com/embed/${ytMatch[1]}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
             }
 
-            // 2. دعم روابط فيسبوك (Facebook Videos / Watch / Reels / fb.watch)
+            // 2. دعم روابط فيسبوك (Facebook Videos / Reels / Watch / fb.watch)
             const isFacebook = /(?:facebook\.com|fb\.watch|fb\.com)/i.test(raw);
             if (isFacebook) {
                 const encodedUrl = encodeURIComponent(raw);
-                const fbPluginSrc = `https://www.facebook.com/plugins/video.php?href=${encodedUrl}&show_text=false&width=560`;
+                const isReel = /\/reel\//i.test(raw);
+                const containerClass = isReel ? 'w-full max-w-[340px] mx-auto aspect-[9/16]' : 'w-full aspect-video';
                 return `
-                    <div class="w-full bg-black">
-                        <iframe
-                            src="${fbPluginSrc}"
-                            class="w-full aspect-video border-0 overflow-hidden"
-                            style="border:none;overflow:hidden"
-                            scrolling="no"
-                            frameborder="0"
-                            allowfullscreen="true"
-                            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share">
-                        </iframe>
-                        <div class="bg-[#0b2b1c] px-3 py-2 text-center border-t border-emerald-500/30">
-                            <a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-300 hover:text-amber-200 underline">
+                    <div class="space-y-2">
+                        <div class="${containerClass} bg-black rounded-xl overflow-hidden">
+                            <iframe class="w-full h-full border-0" src="https://www.facebook.com/plugins/video.php?href=${encodedUrl}&show_text=false&t=0" scrolling="no" frameborder="0" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+                        </div>
+                        <div class="text-center">
+                            <a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-700 hover:text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl transition">
                                 <span>🔗</span>
-                                <span>إذا لم يعمل الفيديو بسبب إعدادات الخصوصية، اضغط هنا لمشاهدته مباشرة على فيسبوك</span>
+                                <span>إذا لم يظهر الفيديو، اضغط هنا لفتحه مباشرة على فيسبوك</span>
                             </a>
                         </div>
                     </div>
                 `;
             }
 
-            // 3. دعم روابط الفيديو المباشرة (MP4 / WebM)
+            // 3. دعم روابط الفيديو المباشرة (MP4 وغيرها)
             return `<video controls playsinline class="w-full max-h-[360px] bg-black"><source src="${escapeHtml(raw)}">المتصفح لا يدعم تشغيل الفيديو.</video>`;
         }
 
