@@ -4350,60 +4350,27 @@
             // 2. دعم روابط فيسبوك (Facebook Videos / Reels / Watch / Share / fb.watch)
             const isFacebook = /(?:facebook\.com|fb\.watch|fb\.com)/i.test(raw);
             if (isFacebook) {
-                // تنظيف الرابط من معاملات التتبع مثل mibextid أو s أو rdid
-                let cleanUrl = raw.split('#')[0];
-                const isReel = /\/reel\//i.test(cleanUrl) || /\/share\/r\//i.test(cleanUrl);
-                const isShortShare = /(?:fb\.watch|facebook\.com\/share\/)/i.test(cleanUrl);
-
-                // محاولة استخراج معرّف الفيديو الرقمي لتحويله لصيغة رسمية مدعومة في plugins/video.php
-                const idMatch =
-                    cleanUrl.match(/[?&]v=(\d{8,})/) ||
-                    cleanUrl.match(/\/videos\/(?:[^/]+\/)?(\d{8,})/) ||
-                    cleanUrl.match(/\/reel\/(\d{8,})/);
-
-                if (idMatch && idMatch[1]) {
-                    cleanUrl = isReel
-                        ? `https://www.facebook.com/reel/${idMatch[1]}`
-                        : `https://www.facebook.com/watch/?v=${idMatch[1]}`;
-                } else {
-                    cleanUrl = cleanUrl.replace(/([?&])(mibextid|rdid|share_url|s|fs|ref)=[^&]*/gi, '').replace(/[?&]+$/, '');
-                }
-
-                // روابط المشاركة المختصرة (share/v أو fb.watch) لا تقبلها أداة تضمين فيسبوك مباشرةً
-                if (isShortShare && !(idMatch && idMatch[1])) {
-                    return `
-                        <div class="bg-gradient-to-b from-[#0b351d] to-[#114b29] text-white rounded-xl p-5 text-center space-y-3 border border-[#d4af37]/50">
-                            <div class="w-12 h-12 mx-auto rounded-full bg-white/10 border border-[#f59e0b] flex items-center justify-center text-2xl">🎬</div>
-                            <div class="space-y-1">
-                                <p class="text-sm font-black text-white">معاينة فيديو فيسبوك</p>
-                                <p class="text-[11px] font-bold text-amber-200 leading-relaxed">
-                                    الرابط المُضاف هو رابط مشاركة مختصر لا يسمح فيسبوك بتضمينه مباشرةً.<br>
-                                    اضغط الزر أدناه لمشاهدته، أو أضف الرابط الكامل للفيديو.
-                                </p>
-                            </div>
-                            <a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 h-10 px-5 bg-[#f59e0b] hover:bg-amber-400 text-[#0b351d] font-black rounded-xl text-xs shadow transition">
-                                <span>▶️</span>
-                                <span>مشاهدة الفيديو على فيسبوك</span>
-                            </a>
-                        </div>
-                    `;
-                }
-
-                const encodedUrl = encodeURIComponent(cleanUrl);
-                const containerClass = isReel ? 'w-full max-w-[340px] mx-auto aspect-[9/16]' : 'w-full aspect-video';
+                const isReel = /\/reel\//i.test(raw) || /\/share\/r\//i.test(raw);
+                const videoTypeLabel = isReel ? 'مقطع ريلز (Facebook Reel)' : 'فيديو فيسبوك (Facebook Video)';
                 return `
-                    <div class="space-y-2">
-                        <div class="${containerClass} bg-black rounded-xl overflow-hidden">
-                            <iframe class="w-full h-full border-0" src="https://www.facebook.com/plugins/video.php?href=${encodedUrl}&show_text=false&t=0" scrolling="no" frameborder="0" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+                    <a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" class="block group bg-gradient-to-bl from-[#0b351d] via-[#114b29] to-[#1877f2]/90 text-white rounded-2xl p-6 text-center space-y-3 border-2 border-[#d4af37] shadow-lg hover:brightness-110 transition">
+                        <div class="w-16 h-16 mx-auto rounded-full bg-white/15 border-2 border-[#f59e0b] flex items-center justify-center shadow-inner group-hover:scale-110 transition">
+                            <svg class="w-8 h-8 text-[#f59e0b] mr-[-2px]" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
                         </div>
-                        <div class="text-center space-y-1">
-                            <a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-700 hover:text-blue-900 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl transition">
-                                <span>🔗</span>
-                                <span>إذا ظهر «غير متوفر»، اضغط هنا لفتحه مباشرة على فيسبوك</span>
-                            </a>
-                            <p class="text-[10px] text-gray-500 font-bold">ملاحظة: يجب أن يكون الفيديو مضبوطاً على «عام (Public)» ليعمل داخل الموقع.</p>
+                        <div class="space-y-1">
+                            <div class="inline-block bg-blue-600/80 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full border border-white/25">
+                                ${videoTypeLabel}
+                            </div>
+                            <p class="text-sm sm:text-base font-black text-white">اضغط هنا لمشاهدة الفيديو التوضيحي للحالة</p>
+                            <p class="text-[11px] font-bold text-amber-200">سيتم فتح المقطع مباشرة عبر تطبيق أو موقع فيسبوك بجودة كاملة</p>
                         </div>
-                    </div>
+                        <span class="inline-flex items-center justify-center gap-2 h-10 px-6 bg-[#f59e0b] text-[#0b351d] font-black rounded-xl text-xs shadow">
+                            <span>▶️</span>
+                            <span>تشغيل الفيديو على فيسبوك</span>
+                        </span>
+                    </a>
                 `;
             }
 
