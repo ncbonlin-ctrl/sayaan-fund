@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5650,6 +5651,15 @@
         function closeModal(id) {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
+            // إيقاف وتفريغ الفيديو تلقائياً عند إغلاق نافذة تفاصيل الحالة حتى لا يستمر الصوت في الخلفية
+            if (id === 'caseDetailsModal') {
+                const videoContainer = document.getElementById('caseDetailsVideoContainer');
+                if (videoContainer) videoContainer.innerHTML = '';
+            }
+            if (id === 'videoPlayerModal') {
+                const videoBody = document.getElementById('videoPlayerModalBody');
+                if (videoBody) videoBody.innerHTML = '';
+            }
         }
 
         let confirmCallback = null;
