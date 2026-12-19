@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5663,12 +5664,33 @@
         // =========================================================
         // التهيئة عند بدء التشغيل
         // =========================================================
+        let hasAutoOpenedSharedCase = false;
+
+        function openSharedCaseFromHash(force = false) {
+            if (!force && hasAutoOpenedSharedCase) return;
+            const rawHash = String(window.location.hash || '').replace(/^#/, '').trim();
+            if (!rawHash) return;
+            let caseId = rawHash;
+            try { caseId = decodeURIComponent(rawHash); } catch (_) {}
+            const exists = (appState.cases || []).find(x => x && x.id === caseId);
+            if (!exists) return;
+            hasAutoOpenedSharedCase = true;
+            updateSocialPreviewMeta(exists);
+            openCaseDetailsModal(exists.id);
+        }
+
+        window.addEventListener('hashchange', () => {
+            openSharedCaseFromHash(true);
+        });
+
         window.addEventListener('DOMContentLoaded', async () => {
             renderAll();
+            openSharedCaseFromHash();
             updateAdminUIState();
             updateCloudReportUI();
             await restoreFirebaseAuthSessionOnLoad();
             await fetchFromFirebase(false);
+            openSharedCaseFromHash();
             await syncPendingContributionsFromCloud(false);
             if (hasModeratorPermissions()) {
                 await syncAdminChatMessages(false);
