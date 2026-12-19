@@ -1191,6 +1191,28 @@
         </div>
     </div>
 
+    <!-- نافذة تشغيل الفيديو الداخلية داخل الموقع -->
+    <div id="videoPlayerModal" class="hidden fixed inset-0 z-[90] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-[#0b351d] text-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border-2 border-[#d4af37] modal-animate flex flex-col">
+            <div class="px-4 py-3 border-b border-[#d4af37]/40 flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                    <span>🎬</span>
+                    <span>مشاهدة الفيديو التوضيحي</span>
+                </h3>
+                <button type="button" onclick="closeVideoPlayerModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <div id="videoPlayerModalBody" class="w-full bg-black flex items-center justify-center min-h-[260px]"></div>
+            <div class="p-3 bg-[#072216] border-t border-emerald-500/30 flex flex-wrap items-center justify-between gap-2">
+                <a id="videoPlayerExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-amber-300 hover:underline">
+                    إذا لم يعمل الفيديو بسبب قيود فيسبوك، اضغط هنا لفتحه خارجياً
+                </a>
+                <button type="button" onclick="closeVideoPlayerModal()" class="h-9 px-5 bg-[#f59e0b] hover:bg-amber-400 text-[#0b351d] font-black rounded-xl text-xs cursor-pointer">
+                    إغلاق الفيديو
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة سجل المساهمين المستقلة لكل حالة -->
     <div id="caseDonorsModal" class="hidden fixed inset-0 z-[63] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl border-2 border-[#d4af37] modal-animate overflow-hidden">
@@ -1244,6 +1266,17 @@
                         </div>
                     </div>
 
+                    <div id="caseDetailsBankBox" class="hidden bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5 min-w-0">
+                            <div id="caseDetailsBankNameText" class="text-[11px] font-bold text-amber-900">🏦 رقم الحساب المصرفي</div>
+                            <div id="caseDetailsBankAccountText" dir="ltr" class="font-mono font-black text-base text-[#0d3b20] break-all">---</div>
+                        </div>
+                        <button type="button" onclick="copyCaseDetailsBankAccount()" class="h-9 px-3.5 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs flex items-center gap-1 shadow cursor-pointer shrink-0">
+                            <span>📋</span>
+                            <span>نسخ الحساب</span>
+                        </button>
+                    </div>
+
                     <div class="bg-white border border-emerald-200 rounded-2xl p-4 space-y-1.5 shadow-2xs">
                         <h4 class="text-xs font-black text-[#114b29]">📝 النص التفصيلي للحالة:</h4>
                         <p id="caseDetailsFullText" class="text-sm font-bold text-slate-800 leading-relaxed whitespace-pre-line">---</p>
@@ -1271,6 +1304,14 @@
                         <div>
                             <label class="block text-xs font-bold text-gray-800 mb-1">رقم الهاتف للتواصل والاستفسار</label>
                             <input id="detailsPhoneInput" type="tel" dir="ltr" placeholder="09XXXXXXXX" class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">اسم المصرف</label>
+                            <input id="detailsBankNameInput" type="text" placeholder="مثال: مصرف الجمهورية" class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-xs font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">رقم حساب الحالة</label>
+                            <input id="detailsBankAccountInput" type="text" dir="ltr" placeholder="0000-000000-000" class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-800 mb-1">النص التفصيلي للحالة</label>
@@ -4352,8 +4393,9 @@
             if (isFacebook) {
                 const isReel = /\/reel\//i.test(raw) || /\/share\/r\//i.test(raw);
                 const videoTypeLabel = isReel ? 'مقطع ريلز (Facebook Reel)' : 'فيديو فيسبوك (Facebook Video)';
+                const safeUrlJs = raw.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 return `
-                    <a href="${escapeHtml(raw)}" target="_blank" rel="noopener noreferrer" class="block group bg-gradient-to-bl from-[#0b351d] via-[#114b29] to-[#1877f2]/90 text-white rounded-2xl p-6 text-center space-y-3 border-2 border-[#d4af37] shadow-lg hover:brightness-110 transition">
+                    <button type="button" onclick="openFacebookVideoModal('${safeUrlJs}')" class="w-full block group bg-gradient-to-bl from-[#0b351d] via-[#114b29] to-[#1877f2]/90 text-white rounded-2xl p-6 text-center space-y-3 border-2 border-[#d4af37] shadow-lg hover:brightness-110 transition cursor-pointer">
                         <div class="w-16 h-16 mx-auto rounded-full bg-white/15 border-2 border-[#f59e0b] flex items-center justify-center shadow-inner group-hover:scale-110 transition">
                             <svg class="w-8 h-8 text-[#f59e0b] mr-[-2px]" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M8 5v14l11-7z"/>
@@ -4363,19 +4405,38 @@
                             <div class="inline-block bg-blue-600/80 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full border border-white/25">
                                 ${videoTypeLabel}
                             </div>
-                            <p class="text-sm sm:text-base font-black text-white">اضغط هنا لمشاهدة الفيديو التوضيحي للحالة</p>
-                            <p class="text-[11px] font-bold text-amber-200">سيتم فتح المقطع مباشرة عبر تطبيق أو موقع فيسبوك بجودة كاملة</p>
+                            <p class="text-sm sm:text-base font-black text-white">اضغط هنا لمشاهدة الفيديو داخل الموقع</p>
+                            <p class="text-[11px] font-bold text-amber-200">سيُفتح المقطع في نافذة داخلية دون مغادرة الصفحة</p>
                         </div>
                         <span class="inline-flex items-center justify-center gap-2 h-10 px-6 bg-[#f59e0b] text-[#0b351d] font-black rounded-xl text-xs shadow">
                             <span>▶️</span>
-                            <span>تشغيل الفيديو على فيسبوك</span>
+                            <span>تشغيل الفيديو هنا</span>
                         </span>
-                    </a>
+                    </button>
                 `;
             }
 
             // 3. دعم روابط الفيديو المباشرة (MP4 وغيرها)
             return `<video controls playsinline class="w-full max-h-[360px] bg-black"><source src="${escapeHtml(raw)}">المتصفح لا يدعم تشغيل الفيديو.</video>`;
+        }
+
+        function openFacebookVideoModal(rawUrl) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return;
+            const bodyEl = document.getElementById('videoPlayerModalBody');
+            const extLink = document.getElementById('videoPlayerExternalLink');
+            if (extLink) extLink.href = url;
+            if (bodyEl) {
+                const encoded = encodeURIComponent(url);
+                bodyEl.innerHTML = `<iframe class="w-full h-[380px] sm:h-[440px] border-0 bg-black" src="https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&width=560" scrolling="no" frameborder="0" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>`;
+            }
+            openModal('videoPlayerModal');
+        }
+
+        function closeVideoPlayerModal() {
+            const bodyEl = document.getElementById('videoPlayerModalBody');
+            if (bodyEl) bodyEl.innerHTML = '';
+            closeModal('videoPlayerModal');
         }
 
         function openCaseDetailsModal(caseId) {
@@ -4387,6 +4448,8 @@
 
             const detailsText = String(c.detailsText || c.description || '').trim();
             const phone = String(c.contactPhone || '').trim();
+            const bankName = String(c.bankName || '').trim();
+            const bankAccount = String(c.bankAccount || '').trim();
             const videoUrl = String(c.videoUrl || '').trim();
             const images = Array.isArray(c.detailsImages) ? c.detailsImages : [];
             currentEditingCaseImages = [...images];
@@ -4402,6 +4465,16 @@
                 phoneBox.classList.remove('hidden');
             } else {
                 phoneBox.classList.add('hidden');
+            }
+
+            // عرض اسم المصرف ورقم حساب الحالة
+            const bankBox = document.getElementById('caseDetailsBankBox');
+            if (bankAccount || bankName) {
+                document.getElementById('caseDetailsBankNameText').textContent = bankName ? `🏦 المصرف: ${bankName}` : '🏦 رقم الحساب المصرفي';
+                document.getElementById('caseDetailsBankAccountText').textContent = bankAccount || '---';
+                bankBox.classList.remove('hidden');
+            } else {
+                bankBox.classList.add('hidden');
             }
 
             // عرض الفيديو
@@ -4433,6 +4506,8 @@
             if (hasModeratorPermissions()) {
                 editor.classList.remove('hidden');
                 document.getElementById('detailsPhoneInput').value = phone;
+                document.getElementById('detailsBankNameInput').value = bankName;
+                document.getElementById('detailsBankAccountInput').value = bankAccount;
                 document.getElementById('detailsTextInput').value = c.detailsText || c.description || '';
                 document.getElementById('detailsVideoUrlInput').value = videoUrl;
                 document.getElementById('detailsImagesFileInput').value = '';
@@ -4448,6 +4523,13 @@
             const phone = document.getElementById('caseDetailsPhoneText')?.textContent?.trim();
             if (phone && phone !== '---') {
                 copyText(phone, 'رقم الهاتف');
+            }
+        }
+
+        function copyCaseDetailsBankAccount() {
+            const bankAccount = document.getElementById('caseDetailsBankAccountText')?.textContent?.trim();
+            if (bankAccount && bankAccount !== '---') {
+                copyText(bankAccount, 'رقم حساب الحالة');
             }
         }
 
@@ -4539,11 +4621,13 @@
             if (!c) return;
 
             c.contactPhone = document.getElementById('detailsPhoneInput').value.trim();
+            c.bankName = document.getElementById('detailsBankNameInput').value.trim();
+            c.bankAccount = document.getElementById('detailsBankAccountInput').value.trim();
             c.detailsText = document.getElementById('detailsTextInput').value.trim();
             c.videoUrl = document.getElementById('detailsVideoUrlInput').value.trim();
             c.detailsImages = [...currentEditingCaseImages];
 
-            logAdminAction('تحديث تفاصيل حالة', `تحديث النص/الفيديو/الصور/الهاتف للحالة (${c.title})`);
+            logAdminAction('تحديث تفاصيل حالة', `تحديث النص/الفيديو/الصور/الهاتف/الحساب للحالة (${c.title})`);
             await saveStateToCloud(true);
             openCaseDetailsModal(caseId);
             showToast('✓ تم حفظ تفاصيل الحالة ومزامنتها فوراً', 'success');
@@ -5770,4 +5854,3 @@
     </script>
 </body>
 </html>
-```
