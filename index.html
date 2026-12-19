@@ -1,9 +1,22 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>صندوق التكافل الاجتماعي - قبيلة الصيعان</title>
+    <!-- وسوم المعاينة لمواقع التواصل الاجتماعي (Facebook / WhatsApp / Telegram / X) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="صندوق التكافل الاجتماعي - قبيلة الصيعان">
+    <meta property="og:title" id="ogTitle" content="صندوق التكافل الاجتماعي - قبيلة الصيعان">
+    <meta property="og:description" id="ogDescription" content="منصة التكافل الاجتماعي لقبيلة الصيعان • مخصصة حصرياً لحالات الأورام والدية فقط.">
+    <meta property="og:image" id="ogImage" content="https://placehold.co/1200x630/114b29/f59e0b?text=%D8%B5%D9%86%D8%AF%D9%88%D9%82+%D8%A7%D9%84%D8%AA%D9%83%D8%A7%D9%81%D9%84+%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" id="twTitle" content="صندوق التكافل الاجتماعي - قبيلة الصيعان">
+    <meta name="twitter:description" id="twDescription" content="منصة التكافل الاجتماعي لقبيلة الصيعان • مخصصة حصرياً لحالات الأورام والدية فقط.">
+    <meta name="twitter:image" id="twImage" content="https://placehold.co/1200x630/114b29/f59e0b?text=%D8%B5%D9%86%D8%AF%D9%88%D9%82+%D8%A7%D9%84%D8%AA%D9%83%D8%A7%D9%81%D9%84+%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1280,7 +1293,13 @@
             </div>
 
             <div class="bg-white p-3 border-t border-emerald-200 shrink-0">
-                <button type="button" onclick="closeModal('caseDetailsModal')" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs cursor-pointer">إغلاق التفاصيل</button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="shareCurrentCaseDetails()" class="w-full h-10 bg-emerald-50 hover:bg-emerald-100 text-[#114b29] border-2 border-[#114b29] font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                        <span>📤</span>
+                        <span>مشاركة الحالة</span>
+                    </button>
+                    <button type="button" onclick="closeModal('caseDetailsModal')" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs cursor-pointer">إغلاق التفاصيل</button>
+                </div>
             </div>
         </div>
     </div>
@@ -4398,6 +4417,50 @@
             const phone = document.getElementById('caseDetailsPhoneText')?.textContent?.trim();
             if (phone && phone !== '---') {
                 copyText(phone, 'رقم الهاتف');
+            }
+        }
+
+        function updateSocialPreviewMeta(c) {
+            if (!c) return;
+            const defaultImg = 'https://placehold.co/1200x630/114b29/f59e0b?text=%D8%B5%D9%86%D8%AF%D9%88%D9%82+%D8%A7%D9%84%D8%AA%D9%83%D8%A7%D9%81%D9%84+%D8%A7%D9%84%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9%D9%8A';
+            const caseImg = (Array.isArray(c.detailsImages) && c.detailsImages.length > 0 && c.detailsImages[0].startsWith('http'))
+                ? c.detailsImages[0]
+                : defaultImg;
+            const titleText = `حالة تكافل: ${c.title}`;
+            const descText = `${c.category} • المطلوب: ${formatMoney(c.targetAmount)} د.ل | المغطى: ${formatMoney(c.collectedAmount)} د.ل`;
+
+            const setMeta = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.setAttribute('content', val);
+            };
+            setMeta('ogTitle', titleText);
+            setMeta('ogDescription', descText);
+            setMeta('ogImage', caseImg);
+            setMeta('twTitle', titleText);
+            setMeta('twDescription', descText);
+            setMeta('twImage', caseImg);
+        }
+
+        function shareCurrentCaseDetails() {
+            const caseId = document.getElementById('detailsCaseIdInput')?.value;
+            if (!caseId) return;
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            updateSocialPreviewMeta(c);
+
+            const shareUrl = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(c.id)}`;
+            const shareTitle = `حالة تكافل: ${c.title}`;
+            const shareText = `صندوق التكافل الاجتماعي - قبيلة الصيعان\n${c.title}\nالتصنيف: ${c.category}\nالمطلوب: ${formatMoney(c.targetAmount)} د.ل | المغطى: ${formatMoney(c.collectedAmount)} د.ل\n${shareUrl}`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: shareTitle,
+                    text: shareText,
+                    url: shareUrl
+                }).catch(() => {});
+            } else {
+                copyText(shareText, 'رابط وتفاصيل الحالة');
             }
         }
 
