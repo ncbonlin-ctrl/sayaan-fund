@@ -1695,48 +1695,8 @@
                 libyanaPhone: '092-0000000',
                 almadarPhone: '091-0000000'
             },
-            cases: [
-                {
-                    id: 'case_1',
-                    title: 'علاج مريض أورام - مستشفى طرابلس الطبي',
-                    category: 'حالة أورام',
-                    description: 'تغطية تكاليف جلسات العلاج الكيميائي والفحوصات الدورية لأحد أبناء القبيلة، الحالة موثقة بتقرير طبي معتمد.',
-                    targetAmount: 15000,
-                    collectedAmount: 10500,
-                    votesYes: 24,
-                    votesNo: 1,
-                    comments: [],
-                    createdAt: '2026-05-01'
-                },
-                {
-                    id: 'case_2',
-                    title: 'مساهمة في صلح ودية شرعية',
-                    category: 'مساهمة دية',
-                    description: 'مساهمة الصندوق في استكمال مبلغ الدية الشرعية المتفق عليه بين لجان الإصلاح بالقبيلة.',
-                    targetAmount: 40000,
-                    collectedAmount: 22000,
-                    votesYes: 38,
-                    votesNo: 0,
-                    comments: [],
-                    createdAt: '2026-05-03'
-                }
-            ],
-            transactions: [
-                {
-                    id: 'tx_1',
-                    donorName: 'عبدالله مفتاح الصيعاني',
-                    branch: 'أولاد امحمد',
-                    amount: 5000,
-                    targetType: 'general',
-                    targetId: 'general',
-                    targetTitle: 'مساهمة عامة لصندوق التكافل الاجتماعي',
-                    paymentMethod: 'المصرف (تحويل مصرفي)',
-                    senderPhone: '',
-                    note: 'مساهمة شهرية',
-                    receiptData: null,
-                    timestamp: '2026-05-01 10:30 ص'
-                }
-            ],
+            cases: [],
+            transactions: [],
             pendingContributions: []
         };
 
@@ -4392,29 +4352,8 @@
             // 2. دعم روابط فيسبوك (Facebook Videos / Reels / Watch / Share / fb.watch)
             const isFacebook = /(?:facebook\.com|fb\.watch|fb\.com)/i.test(raw);
             if (isFacebook) {
-                const isReel = /\/reel\//i.test(raw) || /\/share\/r\//i.test(raw);
-                const videoTypeLabel = isReel ? 'مقطع ريلز (Facebook Reel)' : 'فيديو فيسبوك (Facebook Video)';
-                const safeUrlJs = raw.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                return `
-                    <button type="button" onclick="openFacebookVideoModal('${safeUrlJs}')" class="w-full block group bg-gradient-to-bl from-[#0b351d] via-[#114b29] to-[#1877f2]/90 text-white rounded-2xl p-6 text-center space-y-3 border-2 border-[#d4af37] shadow-lg hover:brightness-110 transition cursor-pointer">
-                        <div class="w-16 h-16 mx-auto rounded-full bg-white/15 border-2 border-[#f59e0b] flex items-center justify-center shadow-inner group-hover:scale-110 transition">
-                            <svg class="w-8 h-8 text-[#f59e0b] mr-[-2px]" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M8 5v14l11-7z"/>
-                            </svg>
-                        </div>
-                        <div class="space-y-1">
-                            <div class="inline-block bg-blue-600/80 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full border border-white/25">
-                                ${videoTypeLabel}
-                            </div>
-                            <p class="text-sm sm:text-base font-black text-white">اضغط هنا لمشاهدة الفيديو داخل الموقع</p>
-                            <p class="text-[11px] font-bold text-amber-200">سيُفتح المقطع في نافذة داخلية دون مغادرة الصفحة</p>
-                        </div>
-                        <span class="inline-flex items-center justify-center gap-2 h-10 px-6 bg-[#f59e0b] text-[#0b351d] font-black rounded-xl text-xs shadow">
-                            <span>▶️</span>
-                            <span>تشغيل الفيديو هنا</span>
-                        </span>
-                    </button>
-                `;
+                const encoded = encodeURIComponent(raw);
+                return `<iframe class="w-full h-[380px] sm:h-[440px] border-0 bg-black block" src="https://www.facebook.com/plugins/video.php?href=${encoded}&show_text=false&width=560" scrolling="no" frameborder="0" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>`;
             }
 
             // 3. دعم روابط الفيديو المباشرة (MP4 وغيرها)
