@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1194,6 +1195,93 @@
             <div id="caseDonorsModalList" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#f4f5f0]"></div>
             <div class="bg-white p-3 border-t border-emerald-200 shrink-0">
                 <button type="button" onclick="closeModal('caseDonorsModal')" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs cursor-pointer">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل الحالة الكاملة (فيديو، صور، نص، رقم هاتف) -->
+    <div id="caseDetailsModal" class="hidden fixed inset-0 z-[65] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl border-2 border-[#d4af37] modal-animate overflow-hidden">
+            <div class="bg-gradient-to-l from-[#114b29] via-[#155e34] to-[#0b351d] text-white px-4 py-3.5 border-b-2 border-[#d4af37] flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-1.5">
+                        <span>📄</span>
+                        <span>تفاصيل الحالة</span>
+                    </h3>
+                    <p id="caseDetailsModalSubtitle" class="text-[11px] font-bold text-amber-300 truncate mt-0.5">---</p>
+                </div>
+                <button type="button" onclick="closeModal('caseDetailsModal')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#f4f5f0]">
+                <!-- عرض تفاصيل الحالة للجميع -->
+                <div id="caseDetailsViewSection" class="space-y-4">
+                    <div id="caseDetailsPhoneBox" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <div class="text-[11px] font-bold text-emerald-800">📞 رقم الهاتف للتواصل والاستفسار</div>
+                            <div id="caseDetailsPhoneText" dir="ltr" class="font-mono font-black text-base text-[#0d3b20]">---</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a id="caseDetailsPhoneCallLink" href="#" class="h-9 px-3.5 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs flex items-center gap-1 shadow">
+                                <span>📞</span>
+                                <span>اتصال</span>
+                            </a>
+                            <button type="button" onclick="copyCaseDetailsPhone()" class="h-9 px-3 bg-white hover:bg-emerald-100 text-[#114b29] border border-emerald-300 font-extrabold rounded-xl text-xs cursor-pointer">
+                                نسخ
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-emerald-200 rounded-2xl p-4 space-y-1.5 shadow-2xs">
+                        <h4 class="text-xs font-black text-[#114b29]">📝 النص التفصيلي للحالة:</h4>
+                        <p id="caseDetailsFullText" class="text-sm font-bold text-slate-800 leading-relaxed whitespace-pre-line">---</p>
+                    </div>
+
+                    <div id="caseDetailsVideoBox" class="hidden bg-white border border-emerald-200 rounded-2xl p-3.5 space-y-2 shadow-2xs">
+                        <h4 class="text-xs font-black text-[#114b29]">🎬 فيديو توضيحي للحالة:</h4>
+                        <div id="caseDetailsVideoContainer" class="w-full rounded-xl overflow-hidden bg-black"></div>
+                    </div>
+
+                    <div id="caseDetailsImagesBox" class="hidden bg-white border border-emerald-200 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
+                        <h4 class="text-xs font-black text-[#114b29]">🖼️ صور وتقارير الحالة:</h4>
+                        <div id="caseDetailsImagesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- قسم تعديل التفاصيل (يظهر للمشرف فقط) -->
+                <div id="caseDetailsAdminEditor" class="hidden bg-amber-50/90 border-2 border-amber-400 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-amber-300 pb-2">
+                        <h4 class="text-xs sm:text-sm font-black text-amber-950">⚙️ لوحة المشرف: إضافة/تعديل تفاصيل الحالة</h4>
+                        <span class="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-extrabold">للمشرف فقط</span>
+                    </div>
+                    <form onsubmit="saveCaseDetails(event)" class="space-y-3">
+                        <input id="detailsCaseIdInput" type="hidden">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">رقم الهاتف للتواصل</label>
+                            <input id="detailsPhoneInput" type="tel" dir="ltr" placeholder="09XXXXXXXX" class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-sm font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">النص التفصيلي للحالة</label>
+                            <textarea id="detailsTextInput" rows="4" placeholder="اكتب شرحاً مفصلاً عن صاحب الحالة والظروف والاحتياجات..." class="w-full bg-white border border-amber-300 rounded-xl p-3 text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none focus:border-[#114b29]"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-800 mb-1">رابط الفيديو التوضيحي (YouTube أو رابط MP4 مباشر)</label>
+                            <input id="detailsVideoUrlInput" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=... أو https://.../video.mp4" class="w-full h-10 bg-white border border-amber-300 rounded-xl px-3 text-xs font-mono font-bold text-[#114b29] focus:outline-none focus:border-[#114b29]">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-gray-800">إضافة صور للحالة (رفع مباشر أو رابط صورة)</label>
+                            <input id="detailsImagesFileInput" type="file" accept="image/*" multiple onchange="handleCaseDetailsImagesUpload(this)" class="w-full text-xs bg-white border border-amber-300 rounded-xl p-2">
+                            <div id="detailsUploadedImagesPreview" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+                        </div>
+                        <button type="submit" class="w-full h-11 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs sm:text-sm shadow cursor-pointer">
+                            ✓ حفظ تفاصيل الحالة ومزامنتها
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="bg-white p-3 border-t border-emerald-200 shrink-0">
+                <button type="button" onclick="closeModal('caseDetailsModal')" class="w-full h-10 bg-[#114b29] hover:bg-[#0d3b20] text-white font-extrabold rounded-xl text-xs cursor-pointer">إغلاق التفاصيل</button>
             </div>
         </div>
     </div>
@@ -4077,11 +4165,17 @@
 
                             <h3 class="text-lg sm:text-xl font-black text-center leading-snug border-2 px-3 py-2 rounded-2xl shadow-2xs ${themeColors.title}">${escapeHtml(c.title)}</h3>
 
-                            <button type="button" onclick="openCaseDonorsModal('${c.id}')" class="w-full h-11 bg-white/85 hover:bg-white active:scale-[0.99] text-[#0d3b20] font-black rounded-2xl border-2 border-[#d4af37] shadow-2xs text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-                                <span>🤝</span>
-                                <span>سجل المساهمين لهذه الحالة</span>
-                                <span class="bg-[#114b29] text-[#f59e0b] px-2.5 py-0.5 rounded-full text-xs font-black">${caseDonors.length}</span>
-                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="openCaseDonorsModal('${c.id}')" class="w-full h-11 bg-white/85 hover:bg-white active:scale-[0.99] text-[#0d3b20] font-black rounded-2xl border-2 border-[#d4af37] shadow-2xs text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <span>🤝</span>
+                                    <span>سجل المساهمين</span>
+                                    <span class="bg-[#114b29] text-[#f59e0b] px-2 py-0.5 rounded-full text-[11px] font-black">${caseDonors.length}</span>
+                                </button>
+                                <button type="button" onclick="openCaseDetailsModal('${c.id}')" class="w-full h-11 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-[#0d3b20] font-black rounded-2xl border-2 border-[#114b29] shadow-2xs text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <span>📄</span>
+                                    <span>تفاصيل الحالة</span>
+                                </button>
+                            </div>
 
                             <p class="text-[18px] sm:text-[19px] font-bold text-slate-900 leading-relaxed">${escapeHtml(c.description)}</p>
 
@@ -4221,6 +4315,145 @@
                 }).join('');
             }
             openModal('caseDonorsModal');
+        }
+
+        let currentEditingCaseImages = [];
+
+        function getEmbedVideoHtml(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '';
+            const ytMatch = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return `<iframe class="w-full aspect-video" src="https://www.youtube.com/embed/${ytMatch[1]}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            }
+            return `<video controls playsinline class="w-full max-h-[360px] bg-black"><source src="${escapeHtml(raw)}">المتصفح لا يدعم تشغيل الفيديو.</video>`;
+        }
+
+        function openCaseDetailsModal(caseId) {
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            document.getElementById('caseDetailsModalSubtitle').textContent = `الحالة: ${c.title}`;
+            document.getElementById('detailsCaseIdInput').value = c.id;
+
+            const detailsText = String(c.detailsText || c.description || '').trim();
+            const phone = String(c.contactPhone || '').trim();
+            const videoUrl = String(c.videoUrl || '').trim();
+            const images = Array.isArray(c.detailsImages) ? c.detailsImages : [];
+            currentEditingCaseImages = [...images];
+
+            // عرض النص
+            document.getElementById('caseDetailsFullText').textContent = detailsText || 'لا توجد تفاصيل إضافية مسجلة حالياً.';
+
+            // عرض رقم الهاتف
+            const phoneBox = document.getElementById('caseDetailsPhoneBox');
+            if (phone) {
+                document.getElementById('caseDetailsPhoneText').textContent = phone;
+                document.getElementById('caseDetailsPhoneCallLink').href = `tel:${phone.replace(/\s+/g, '')}`;
+                phoneBox.classList.remove('hidden');
+            } else {
+                phoneBox.classList.add('hidden');
+            }
+
+            // عرض الفيديو
+            const videoBox = document.getElementById('caseDetailsVideoBox');
+            const videoContainer = document.getElementById('caseDetailsVideoContainer');
+            if (videoUrl) {
+                videoContainer.innerHTML = getEmbedVideoHtml(videoUrl);
+                videoBox.classList.remove('hidden');
+            } else {
+                videoContainer.innerHTML = '';
+                videoBox.classList.add('hidden');
+            }
+
+            // عرض الصور
+            const imagesBox = document.getElementById('caseDetailsImagesBox');
+            const imagesGrid = document.getElementById('caseDetailsImagesGrid');
+            if (images.length > 0) {
+                imagesGrid.innerHTML = images.map(src => `
+                    <img src="${escapeHtml(src)}" alt="صورة الحالة" onclick="previewReceipt('${escapeHtml(src)}')" class="w-full h-44 object-cover rounded-xl border border-emerald-200 cursor-pointer hover:opacity-90 transition">
+                `).join('');
+                imagesBox.classList.remove('hidden');
+            } else {
+                imagesGrid.innerHTML = '';
+                imagesBox.classList.add('hidden');
+            }
+
+            // لوحة تعديل المشرف
+            const editor = document.getElementById('caseDetailsAdminEditor');
+            if (hasModeratorPermissions()) {
+                editor.classList.remove('hidden');
+                document.getElementById('detailsPhoneInput').value = phone;
+                document.getElementById('detailsTextInput').value = c.detailsText || c.description || '';
+                document.getElementById('detailsVideoUrlInput').value = videoUrl;
+                document.getElementById('detailsImagesFileInput').value = '';
+                renderCaseDetailsAdminImagesPreview();
+            } else {
+                editor.classList.add('hidden');
+            }
+
+            openModal('caseDetailsModal');
+        }
+
+        function copyCaseDetailsPhone() {
+            const phone = document.getElementById('caseDetailsPhoneText')?.textContent?.trim();
+            if (phone && phone !== '---') {
+                copyText(phone, 'رقم الهاتف');
+            }
+        }
+
+        function renderCaseDetailsAdminImagesPreview() {
+            const box = document.getElementById('detailsUploadedImagesPreview');
+            if (!box) return;
+            box.innerHTML = currentEditingCaseImages.map((src, idx) => `
+                <div class="relative rounded-xl overflow-hidden border border-amber-300 bg-white">
+                    <img src="${escapeHtml(src)}" class="w-full h-20 object-cover">
+                    <button type="button" onclick="removeCaseDetailsImage(${idx})" class="absolute top-1 left-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center shadow cursor-pointer">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function removeCaseDetailsImage(idx) {
+            currentEditingCaseImages.splice(idx, 1);
+            renderCaseDetailsAdminImagesPreview();
+        }
+
+        async function handleCaseDetailsImagesUpload(input) {
+            const files = Array.from(input?.files || []);
+            if (files.length === 0) return;
+            showToast('جاري تجهيز ورفع الصور...', 'info');
+            for (const file of files) {
+                try {
+                    const url = await uploadReceiptToCloudinary(file);
+                    if (url) {
+                        currentEditingCaseImages.push(url);
+                        continue;
+                    }
+                } catch (_) {}
+                const fallbackDataUrl = await compressImageToDataUrl(file);
+                if (fallbackDataUrl) currentEditingCaseImages.push(fallbackDataUrl);
+            }
+            renderCaseDetailsAdminImagesPreview();
+            input.value = '';
+            showToast('✓ تمت إضافة الصور، اضغط حفظ لتثبيتها', 'success');
+        }
+
+        async function saveCaseDetails(e) {
+            e.preventDefault();
+            if (!hasModeratorPermissions()) return;
+            const caseId = document.getElementById('detailsCaseIdInput').value;
+            const c = appState.cases.find(x => x.id === caseId);
+            if (!c) return;
+
+            c.contactPhone = document.getElementById('detailsPhoneInput').value.trim();
+            c.detailsText = document.getElementById('detailsTextInput').value.trim();
+            c.videoUrl = document.getElementById('detailsVideoUrlInput').value.trim();
+            c.detailsImages = [...currentEditingCaseImages];
+
+            logAdminAction('تحديث تفاصيل حالة', `تحديث النص/الفيديو/الصور/الهاتف للحالة (${c.title})`);
+            await saveStateToCloud(true);
+            openCaseDetailsModal(caseId);
+            showToast('✓ تم حفظ تفاصيل الحالة ومزامنتها فوراً', 'success');
         }
 
         function printCompletedCaseReport(caseId) {
